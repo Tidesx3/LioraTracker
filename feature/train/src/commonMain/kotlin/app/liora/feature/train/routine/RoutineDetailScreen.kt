@@ -80,6 +80,8 @@ internal fun RoutineDetailScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onOpenLogger: () -> Unit,
+    /** An exercise's page, by its catalog id: how it's done, and its history. */
+    onOpenExercise: (exerciseId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val language = currentLanguage()
@@ -97,6 +99,7 @@ internal fun RoutineDetailScreen(
         onBack = onBack,
         onEdit = onEdit,
         onStart = { if (viewModel.start()) onOpenLogger() },
+        onOpenExercise = onOpenExercise,
         onMenu = { action ->
             when (action) {
                 DetailMenuAction.Duplicate -> {
@@ -141,6 +144,7 @@ private fun RoutineDetailContent(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onStart: () -> Unit,
+    onOpenExercise: (exerciseId: String) -> Unit,
     onMenu: (DetailMenuAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -214,6 +218,7 @@ private fun RoutineDetailContent(
                     planned = planned,
                     exercise = state.exercises[planned.exerciseId],
                     progression = state.progression[planned.id],
+                    onOpen = { onOpenExercise(planned.exerciseId) },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                 )
             }
@@ -222,18 +227,20 @@ private fun RoutineDetailContent(
 }
 
 /**
- * One exercise of the plan with its sets, on a card; a superset's cards share the accent outline. With
- * [progression], its sets show next time's targets, and why.
+ * One exercise of the plan with its sets, on a card that opens the exercise's page; a superset's cards
+ * share the accent outline. With [progression], its sets show next time's targets, and why.
  */
 @Composable
 private fun PlannedExercise(
     planned: RoutineExercise,
     exercise: Exercise?,
     progression: ExerciseProgression?,
+    onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val trackingType = exercise?.trackingType ?: TrackingType.WeightReps
     LioraCard(
+        onClick = onOpen,
         modifier = modifier.fillMaxWidth(),
         border = if (planned.supersetGroup != null) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
     ) {

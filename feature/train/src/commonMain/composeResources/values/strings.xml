@@ -37,6 +37,13 @@
   <string name="cd_rotation">Rotation</string>
   <string name="train_next_up">Next up in %1$s</string>
   <string name="train_next_label">Next up</string>
+  <string name="train_last_done_today">Done today</string>
+  <string name="train_last_done_yesterday">Done yesterday</string>
+  <plurals name="train_last_done_days">
+    <item quantity="one">Done %1$d day ago</item>
+    <item quantity="other">Done %1$d days ago</item>
+  </plurals>
+  <string name="train_last_done_date">Last done %1$s</string>
   <string name="train_start_next">Start %1$s</string>
   <string name="folder_delete">Delete folder</string>
 
@@ -81,6 +88,7 @@
   <string name="editor_superset_next">Superset with next</string>
   <string name="editor_superset_remove">Remove from superset</string>
   <string name="editor_rest">Rest timer</string>
+  <string name="editor_exercise_details">How it’s done</string>
   <string name="editor_progression_on">Double progression</string>
   <string name="editor_progression_off">Stop progression</string>
   <string name="editor_progression_label">Double progression: a step heavier at the top of the range, as Settings has it</string>

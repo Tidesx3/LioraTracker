@@ -174,6 +174,32 @@ class WorkoutHistoryTest {
             assertEquals(2, sessions.last().sets.size)
         }
 
+    @Test
+    fun eachRoutineKnowsWhenItWasLastDone() =
+        runTest {
+            val first = clock.now
+            pushDay()
+            clock.advance(2.days)
+            val latest = clock.now
+            val again = workouts.startFromRoutine("push")
+            val set =
+                again.exercises
+                    .single()
+                    .sets
+                    .first()
+            logger.updateSet(set.id) { copy(reps = 10) }
+            logger.completeSet(set.id)
+            workouts.finish()
+            clock.advance(1.days)
+            // Still going: not done yet.
+            workouts.startFromRoutine("push")
+            assertEquals(mapOf("push" to latest), history.lastDoneByRoutine.first())
+
+            // Without the latest, the one before it.
+            history.delete(again.id)
+            assertEquals(mapOf("push" to first), history.lastDoneByRoutine.first())
+        }
+
     /** A finished workout with [exerciseId] [times] times, three sets each, the first [logged] sets done. */
     private suspend fun benchDay(
         exerciseId: String,

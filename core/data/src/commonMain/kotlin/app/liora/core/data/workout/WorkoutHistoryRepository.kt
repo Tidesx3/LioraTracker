@@ -34,6 +34,9 @@ interface WorkoutHistoryRepository {
     /** When each finished workout started, newest first: what streaks count, without loading any sets. */
     val trainingStarts: Flow<List<Instant>>
 
+    /** When each routine was last trained, by routine id: the start of its newest finished workout. */
+    val lastDoneByRoutine: Flow<Map<String, Instant>>
+
     /** Every finished session of one exercise, oldest first: what its charts, records and history show. */
     fun sessionsOf(exerciseId: String): Flow<List<ExerciseSession>>
 
@@ -82,6 +85,7 @@ internal class OfflineWorkoutHistoryRepository(
     private val transactions: TransactionRunner,
     private val ids: IdGenerator,
     private val stamper: SyncStamper,
+    private val lastTime: LastTimeSetting = sameRoutine,
 ) : WorkoutHistoryRepository {
     override val workouts: Flow<List<FinishedWorkout>> =
         combine(
@@ -99,6 +103,16 @@ internal class OfflineWorkoutHistoryRepository(
             .observeFinished()
             .map { workouts -> workouts.map { Instant.fromEpochMilliseconds(it.startedAt) } }
             .distinctUntilChanged()
+
+    override val lastDoneByRoutine: Flow<Map<String, Instant>> =
+        workoutDao
+            .observeFinished()
+            .map { workouts ->
+                workouts
+                    .mapNotNull { workout -> workout.routineId?.let { it to workout.startedAt } }
+                    .groupBy({ it.first }, { it.second })
+                    .mapValues { (_, starts) -> Instant.fromEpochMilliseconds(starts.max()) }
+            }.distinctUntilChanged()
 
     override fun sessionsOf(exerciseId: String): Flow<List<ExerciseSession>> =
         workoutDao
@@ -123,8 +137,19 @@ internal class OfflineWorkoutHistoryRepository(
             workoutDao = workoutDao,
             transactions = transactions,
             stamper = stamper,
-            editor = OfflineWorkoutEditor(target, workoutDao, exerciseDao, transactions, ids, stamper),
-            sets = OfflineSetLogger(target, workoutDao, exerciseDao, restTimer, transactions, ids, stamper),
+            editor = OfflineWorkoutEditor(target, workoutDao, exerciseDao, transactions, ids, stamper, lastTime),
+            sets =
+                OfflineSetLogger(
+                    target,
+                    workoutDao,
+                    exerciseDao,
+                    restTimer,
+                    transactions,
+                    ids,
+                    stamper,
+                    lastTime = lastTime,
+                ),
+            lastTime = lastTime,
         )
     }
 
@@ -167,6 +192,7 @@ internal class OfflineFinishedWorkoutSession(
     private val stamper: SyncStamper,
     override val editor: WorkoutEditor,
     override val sets: SetLogger,
+    private val lastTime: LastTimeSetting = sameRoutine,
 ) : FinishedWorkoutSession {
     @OptIn(ExperimentalCoroutinesApi::class)
     override val workout: Flow<FinishedWorkout?> =
@@ -185,11 +211,11 @@ internal class OfflineFinishedWorkoutSession(
                 }
             }.distinctUntilChanged()
 
-    private val earlier = workout.map { done -> done?.let { EarlierSessions.ofFinished(it.startedAt, it.exercises) } }
+    private val earlier = workout.map { done -> done?.let { EarlierSessions.ofFinished(it, lastTime()) } }
 
-    override val previousSets: Flow<Map<String, List<LoggedSet>>> = earlier.sets(workoutDao::observeLastSessionSets)
+    override val previousSets: Flow<Map<String, List<LoggedSet>>> = earlier.lastSessionSets(workoutDao)
 
-    override val exerciseHistory: Flow<Map<String, List<LoggedSet>>> = earlier.sets(workoutDao::observeHistorySets)
+    override val exerciseHistory: Flow<Map<String, List<LoggedSet>>> = earlier.historySets(workoutDao)
 
     override suspend fun rename(name: String) {
         transactions.inTransaction {

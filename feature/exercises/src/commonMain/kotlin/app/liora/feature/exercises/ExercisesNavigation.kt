@@ -25,6 +25,7 @@ import app.liora.feature.exercises.editor.ExerciseEditorScreen
 import app.liora.feature.exercises.editor.ExerciseEditorViewModel
 import app.liora.feature.exercises.library.ExerciseLibraryScreen
 import app.liora.feature.exercises.library.ExerciseLibraryViewModel
+import app.liora.feature.exercises.picker.ExercisePickerNavigation
 import app.liora.feature.exercises.picker.ExercisePickerScreen
 import app.liora.feature.exercises.picker.ExercisePickerViewModel
 import app.liora.feature.exercises.resources.Res
@@ -100,11 +101,15 @@ private fun EntryProviderScope<NavKey>.pickerEntry(navigator: Navigator) {
         ExercisePickerScreen(
             viewModel = viewModel,
             multiple = route.multiple,
-            onClose = navigator::goBack,
-            onDone = onDone,
-            onCreateExercise = { name ->
-                navigator.navigate(ExerciseEditorRoute(initialName = name, resultKey = createdKey))
-            },
+            navigation =
+                ExercisePickerNavigation(
+                    onClose = navigator::goBack,
+                    onDone = onDone,
+                    onCreateExercise = { name ->
+                        navigator.navigate(ExerciseEditorRoute(initialName = name, resultKey = createdKey))
+                    },
+                    onOpenExercise = { navigator.navigate(ExerciseDetailRoute(it)) },
+                ),
         )
     }
 }

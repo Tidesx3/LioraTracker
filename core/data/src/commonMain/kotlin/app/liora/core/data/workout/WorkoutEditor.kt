@@ -52,6 +52,7 @@ internal class OfflineWorkoutEditor(
     private val transactions: TransactionRunner,
     private val ids: IdGenerator,
     private val stamper: SyncStamper,
+    private val lastTime: LastTimeSetting = sameRoutine,
 ) : WorkoutEditor {
     override suspend fun addExercises(exerciseIds: List<String>) {
         if (exerciseIds.isEmpty()) return
@@ -59,7 +60,7 @@ internal class OfflineWorkoutEditor(
             val rows = target.rows(workoutDao) ?: return@inTransaction
             val lastTypes =
                 workoutDao
-                    .lastSessionSets(exerciseIds.distinct(), before = rows.earlierThan)
+                    .lastSessionSets(rows, exerciseIds.distinct(), lastTime())
                     .groupBy({ it.exerciseId }, { it.set.setType })
             val added =
                 exerciseIds.map { exerciseId ->

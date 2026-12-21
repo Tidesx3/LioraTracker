@@ -80,6 +80,10 @@ import app.liora.feature.train.resources.routine_duplicate
 import app.liora.feature.train.resources.routine_edit
 import app.liora.feature.train.resources.routine_move
 import app.liora.feature.train.resources.train_folder_empty
+import app.liora.feature.train.resources.train_last_done_date
+import app.liora.feature.train.resources.train_last_done_days
+import app.liora.feature.train.resources.train_last_done_today
+import app.liora.feature.train.resources.train_last_done_yesterday
 import app.liora.feature.train.resources.train_my_routines
 import app.liora.feature.train.resources.train_new_folder
 import app.liora.feature.train.resources.train_new_routine
@@ -98,6 +102,7 @@ import app.liora.feature.train.routine.RoutineDialog
 import app.liora.feature.train.routine.RoutineDialogActions
 import app.liora.feature.train.routine.RoutineDialogHost
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -476,6 +481,7 @@ private fun RoutineCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(end = 12.dp),
             )
+            card.lastDone?.let { LastDoneLine(it, Modifier.padding(top = 6.dp)) }
             Spacer(Modifier.height(12.dp))
             LioraTonalButton(
                 onClick = { actions.onStart(routine.id) },

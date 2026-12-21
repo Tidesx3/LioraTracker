@@ -82,6 +82,7 @@ internal class OfflineSetLogger(
     private val ids: IdGenerator,
     private val stamper: SyncStamper,
     private val restDefaults: suspend () -> RestDefaults = { RestDefaults() },
+    private val lastTime: LastTimeSetting = sameRoutine,
 ) : SetLogger {
     override suspend fun addSet(workoutExerciseId: String) {
         transactions.inTransaction {
@@ -157,11 +158,9 @@ internal class OfflineSetLogger(
         if (rows == null || workout == null || ref == null) return null
         val exercise = workout.exercises[ref.exerciseIndex]
         val previous =
-            workoutDao
-                .lastSessionSets(listOf(exercise.exerciseId), before = rows.earlierThan)
-                .map { it.set.toLoggedSet() }
+            workoutDao.lastSessionSets(rows, listOf(exercise.exerciseId), lastTime()).map { it.set.toLoggedSet() }
         val filled =
-            SetPlaceholders.fill(workout.setAt(ref), SetPlaceholders.previousFor(exercise.sets, ref.setIndex, previous))
+            SetPlaceholders.fill(workout.setAt(ref), SetPlaceholders.sourceFor(exercise.sets, ref.setIndex, previous))
         val missing = SetPlaceholders.missingFields(exerciseDao.trackingTypeOf(exercise.exerciseId), filled)
         if (missing.isNotEmpty()) return SetCompletion.Missing(missing)
 

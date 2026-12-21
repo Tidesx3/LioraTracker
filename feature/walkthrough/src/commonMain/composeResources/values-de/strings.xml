@@ -35,4 +35,11 @@
   <string name="data_second_phone">Liora läuft schon auf einem anderen Handy? Verbinde dasselbe Konto, und deine Trainings ziehen mit um.</string>
   <string name="data_failed">Google war nicht erreichbar. Verbinden kannst du später unter Einstellungen › Deine Daten.</string>
   <string name="data_import">Aus Hevy oder Strong importieren</string>
+  <string name="data_restore">Liora-Sicherung wiederherstellen</string>
+  <string name="data_restoring">Wird wiederhergestellt …</string>
+  <string name="data_restored">Sicherung wiederhergestellt</string>
+  <string name="data_nothing_new">Alles aus dieser Sicherung ist schon auf diesem Handy</string>
+  <string name="data_read_failed">Die Datei konnte nicht gelesen werden</string>
+  <string name="data_not_a_backup">Diese Datei ist keine Liora-Sicherung</string>
+  <string name="data_newer_backup">Diese Sicherung stammt aus einer neueren Liora-Version. Aktualisiere die App, um sie wiederherzustellen.</string>
 </resources>

@@ -22,6 +22,7 @@ import app.liora.core.data.AppStartup
 import app.liora.core.data.settings.SettingsRepository
 import app.liora.core.data.sync.SyncRepository
 import app.liora.core.data.walkthrough.WalkthroughRepository
+import app.liora.core.data.workout.WeekProgressRepository
 import app.liora.core.model.DistanceUnit
 import app.liora.core.model.LengthUnit
 import app.liora.core.model.Units
@@ -29,6 +30,7 @@ import app.liora.core.model.WeightUnit
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DayOfWeek
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -98,10 +100,11 @@ class WalkthroughFlowTest {
 
         composeRule.onNodeWithText("Next").performClick()
         waitForText("Watch it add up")
-        // The weekly goal: three days, as suggested.
-        composeRule.onNode(hasText("3") and isSelectable()).performClick()
+        // The weekly goal: three days, as suggested, chosen as the page comes up; a tap changes it.
         composeRule.waitUntil(TIMEOUT_MS) { nodeExists(hasText("3") and isSelected()) }
         composeRule.onRoot().captureRoboImage("src/test/screenshots/walkthrough_progress_dark.png")
+        composeRule.onNode(hasText("4") and isSelectable()).performClick()
+        composeRule.waitUntil(TIMEOUT_MS) { nodeExists(hasText("4") and isSelected()) }
         composeRule.onNodeWithText("Next").performClick()
         waitForText("Keep it safe")
         composeRule.onRoot().captureRoboImage("src/test/screenshots/walkthrough_data_dark.png")
@@ -110,16 +113,7 @@ class WalkthroughFlowTest {
         composeRule.waitUntil(TIMEOUT_MS) { nodeExists(hasContentDescription("Settings")) }
         composeRule.onAllNodesWithText("Keep it safe").assertCountEquals(0)
         assertFalse(runBlocking { walkthrough.pending.first() })
-        assertEquals(
-            3,
-            runBlocking {
-                GlobalContext
-                    .get()
-                    .get<SettingsRepository>()
-                    .current()
-                    .weeklyGoals.current
-            },
-        )
+        assertEquals(4, weeklyGoal())
 
         // And it stays done.
         controller.recreate()
@@ -135,6 +129,15 @@ class WalkthroughFlowTest {
         composeRule.onNodeWithText("Skip").performClick()
         waitForText("Keep it safe")
         composeRule.onAllNodesWithText("Skip").assertCountEquals(0)
+        // Skipping past the goal's page chooses none.
+        assertFalse(
+            runBlocking {
+                koin
+                    .get<SettingsRepository>()
+                    .current()
+                    .weeklyGoals.isSet
+            },
+        )
 
         // The consent screen answers at once in tests.
         composeRule.onNodeWithText("Connect Google Drive").performClick()
@@ -192,6 +195,22 @@ class WalkthroughFlowTest {
     }
 
     @Test
+    @Config(qualifiers = COVER)
+    fun aGoalChosenBeforeStays() {
+        runBlocking { koin.get<WeekProgressRepository>().setGoal(5, DayOfWeek.MONDAY) }
+        launch()
+        waitForText("Welcome to Liora")
+        for (page in listOf("Plan it once", "One tap per set", "Watch it add up")) {
+            composeRule.onNodeWithText("Next").performClick()
+            waitForText(page)
+        }
+        composeRule.waitUntil(TIMEOUT_MS) { nodeExists(hasText("5") and isSelected()) }
+        composeRule.onNodeWithText("Next").performClick()
+        waitForText("Keep it safe")
+        assertEquals(5, weeklyGoal())
+    }
+
+    @Test
     @Config(qualifiers = INNER)
     fun onTheInnerScreen() {
         launch()
@@ -214,6 +233,14 @@ class WalkthroughFlowTest {
         waitForText("Sicher ist sicher")
         composeRule.onRoot().captureRoboImage("src/test/screenshots/de_walkthrough_data_dark.png")
     }
+
+    private fun weeklyGoal(): Int =
+        runBlocking {
+            koin
+                .get<SettingsRepository>()
+                .current()
+                .weeklyGoals.current
+        }
 
     private fun launch(): ActivityController<MainActivity> =
         Robolectric.buildActivity(MainActivity::class.java).setup().also { composeRule.waitForIdle() }

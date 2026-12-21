@@ -116,6 +116,8 @@ class SettingsFlowTest {
         openSettings()
         composeRule.onNodeWithText("Kilograms (kg)").assertIsDisplayed()
 
+        // The units at the top, clear of the tabs floating over the list's end.
+        composeRule.onNode(hasScrollToKeyAction()).performScrollToKey("units")
         composeRule.onNodeWithText("Weight").performClick()
         composeRule.onNodeWithText("Pounds (lb)").performClick()
         // The dialog closes at once; the row shows the choice once it's saved.
@@ -126,17 +128,21 @@ class SettingsFlowTest {
         composeRule.onNodeWithText("Body measurements").performClick()
         composeRule.onNodeWithText("Inches (in)").performClick()
         waitForText("Inches (in)")
+        composeRule.onNode(hasScrollToKeyAction()).performScrollToKey("workout")
         composeRule.onNodeWithText("RPE column").performClick()
         waitForSwitch("RPE column", on = true)
-        // Racing last time is on until turned off.
+        // Racing last time, and the screen staying on through a workout, are on until turned off.
         composeRule.onNodeWithText("Race last time").performClick()
         waitForSwitch("Race last time", on = false)
+        composeRule.onNodeWithText("Keep the screen on").performClick()
+        waitForSwitch("Keep the screen on", on = false)
         composeRule.onRoot().captureRoboImage("src/test/screenshots/settings_units_dark.png")
 
         val saved = runBlocking { settings.current() }
         assertEquals(Units(WeightUnit.Pound, DistanceUnit.Mile, LengthUnit.Inch), saved.units)
         assertTrue(saved.rpe)
         assertFalse(saved.raceLastTime)
+        assertFalse(saved.keepScreenOn)
     }
 
     @Test

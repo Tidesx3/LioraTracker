@@ -31,6 +31,19 @@ data class LibraryFilters(
         (muscles.isEmpty() || exercise.primaryMuscles.any { it in muscles }) &&
             (equipment.isEmpty() || exercise.equipment in equipment) &&
             (!customOnly || exercise.isCustom)
+
+    /** These filters after [event]: the library and the exercise picker filter alike. */
+    fun after(event: FilterEvent): LibraryFilters =
+        when (event) {
+            is FilterEvent.ToggleMuscle -> copy(muscles = muscles.toggle(event.muscle))
+            FilterEvent.ClearMuscles -> copy(muscles = emptySet())
+            is FilterEvent.ToggleEquipment -> copy(equipment = equipment.toggle(event.equipment))
+            FilterEvent.ClearEquipment -> copy(equipment = emptySet())
+            FilterEvent.ToggleCustomOnly -> copy(customOnly = !customOnly)
+            FilterEvent.ToggleShowHidden -> copy(showHidden = !showHidden)
+        }
+
+    private fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item else this + item
 }
 
 sealed interface FilterEvent {
@@ -92,18 +105,6 @@ class ExerciseLibraryViewModel(
     }
 
     fun onFilterEvent(event: FilterEvent) {
-        filters.value =
-            with(filters.value) {
-                when (event) {
-                    is FilterEvent.ToggleMuscle -> copy(muscles = muscles.toggle(event.muscle))
-                    FilterEvent.ClearMuscles -> copy(muscles = emptySet())
-                    is FilterEvent.ToggleEquipment -> copy(equipment = equipment.toggle(event.equipment))
-                    FilterEvent.ClearEquipment -> copy(equipment = emptySet())
-                    FilterEvent.ToggleCustomOnly -> copy(customOnly = !customOnly)
-                    FilterEvent.ToggleShowHidden -> copy(showHidden = !showHidden)
-                }
-            }
+        filters.value = filters.value.after(event)
     }
-
-    private fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item else this + item
 }

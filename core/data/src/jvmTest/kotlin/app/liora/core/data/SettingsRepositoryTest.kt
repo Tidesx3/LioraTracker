@@ -111,6 +111,16 @@ class SettingsRepositoryTest {
         }
 
     @Test
+    fun theScreenStaysOnUntilTurnedOff() =
+        runTest {
+            assertEquals(true, settings.current().keepScreenOn)
+
+            settings.update { it.copy(keepScreenOn = false) }
+            assertEquals(false, settings.settings.first().keepScreenOn)
+            assertEquals(mapOf("logger.keep_screen_on" to "false"), dao.all().associate { it.key to it.value })
+        }
+
+    @Test
     fun theRestSoundIsKept() =
         runTest {
             assertEquals(RestSound.Chime, settings.current().restSound)

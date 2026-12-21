@@ -120,6 +120,25 @@ class WorkoutProgressTest {
     }
 
     @Test
+    fun withoutLastTimeASetFollowsTheOneAboveIt() {
+        val previous = listOf(LoggedSet("p1", weight = Mass(80.0), reps = 8))
+        val today =
+            listOf(
+                LoggedSet("t1", SetType.Warmup, Mass(40.0), 10),
+                LoggedSet("t2", weight = Mass(85.0), reps = 6),
+                LoggedSet("t3"),
+                LoggedSet("t4"),
+            )
+        // Last time comes first; past it, the closest working set above with values, skipping empty ones.
+        assertEquals("p1", SetPlaceholders.sourceFor(today, 1, previous)?.id)
+        assertEquals("t2", SetPlaceholders.sourceFor(today, 2, previous)?.id)
+        assertEquals("t2", SetPlaceholders.sourceFor(today, 3, previous)?.id)
+        // A first working set never takes a warm-up's values, and the very first set has nothing to follow.
+        assertNull(SetPlaceholders.sourceFor(listOf(LoggedSet("t")), 0, emptyList()))
+        assertNull(SetPlaceholders.sourceFor(listOf(today[0], LoggedSet("t")), 1, emptyList()))
+    }
+
+    @Test
     fun tickingAnEmptySetLogsLastSessionOrTheTarget() {
         val previous = LoggedSet("p", weight = Mass(80.0), reps = 8)
         assertEquals(

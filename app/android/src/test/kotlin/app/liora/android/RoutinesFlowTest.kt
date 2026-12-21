@@ -72,14 +72,21 @@ class RoutinesFlowTest {
         composeRule.waitUntil(TIMEOUT_MS) { nodeExists(hasText("Add exercises") and !hasSetTextAction()) }
         composeRule.onNode(hasSetTextAction()).performTextInput("bench press")
         waitForText(BENCH)
+        // How it's done, before picking it; back in the picker, the search is still there.
+        composeRule.onAllNodesWithContentDescription("How to do $BENCH").onFirst().performClick()
+        waitForText("How to")
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) { nodeExists(hasText("Add exercises") and !hasSetTextAction()) }
         composeRule.onAllNodesWithText(BENCH).onFirst().performClick()
         composeRule.onNode(hasSetTextAction()).performTextReplacement("flyes")
         waitForText(FLYES)
         composeRule.onAllNodesWithText(FLYES).onFirst().performClick()
         waitForText("Add 2 exercises")
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/exercise_picker_dark.png")
         composeRule.onNodeWithText("Add 2 exercises").performClick()
 
-        // Back in the editor: targets for the first set, then a superset of the two.
+        // Back in the editor: targets for the first set, which the empty sets below take on, then a superset
+        // of the two.
         waitForText(FLYES)
         composeRule.onAllNodesWithText(BENCH).assertCountEquals(1)
         val fields = composeRule.onAllNodes(hasSetTextAction())
@@ -96,12 +103,18 @@ class RoutinesFlowTest {
         waitForText("Start workout")
         composeRule.onNodeWithText("Push day").assertIsDisplayed()
         composeRule.onNodeWithText("2 exercises · 6 sets").assertIsDisplayed()
-        composeRule.onNodeWithText("80 kg × 8–12").assertIsDisplayed()
+        composeRule.onAllNodesWithText("80 kg × 8–12", useUnmergedTree = true).assertCountEquals(3)
         // Each exercise of the superset says so, as in the logger.
         composeRule.onAllNodesWithText("Superset").assertCountEquals(2)
         // The exercises' names come from the catalog a moment after the routine.
         waitForText(FLYES)
         composeRule.onRoot().captureRoboImage("src/test/screenshots/routine_detail_dark.png")
+
+        // Each exercise opens its page.
+        composeRule.onNodeWithText(FLYES).performClick()
+        waitForText("How to")
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        waitForText("Start workout")
 
         composeRule.onNodeWithText("Start workout").performClick()
         waitForText("Finish")
@@ -113,6 +126,28 @@ class RoutinesFlowTest {
         waitForText("Workout in progress")
         composeRule.onNodeWithText("Resume").performClick()
         waitForText("Finish")
+    }
+
+    @Test
+    @Config(qualifiers = COVER)
+    fun thePickerFiltersLikeTheLibrary() {
+        launch()
+        composeRule.onNodeWithText("New routine").performClick()
+        waitForText("Routine name")
+        composeRule.onNodeWithText("Add exercises").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) { nodeExists(hasText("Add exercises") and !hasSetTextAction()) }
+        composeRule.onNode(hasSetTextAction()).performTextInput("bench press")
+        waitForText(BENCH)
+
+        // Dumbbells only: the barbell's bench press goes, the dumbbell's stays.
+        composeRule.onNodeWithText("Equipment").performClick()
+        waitForText("Done")
+        composeRule.onNodeWithText("Dumbbell").performClick()
+        composeRule.onNodeWithText("Done").performClick()
+        waitForText("Equipment · 1")
+        waitForText("Dumbbell Bench Press")
+        composeRule.onAllNodesWithText(BENCH).assertCountEquals(0)
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/exercise_picker_filtered_dark.png")
     }
 
     @Test
@@ -173,7 +208,7 @@ class RoutinesFlowTest {
         waitForText(PPL)
         composeRule.onNodeWithText("Push").performClick()
         waitForText("Start workout")
-        composeRule.onAllNodesWithText("176.4 lb × 8–12").assertCountEquals(3)
+        composeRule.onAllNodesWithText("176.4 lb × 8–12", useUnmergedTree = true).assertCountEquals(3)
 
         composeRule.onNodeWithContentDescription("Edit").performClick()
         waitForText("Edit routine")
@@ -210,7 +245,7 @@ class RoutinesFlowTest {
         waitForText("Training starten")
         composeRule.onNodeWithText("3 Übungen · 8 Sätze").assertIsDisplayed()
         composeRule.onAllNodesWithText("Supersatz").onFirst().assertIsDisplayed()
-        composeRule.onAllNodesWithText("80 kg × 8–12").assertCountEquals(3)
+        composeRule.onAllNodesWithText("80 kg × 8–12", useUnmergedTree = true).assertCountEquals(3)
         // The exercises' names arrive after their sets.
         waitForText("Bankdrücken (Langhantel)")
         composeRule.onRoot().captureRoboImage("src/test/screenshots/de_routine_detail_dark.png")

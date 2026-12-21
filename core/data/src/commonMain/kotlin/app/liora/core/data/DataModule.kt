@@ -88,11 +88,25 @@ val dataModule =
         singleOf(::OfflineGymProfileRepository) bind GymProfileRepository::class
         single<ActiveWorkoutRepository> {
             val settings = get<SettingsRepository>()
-            OfflineActiveWorkoutRepository(get(), get(), get(), get(), get(), get(), get(), get()) {
-                settings.current().rest
+            OfflineActiveWorkoutRepository(
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                restDefaults = { settings.current().rest },
+                lastTime = { settings.current().progression.lastTime },
+            )
+        }
+        single<WorkoutHistoryRepository> {
+            val settings = get<SettingsRepository>()
+            OfflineWorkoutHistoryRepository(get(), get(), get(), get(), get(), get(), get()) {
+                settings.current().progression.lastTime
             }
         }
-        singleOf(::OfflineWorkoutHistoryRepository) bind WorkoutHistoryRepository::class
         // Holds nothing but the clock: one each, so a clock swapped after start-up (tests) reaches every screen.
         factoryOf(::OfflineWeekProgressRepository) bind WeekProgressRepository::class
         singleOf(::OfflineBodyRepository) bind BodyRepository::class

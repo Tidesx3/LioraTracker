@@ -22,6 +22,8 @@
   <string name="weekly_goal">Weekly goal</string>
   <string name="weekly_goal_none">None yet: any week you train counts</string>
   <string name="race_last_time_body">Each set shows whether it beat last time’s, and a scoreboard keeps count</string>
+  <string name="keep_screen_on">Keep the screen on</string>
+  <string name="keep_screen_on_body">While a workout is open, so it’s there between sets</string>
 
   <string name="section_units">Units</string>
   <string name="unit_weight">Weight</string>

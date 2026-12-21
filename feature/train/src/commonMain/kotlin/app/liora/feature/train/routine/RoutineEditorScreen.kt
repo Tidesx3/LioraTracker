@@ -31,11 +31,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -88,6 +92,7 @@ import app.liora.feature.train.resources.editor_discard_body
 import app.liora.feature.train.resources.editor_discard_title
 import app.liora.feature.train.resources.editor_edit_title
 import app.liora.feature.train.resources.editor_empty
+import app.liora.feature.train.resources.editor_exercise_details
 import app.liora.feature.train.resources.editor_keep_editing
 import app.liora.feature.train.resources.editor_name
 import app.liora.feature.train.resources.editor_new_title
@@ -115,6 +120,8 @@ internal fun RoutineEditorScreen(
     onClose: () -> Unit,
     onSaveComplete: (routineId: String) -> Unit,
     onAddExercises: () -> Unit,
+    /** An exercise's page, by its catalog id; the routine's unsaved changes wait here. */
+    onOpenExercise: (exerciseId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val language = currentLanguage()
@@ -156,7 +163,7 @@ internal fun RoutineEditorScreen(
                             onSetChange = viewModel::updateSet,
                         ),
                 ),
-            onExerciseNoteChange = viewModel::setExerciseNote,
+            catalog = CatalogActions(onNoteChange = viewModel::setExerciseNote, onOpen = onOpenExercise),
             modifier = modifier,
         )
     }
@@ -207,12 +214,19 @@ internal class ExerciseActions(
     val onSetChange: (exerciseId: String, setId: String, change: RoutineSet.() -> RoutineSet) -> Unit,
 )
 
+/** What belongs to the exercise itself rather than to the routine, by its catalog id. */
+internal class CatalogActions(
+    /** Its own note, shown wherever it appears. */
+    val onNoteChange: (catalogId: String, note: String) -> Unit,
+    /** Its page: how it's done, and its history. */
+    val onOpen: (catalogId: String) -> Unit,
+)
+
 @Composable
 private fun RoutineEditorContent(
     state: RoutineEditorUiState,
     actions: EditorActions,
-    /** An exercise's own note, by its catalog id: it belongs to the exercise, not to the routine. */
-    onExerciseNoteChange: (exerciseId: String, note: String) -> Unit,
+    catalog: CatalogActions,
     modifier: Modifier = Modifier,
 ) {
     val routine = state.routine
@@ -221,6 +235,8 @@ private fun RoutineEditorContent(
         rememberReorderableLazyListState(listState) { from, to ->
             actions.onMove(from.key as String, to.key as String)
         }
+    // A new routine starts at its name, once: back from the picker, the keyboard stays down.
+    var askedForName by rememberSaveable { mutableStateOf(false) }
     LioraScaffold(
         modifier = modifier,
         topBar = {
@@ -252,6 +268,15 @@ private fun RoutineEditorContent(
                 ),
         ) {
             item(key = "details") {
+                // Here, where the field is: the requester has to be attached before focus is asked for.
+                val nameFocus = remember { FocusRequester() }
+                val freshRoutine = !state.loading && state.isNew
+                LaunchedEffect(freshRoutine) {
+                    if (freshRoutine && !askedForName) {
+                        askedForName = true
+                        nameFocus.requestFocus()
+                    }
+                }
                 Column(
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -262,7 +287,7 @@ private fun RoutineEditorContent(
                         label = { Text(stringResource(Res.string.editor_name)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
                     )
                     LioraTextField(
                         value = routine.notes.orEmpty(),
@@ -282,7 +307,7 @@ private fun RoutineEditorContent(
                         isLast = index == routine.exercises.lastIndex,
                         dragging = isDragging,
                         actions = actions.exercise,
-                        onNoteChange = onExerciseNoteChange,
+                        catalog = catalog,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                     )
                 }
@@ -318,7 +343,7 @@ private fun ReorderableCollectionItemScope.ExerciseEditorCard(
     isLast: Boolean,
     dragging: Boolean,
     actions: ExerciseActions,
-    onNoteChange: (exerciseId: String, note: String) -> Unit,
+    catalog: CatalogActions,
     modifier: Modifier = Modifier,
 ) {
     val trackingType = exercise?.trackingType ?: TrackingType.WeightReps
@@ -348,7 +373,15 @@ private fun ReorderableCollectionItemScope.ExerciseEditorCard(
                 }
                 Column(Modifier.weight(1f)) {
                     if (planned.supersetGroup != null) SupersetLabel()
-                    Text(exercise?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
+                    // Its name opens the exercise's page: how it's done, before settling on it.
+                    Text(
+                        text = exercise?.name.orEmpty(),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier =
+                            Modifier.clickable(role = Role.Button, enabled = exercise != null) {
+                                catalog.onOpen(planned.exerciseId)
+                            },
+                    )
                     Text(
                         text = restLabel(planned.restSeconds),
                         style = MaterialTheme.typography.labelMedium,
@@ -367,6 +400,7 @@ private fun ReorderableCollectionItemScope.ExerciseEditorCard(
                                 copy(progression = if (progression == null) ProgressionRule.DoubleProgression else null)
                             }
                         }.takeIf { ProgressionRule.DoubleProgression.fits(trackingType) },
+                    onOpen = { catalog.onOpen(planned.exerciseId) },
                     actions = actions,
                 )
             }
@@ -375,7 +409,7 @@ private fun ReorderableCollectionItemScope.ExerciseEditorCard(
                 ExerciseNoteField(
                     note = note,
                     kind = NoteKind.Exercise,
-                    onNoteChange = { onNoteChange(exercise.id, it) },
+                    onNoteChange = { catalog.onNoteChange(exercise.id, it) },
                     focusOnStart = addingNote,
                     onLeaveEmpty = { addingNote = false },
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -421,12 +455,15 @@ private fun ExerciseMenu(
     onAddNote: (() -> Unit)?,
     /** Null for exercises progression doesn't fit, such as timed ones. */
     onToggleProgression: (() -> Unit)?,
+    /** The exercise's page. */
+    onOpen: () -> Unit,
     actions: ExerciseActions,
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val items =
         buildList {
+            add(Res.string.editor_exercise_details to onOpen)
             if (!isLast) add(Res.string.editor_superset_next to { actions.onLinkWithNext(planned.id) })
             if (planned.supersetGroup !=
                 null

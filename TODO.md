@@ -7,6 +7,13 @@ this file's history.
 
 ## Bugs and polish
 
+- **Device checks for the quality pass** (added 2026-12-21). Tests cover the logic, and the emulator showed the
+  screen staying on in a workout and the keyboard on a new routine's name; these need the phone:
+  - The screen stays on through a long rest with the logger open (Settings › Workout › Keep the screen on, off,
+    lets it sleep).
+  - The walkthrough's "Restore a Liora backup" through the real file picker, from Downloads and from Drive.
+  - The picker's Muscle and Equipment sheets with the keyboard open, folded and unfolded.
+
 - **Benchmarks: the first run on the phone** (added 2026-10-19). Everything builds and the made-up training
   restores in tests, but nothing has run on the Fold yet (README › Measuring speed):
   - `./gradlew :app:android:generateBaselineProfile`, folded, then commit `app/android/src/release/generated/`.

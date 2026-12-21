@@ -72,9 +72,10 @@ internal class OfflineActiveWorkoutRepository(
     private val stamper: SyncStamper,
     // Read as each set is ticked off, so a change in Settings applies to the next rest.
     restDefaults: suspend () -> RestDefaults = { RestDefaults() },
+    private val lastTime: LastTimeSetting = sameRoutine,
 ) : ActiveWorkoutRepository {
     override val editor: WorkoutEditor =
-        OfflineWorkoutEditor(WorkoutTarget.Active, workoutDao, exerciseDao, transactions, ids, stamper)
+        OfflineWorkoutEditor(WorkoutTarget.Active, workoutDao, exerciseDao, transactions, ids, stamper, lastTime)
 
     override val sets: SetLogger =
         OfflineSetLogger(
@@ -86,6 +87,7 @@ internal class OfflineActiveWorkoutRepository(
             ids,
             stamper,
             restDefaults,
+            lastTime,
         )
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -105,11 +107,11 @@ internal class OfflineActiveWorkoutRepository(
                 }
             }.distinctUntilChanged()
 
-    private val earlier = activeWorkout.map { active -> active?.let { EarlierSessions.ofActive(it.exercises) } }
+    private val earlier = activeWorkout.map { active -> active?.let { EarlierSessions.ofActive(it, lastTime()) } }
 
-    override val previousSets: Flow<Map<String, List<LoggedSet>>> = earlier.sets(workoutDao::observeLastSessionSets)
+    override val previousSets: Flow<Map<String, List<LoggedSet>>> = earlier.lastSessionSets(workoutDao)
 
-    override val exerciseHistory: Flow<Map<String, List<LoggedSet>>> = earlier.sets(workoutDao::observeHistorySets)
+    override val exerciseHistory: Flow<Map<String, List<LoggedSet>>> = earlier.historySets(workoutDao)
 
     override suspend fun startEmptyWorkout(): ActiveWorkout =
         transactions.inTransaction {

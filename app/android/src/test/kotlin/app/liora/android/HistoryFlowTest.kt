@@ -98,8 +98,10 @@ class HistoryFlowTest {
         composeRule.onNodeWithText("3 workouts").assertIsDisplayed()
         // The time follows the phone's clock setting; the date is what matters here.
         waitForText("Tue, Aug 11 · ")
-        // A card names the workout and its totals; the exercises are one tap away.
+        // A card names the workout, what was trained and its totals; the sets are one tap away.
         composeRule.onAllNodesWithText("3,015 kg").onFirst().assertIsDisplayed()
+        waitForText("$BENCH, Dumbbell Flyes")
+        composeRule.onAllNodesWithText(PULLUPS).onFirst().assertIsDisplayed()
         composeRule.onAllNodesWithText("3 × $BENCH").assertCountEquals(0)
         composeRule.onRoot().captureRoboImage("src/test/screenshots/history_dark.png")
 
@@ -295,6 +297,8 @@ class HistoryFlowTest {
         waitForText("August 2026")
         composeRule.onNodeWithText("3 Trainings").assertIsDisplayed()
         composeRule.onNodeWithText("Di., 11. Aug. · 17:45").assertExists()
+        // The exercises by their German names.
+        waitForText(", Fliegende (Kurzhantel)")
         composeRule.onRoot().captureRoboImage("src/test/screenshots/de_history_dark.png")
 
         composeRule.onAllNodesWithText("Push").onFirst().performClick()

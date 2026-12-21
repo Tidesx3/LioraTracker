@@ -9,7 +9,9 @@ import app.liora.core.data.sync.SyncRepository
 import app.liora.core.data.update.UpdateRepository
 import app.liora.core.data.workout.ActiveWorkoutRepository
 import app.liora.core.data.workout.WeekProgressRepository
+import app.liora.core.data.workout.WorkoutHistoryRepository
 import app.liora.core.domain.RotationTurn
+import app.liora.core.domain.TrainingCalendar
 import app.liora.core.domain.WeekProgress
 import app.liora.core.domain.update.UpdateState
 import app.liora.core.domain.update.release
@@ -32,11 +34,16 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlin.time.Instant
 
-/** A routine as a card: its exercises reduced to names. */
+/** A routine as a card: its exercises reduced to names, and when it was last trained, if ever. */
 data class RoutineCardState(
     val routine: Routine,
     val exerciseNames: List<String>,
+    val lastDone: LastDone? = null,
 )
 
 /** Routines under a folder; [folder] is null for routines outside any folder. */
@@ -77,7 +84,8 @@ data class TrainUiState(
     }
 }
 
-@Suppress("TooManyFunctions") // one function per user intent
+// One function per user intent; the tab gathers routines, workouts, sync, updates and the week.
+@Suppress("TooManyFunctions", "LongParameterList")
 class TrainViewModel(
     private val activeWorkouts: ActiveWorkoutRepository,
     private val routines: RoutineRepository,
@@ -86,6 +94,7 @@ class TrainViewModel(
     rotations: RotationRepository,
     private val updates: UpdateRepository,
     private val weeks: WeekProgressRepository,
+    history: WorkoutHistoryRepository,
 ) : ViewModel() {
     private val language = MutableStateFlow<String?>(null)
 
@@ -132,7 +141,23 @@ class TrainViewModel(
             state.copy(updateState = update)
         }.combine(week) { state, progress ->
             state.copy(week = progress)
+        }.combine(history.lastDoneByRoutine) { state, lastDone ->
+            // Seen from the week card's today, so the whole tab counts days alike.
+            val today = state.week?.today
+            if (today == null) state else state.copy(sections = state.sections.withLastDone(lastDone, today))
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrainUiState())
+
+    /** Each card with the day its routine was last trained, where the user is. */
+    private fun List<RoutineSection>.withLastDone(
+        lastDone: Map<String, Instant>,
+        today: LocalDate,
+    ): List<RoutineSection> {
+        val zone = TimeZone.currentSystemDefault()
+        val days = lastDone.mapValues { (_, start) -> LastDone(TrainingCalendar.dayOf(start, zone), today) }
+        return map { section ->
+            section.copy(routines = section.routines.map { it.copy(lastDone = days[it.routine.id]) })
+        }
+    }
 
     fun setLanguage(value: String) {
         language.value = value

@@ -153,6 +153,25 @@ object SetPlaceholders {
         return previous.filter { (it.type == SetType.Warmup) == isWarmup }.getOrNull(ordinal)
     }
 
+    /**
+     * What the set at [index] is filled from: last session's counterpart ([previousFor]), or else the
+     * closest set above it of the same kind (warm-up or working) with values in it. So the first time
+     * an exercise is done, or a set beyond last time's, the same again is still one tap.
+     */
+    fun sourceFor(
+        sets: List<LoggedSet>,
+        index: Int,
+        previous: List<LoggedSet>,
+    ): LoggedSet? {
+        previousFor(sets, index, previous)?.let { return it }
+        val set = sets.getOrNull(index) ?: return null
+        val isWarmup = set.type == SetType.Warmup
+        return sets.take(index).lastOrNull { (it.type == SetType.Warmup) == isWarmup && it.hasValues }
+    }
+
+    private val LoggedSet.hasValues: Boolean
+        get() = weight != null || reps != null || duration != null || distanceMeters != null
+
     /** [set] with every empty field taken from its placeholder. */
     fun fill(
         set: LoggedSet,

@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -282,8 +283,10 @@ private fun LoggerContent(
     actions: LoggerActions,
     modifier: Modifier = Modifier,
 ) {
+    // Between sets the phone lies on the bench: the workout in progress keeps the screen on.
+    val keepOn = state != null && !state.isFinished && state.keepScreenOn
     LioraScaffold(
-        modifier = modifier,
+        modifier = if (keepOn) modifier.keepScreenOn() else modifier,
         topBar = {
             val finished = state?.isFinished == true
             LioraTopAppBar(

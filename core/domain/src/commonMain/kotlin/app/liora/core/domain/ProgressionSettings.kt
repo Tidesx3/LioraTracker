@@ -5,6 +5,7 @@ data class ProgressionSettings(
     val repAims: RepAims = RepAims.WeakestSet,
     val stepUp: StepUpWhen = StepUpWhen.EverySetAtTop,
     val belowRange: BelowRange = BelowRange.TwiceInARow,
+    /** Not progression's alone: the logger's "last time" (placeholders, the Previous column, the race) follows it. */
     val lastTime: LastTime = LastTime.SameRoutine,
 )
 
@@ -47,7 +48,7 @@ enum class BelowRange {
     Never,
 }
 
-/** Which earlier session progression goes on. */
+/** Which earlier session is "last time": what progression goes on, and what the logger shows and fills in. */
 enum class LastTime {
     /** The exercise's last session in a workout from the same routine; without one, its latest anywhere. */
     SameRoutine,

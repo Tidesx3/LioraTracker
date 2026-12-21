@@ -1,6 +1,7 @@
 package app.liora.android
 
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -107,6 +108,9 @@ class RotationFlowTest {
             workouts.finish()
         }
         waitForText("Start Pull Day")
+        // Its card says when it was done; the others, never done, say nothing.
+        waitForText("Done today")
+        composeRule.onAllNodesWithText("Done today").assertCountEquals(1)
         composeRule.onRoot().captureRoboImage("src/test/screenshots/rotation_next_up_dark.png")
 
         composeRule.onNodeWithText("Start Pull Day").performClick()
@@ -154,10 +158,14 @@ class RotationFlowTest {
                     .id,
                 true,
             )
+            val workouts = koin.get<ActiveWorkoutRepository>()
+            workouts.startFromRoutine("push")
+            workouts.finish()
         }
         launch()
         waitForText("Als Nächstes in $PPL")
-        waitForText("Push Day starten")
+        waitForText("Pull Day starten")
+        waitForText("Heute trainiert")
         composeRule.onRoot().captureRoboImage("src/test/screenshots/de_rotation_next_up_dark.png")
     }
 

@@ -25,7 +25,10 @@ private const val SETS_OF_WORKOUT =
 
 /**
  * The completed sets of each exercise's most recent finished session that started before `:before`:
- * the "previous" column and the values a set logs when ticked without typing.
+ * the "previous" column and the values a set logs when ticked without typing. With a `:routineId`, the
+ * last session in that routine comes first, so an exercise in two routines (heavy and light bench) keeps
+ * each one's numbers apart; only an exercise the routine has never had falls back to its last session
+ * anywhere.
  */
 private const val LAST_SESSION_SETS =
     """
@@ -42,7 +45,7 @@ private const val LAST_SESSION_SETS =
         WHERE we2.exercise_id = we.exercise_id
           AND s2.completed_at IS NOT NULL AND s2.deleted_at IS NULL AND we2.deleted_at IS NULL
           AND w2.ended_at IS NOT NULL AND w2.deleted_at IS NULL AND w2.started_at < :before
-        ORDER BY w2.started_at DESC LIMIT 1
+        ORDER BY CASE WHEN w2.routine_id = :routineId THEN 0 ELSE 1 END, w2.started_at DESC LIMIT 1
       )
     ORDER BY we.position, s.position
     """
@@ -175,12 +178,14 @@ interface WorkoutDao {
     @Query(LAST_SESSION_SETS)
     fun observeLastSessionSets(
         exerciseIds: List<String>,
+        routineId: String?,
         before: Long,
     ): Flow<List<ExerciseSetRow>>
 
     @Query(LAST_SESSION_SETS)
     suspend fun lastSessionSets(
         exerciseIds: List<String>,
+        routineId: String?,
         before: Long,
     ): List<ExerciseSetRow>
 

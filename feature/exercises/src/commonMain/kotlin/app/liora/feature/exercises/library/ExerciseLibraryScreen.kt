@@ -126,7 +126,6 @@ private fun ExerciseLibraryContent(
     actions: LibraryActions,
     modifier: Modifier = Modifier,
 ) {
-    var openSheet by rememberSaveable { mutableStateOf<FilterSheet?>(null) }
     val listState = rememberLazyListState()
     LaunchedEffect(query, uiState.filters) { listState.scrollToItem(0) }
 
@@ -156,11 +155,7 @@ private fun ExerciseLibraryContent(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             SearchField(query = query, onQueryChange = actions.onQueryChange)
-            FilterRow(
-                filters = uiState.filters,
-                onOpenSheet = { openSheet = it },
-                onToggleCustomOnly = { actions.onFilterEvent(FilterEvent.ToggleCustomOnly) },
-            )
+            ExerciseFilters(filters = uiState.filters, onFilterEvent = actions.onFilterEvent)
             if (!uiState.loading) {
                 Text(
                     text =
@@ -187,16 +182,34 @@ private fun ExerciseLibraryContent(
             }
         }
     }
+}
 
+/**
+ * The Muscle, Equipment and Custom chips under a search, and the sheets the first two open: the library
+ * and the exercise picker filter alike.
+ */
+@Composable
+internal fun ExerciseFilters(
+    filters: LibraryFilters,
+    onFilterEvent: (FilterEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var openSheet by rememberSaveable { mutableStateOf<FilterSheet?>(null) }
+    FilterRow(
+        filters = filters,
+        onOpenSheet = { openSheet = it },
+        onToggleCustomOnly = { onFilterEvent(FilterEvent.ToggleCustomOnly) },
+        modifier = modifier,
+    )
     when (openSheet) {
         FilterSheet.Muscles -> {
             ChoiceSheet(
                 title = stringResource(Res.string.exercises_filter_muscle),
                 options = Muscle.entries,
-                selected = uiState.filters.muscles,
+                selected = filters.muscles,
                 label = { it.label },
-                onToggle = { actions.onFilterEvent(FilterEvent.ToggleMuscle(it)) },
-                onReset = { actions.onFilterEvent(FilterEvent.ClearMuscles) },
+                onToggle = { onFilterEvent(FilterEvent.ToggleMuscle(it)) },
+                onReset = { onFilterEvent(FilterEvent.ClearMuscles) },
                 onDismiss = { openSheet = null },
             )
         }
@@ -205,10 +218,10 @@ private fun ExerciseLibraryContent(
             ChoiceSheet(
                 title = stringResource(Res.string.exercises_filter_equipment),
                 options = Equipment.entries,
-                selected = uiState.filters.equipment,
+                selected = filters.equipment,
                 label = { it.label },
-                onToggle = { actions.onFilterEvent(FilterEvent.ToggleEquipment(it)) },
-                onReset = { actions.onFilterEvent(FilterEvent.ClearEquipment) },
+                onToggle = { onFilterEvent(FilterEvent.ToggleEquipment(it)) },
+                onReset = { onFilterEvent(FilterEvent.ClearEquipment) },
                 onDismiss = { openSheet = null },
             )
         }

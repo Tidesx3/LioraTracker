@@ -118,6 +118,8 @@ sealed interface LoggerUiState {
         val rpe: Boolean = false,
         /** Whether the logger races last time (Settings › Workout): the score, and each set's mark. */
         val raceLastTime: Boolean = true,
+        /** Whether the screen stays on through the workout (Settings › Workout). */
+        val keepScreenOn: Boolean = true,
         /** The gym weights round to: ± steps, plates on the bar, warm-ups. */
         val gym: GymProfile = GymProfiles.standard(WeightUnit.Kilogram),
         /** Every gym set up, to switch between. */
@@ -205,11 +207,11 @@ sealed interface LoggerUiState {
         /** What an empty field of [ref] shows greyed out and logs when ticked without typing. */
         fun placeholderFor(ref: SetRef): LoggedSet {
             val exercise = workout.exercises[ref.exerciseIndex]
-            val previousSet =
-                SetPlaceholders.previousFor(exercise.sets, ref.setIndex, previous[exercise.exerciseId].orEmpty())
+            val source =
+                SetPlaceholders.sourceFor(exercise.sets, ref.setIndex, previous[exercise.exerciseId].orEmpty())
             return SetPlaceholders.fill(
                 workout.setAt(ref).copy(weight = null, reps = null, duration = null, distanceMeters = null, rpe = null),
-                previousSet,
+                source,
             )
         }
 
@@ -452,6 +454,7 @@ class LoggerViewModel(
                     units = context.settings.units,
                     rpe = context.settings.rpe,
                     raceLastTime = context.settings.raceLastTime,
+                    keepScreenOn = context.settings.keepScreenOn,
                     gym = context.gym,
                     gyms = context.gyms,
                     // A cell whose set was removed meanwhile is no longer being edited.

@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import app.liora.core.common.IdGenerator
 import app.liora.core.data.exercise.ExerciseRepository
 import app.liora.core.data.routine.RoutineRepository
+import app.liora.core.domain.CarriedValue
+import app.liora.core.domain.RoutineSetEdits
 import app.liora.core.domain.Supersets
 import app.liora.core.model.Exercise
 import app.liora.core.model.Routine
@@ -58,6 +60,9 @@ class RoutineEditorViewModel(
     private val saving = MutableStateFlow(false)
     private val savedId = MutableStateFlow<String?>(null)
     private val isNew = route.routineId == null
+
+    /** Values that came down from the set above while editing: typing above still changes them. */
+    private var carried = emptySet<CarriedValue>()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val exercises =
@@ -159,10 +164,16 @@ class RoutineEditorViewModel(
             if (index < 0) current else current.withGroups(Supersets.unlink(current.groups(), index))
         }
 
-    /** Adds a set that repeats the last one, so a new working set needs no typing. */
+    /**
+     * Adds a set that repeats the last one, so a new working set needs no typing. Until typed into, it follows
+     * what's typed above it.
+     */
     fun addSet(exerciseId: String) =
         updateExercise(exerciseId) {
-            copy(sets = sets + (sets.lastOrNull() ?: RoutineSet(id = "")).copy(id = ids.newId()))
+            val last = sets.lastOrNull()
+            val added = (last ?: RoutineSet(id = "")).copy(id = ids.newId())
+            carried = carried + RoutineSetEdits.carriedInto(added, last)
+            copy(sets = sets + added)
         }
 
     fun removeSet(
@@ -170,11 +181,16 @@ class RoutineEditorViewModel(
         setId: String,
     ) = updateExercise(exerciseId) { copy(sets = sets.filterNot { it.id == setId }) }
 
+    /** Changes a set; what's typed also fills the sets below that have nothing of their own (see [RoutineSetEdits]). */
     fun updateSet(
         exerciseId: String,
         setId: String,
         change: RoutineSet.() -> RoutineSet,
-    ) = updateExercise(exerciseId) { copy(sets = sets.map { if (it.id == setId) it.change() else it }) }
+    ) = updateExercise(exerciseId) {
+        val edit = RoutineSetEdits.change(sets, sets.indexOfFirst { it.id == setId }, carried, change)
+        carried = edit.carried
+        copy(sets = edit.sets)
+    }
 
     fun save() {
         val routine = draft.value ?: return

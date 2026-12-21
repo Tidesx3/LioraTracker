@@ -22,6 +22,8 @@
   <string name="weekly_goal">Wochenziel</string>
   <string name="weekly_goal_none">Noch keins: jede Woche mit Training zählt</string>
   <string name="race_last_time_body">Jeder Satz zeigt, ob er das letzte Mal schlägt, und ein Spielstand zählt mit</string>
+  <string name="keep_screen_on">Bildschirm anlassen</string>
+  <string name="keep_screen_on_body">Solange ein Training läuft, damit er zwischen den Sätzen nicht ausgeht</string>
 
   <string name="section_units">Einheiten</string>
   <string name="unit_weight">Gewicht</string>

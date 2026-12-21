@@ -9,6 +9,7 @@ import androidx.navigation3.runtime.NavKey
 import app.liora.core.designsystem.component.EmptyState
 import app.liora.core.designsystem.icon.LioraIcons
 import app.liora.core.designsystem.illustration.Illustration
+import app.liora.core.navigation.ExerciseDetailRoute
 import app.liora.core.navigation.ExercisePickerRoute
 import app.liora.core.navigation.ListDetail
 import app.liora.core.navigation.LoggerRoute
@@ -66,12 +67,18 @@ fun EntryProviderScope<NavKey>.trainEntries(navigator: Navigator) {
                 ),
         )
     }
+    routineEntries(navigator)
+}
+
+/** A routine's page and its editor, beside the list on wide screens. */
+private fun EntryProviderScope<NavKey>.routineEntries(navigator: Navigator) {
     entry<RoutineDetailRoute>(metadata = ListDetail.detailPane()) { route ->
         RoutineDetailScreen(
             viewModel = koinViewModel(key = route.routineId) { parametersOf(route.routineId) },
             onBack = navigator::goBack,
             onEdit = { navigator.navigate(RoutineEditorRoute(routineId = route.routineId)) },
             onOpenLogger = { navigator.navigate(LoggerRoute) },
+            onOpenExercise = { navigator.navigate(ExerciseDetailRoute(it)) },
         )
     }
     entry<RoutineEditorRoute>(metadata = ListDetail.detailPane()) { route ->
@@ -90,6 +97,7 @@ fun EntryProviderScope<NavKey>.trainEntries(navigator: Navigator) {
                 }
             },
             onAddExercises = { navigator.navigate(ExercisePickerRoute(requestKey = pickerKey)) },
+            onOpenExercise = { navigator.navigate(ExerciseDetailRoute(it)) },
         )
     }
 }

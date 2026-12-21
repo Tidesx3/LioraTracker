@@ -82,6 +82,8 @@ import app.liora.feature.settings.resources.formula
 import app.liora.feature.settings.resources.glass
 import app.liora.feature.settings.resources.glass_body
 import app.liora.feature.settings.resources.gym
+import app.liora.feature.settings.resources.keep_screen_on
+import app.liora.feature.settings.resources.keep_screen_on_body
 import app.liora.feature.settings.resources.language
 import app.liora.feature.settings.resources.race_last_time
 import app.liora.feature.settings.resources.race_last_time_body
@@ -301,6 +303,12 @@ private fun SettingsContent(
                         description = stringResource(Res.string.race_last_time_body),
                         checked = settings.raceLastTime,
                         onCheckedChange = { on -> onChange { it.copy(raceLastTime = on) } },
+                    )
+                    SwitchRow(
+                        title = stringResource(Res.string.keep_screen_on),
+                        description = stringResource(Res.string.keep_screen_on_body),
+                        checked = settings.keepScreenOn,
+                        onCheckedChange = { on -> onChange { it.copy(keepScreenOn = on) } },
                     )
                     SettingRow(
                         stringResource(Res.string.weekly_goal),

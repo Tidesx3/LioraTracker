@@ -82,6 +82,7 @@ internal object SettingsCodec {
     private const val REST_SOUND = "rest.sound"
     private const val RPE = "logger.rpe"
     private const val RACE = "logger.race_last_time"
+    private const val KEEP_SCREEN_ON = "logger.keep_screen_on"
     private const val WEEKLY_GOALS = "goals.weekly"
     private const val WEIGHT_UNIT = "units.weight"
     private const val DISTANCE_UNIT = "units.distance"
@@ -133,6 +134,7 @@ internal object SettingsCodec {
             REST_SOUND to restSounds.getValue(settings.restSound),
             RPE to settings.rpe.toString(),
             RACE to settings.raceLastTime.toString(),
+            KEEP_SCREEN_ON to settings.keepScreenOn.toString(),
             WEEKLY_GOALS to encodeGoals(settings.weeklyGoals),
             WEIGHT_UNIT to weightUnits.getValue(settings.units.weight),
             DISTANCE_UNIT to distanceUnits.getValue(settings.units.distance),
@@ -161,6 +163,7 @@ internal object SettingsCodec {
             restSound = values[REST_SOUND]?.let { restSounds.keyFor(it) } ?: defaults.restSound,
             rpe = values.flag(RPE, defaults.rpe),
             raceLastTime = values.flag(RACE, defaults.raceLastTime),
+            keepScreenOn = values.flag(KEEP_SCREEN_ON, defaults.keepScreenOn),
             weeklyGoals = values[WEEKLY_GOALS]?.let(::decodeGoals) ?: defaults.weeklyGoals,
             units = decodeUnits(values, defaults.units),
             oneRepMaxFormula = values[FORMULA]?.let { formulas.keyFor(it) } ?: defaults.oneRepMaxFormula,

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToKeyAction
@@ -17,9 +18,11 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
 import app.liora.core.data.AppStartup
+import app.liora.core.data.backup.BackupRepository
 import app.liora.core.data.body.BodyRepository
 import app.liora.core.data.body.ProgressPhotoRepository
 import app.liora.core.data.exercise.ExerciseRepository
+import app.liora.core.data.walkthrough.WalkthroughRepository
 import app.liora.core.data.workout.ActiveWorkoutRepository
 import app.liora.core.data.workout.WorkoutHistoryRepository
 import app.liora.core.model.Equipment
@@ -59,7 +62,7 @@ import kotlin.time.Instant
 
 /**
  * Settings' data section end to end, through the system file picker: a backup with its photo, the
- * look at it before restoring, and the CSV export.
+ * look at it before restoring, and the CSV export; and restoring from the first-launch walkthrough.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -128,6 +131,34 @@ class BackupFlowTest {
         // Everything in it is here already, as it was.
         composeRule.onNodeWithText("Restore").performClick()
         waitForText("This phone already has everything in that backup")
+    }
+
+    @Test
+    @Config(qualifiers = COVER)
+    fun restoringFromTheWalkthrough() {
+        val backup = file("backup.zip")
+        runBlocking {
+            koin.get<BackupRepository>().backUp(Uri.fromFile(backup).toString())
+            koin.get<WalkthroughRepository>().showAgain()
+        }
+        activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        composeRule.waitForIdle()
+        waitForText("Welcome to Liora")
+        composeRule.onNodeWithText("Skip").performClick()
+        waitForText("Keep it safe")
+
+        // Not every file is a backup.
+        val notes = file("notes.txt").apply { writeText("Bench 80 × 8") }
+        composeRule.onNodeWithText("Restore a Liora backup").performClick()
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, pick(notes).action)
+        waitForText("That file isn’t a Liora backup")
+
+        // Everything in this one is here already, as it was.
+        composeRule.onNodeWithText("Restore a Liora backup").performClick()
+        pick(backup)
+        waitForText("This phone already has everything in that backup")
+        composeRule.onAllNodesWithText("That file isn’t a Liora backup").assertCountEquals(0)
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/walkthrough_restored_dark.png")
     }
 
     @Test

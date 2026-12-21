@@ -47,6 +47,10 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
     started while on screen; otherwise it's muted silently. A workout therefore runs in `WorkoutService` under its
     own notification, started by `WorkoutForeground` only while Liora is on screen, and it ends itself with the
     workout (stopping it before `startForeground` would crash the app).
+  - **Last time** (placeholders, the Previous column, the race, how many sets an added exercise starts with)
+    is the exercise's last session in the same routine, else its latest anywhere (`WorkoutDao.lastSessionSets`);
+    Settings' "Last time means" (`ProgressionSettings.lastTime`, shared with progression) can make it the latest
+    anywhere. Records and exercise history stay global.
   - **Progression:** a routine's exercise can have a rule (`ProgressionRule`; the engine is `Progression` in `core/domain`). `ProgressionRepository` works out the targets from the exercise's last sessions in that routine; starting the routine fills them into the planned sets (weight, and `aimReps`, the placeholder before last time's). The reasons are worked out again where they're shown (`ProgressionNote` in `core:ui`) and never stored.
   - **Past workouts** are corrected with the same tools: `WorkoutHistoryRepository.edit(id)` returns a `FinishedWorkoutSession` (a `WorkoutSession`, like `ActiveWorkoutRepository`) with its own editor and set logger. The logger screen runs on either (`LoggerViewModel` with or without a finished workout's id). A finished workout never starts rest or touches the running timer, and "last time" is the session before it.
 - **Pure core modules** (model, common, domain, database, data) use `liora.kmp.library` (Android and JVM targets). They must stay Android-free so the Ktor server can reuse them.

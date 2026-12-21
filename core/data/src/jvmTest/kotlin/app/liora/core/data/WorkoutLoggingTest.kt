@@ -10,6 +10,7 @@ import app.liora.core.data.workout.OfflineActiveWorkoutRepository
 import app.liora.core.data.workout.SetCompletion
 import app.liora.core.database.TransactionRunner
 import app.liora.core.database.inMemoryLioraDatabase
+import app.liora.core.domain.LastTime
 import app.liora.core.domain.SetField
 import app.liora.core.domain.WarmupSet
 import app.liora.core.domain.WorkoutOrder
@@ -34,6 +35,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -47,6 +49,9 @@ class WorkoutLoggingTest {
     private val exercises = OfflineExerciseRepository(database.exerciseDao(), transactions, ids, stamper)
     private val restTimer = LocalRestTimerRepository(database.localMetaDao(), clock)
     private val routines = OfflineRoutineRepository(database.routineDao(), transactions, ids, stamper)
+
+    /** Settings › Last time means. */
+    private var lastTime = LastTime.SameRoutine
     private val workouts =
         OfflineActiveWorkoutRepository(
             workoutDao = database.workoutDao(),
@@ -57,6 +62,7 @@ class WorkoutLoggingTest {
             transactions = transactions,
             ids = ids,
             stamper = stamper,
+            lastTime = { lastTime },
         )
     private val editor = workouts.editor
     private val logger = workouts.sets
@@ -319,6 +325,68 @@ class WorkoutLoggingTest {
                     .map { it.id },
             )
         }
+
+    @Test
+    fun eachRoutineKeepsItsOwnLastTime() =
+        runTest {
+            val bench = heavyThenLightBench()
+
+            // The heavy day again: its own last time, not the light day's more recent one.
+            workouts.startFromRoutine("heavy")
+            assertEquals(List(2) { Mass(100.0) to 5 }, lastTimeOf(bench))
+            logger.completeSet(firstSet().id)
+            assertEquals(Mass(100.0) to 5, firstSet().let { it.weight to it.reps })
+            workouts.discard()
+
+            // A routine that has never had it, and a workout without one: the last session anywhere.
+            workouts.startFromRoutine("new")
+            assertEquals(List(2) { Mass(60.0) to 12 }, lastTimeOf(bench))
+            workouts.discard()
+            workouts.startEmptyWorkout()
+            editor.addExercises(listOf(bench))
+            assertEquals(List(2) { Mass(60.0) to 12 }, lastTimeOf(bench))
+        }
+
+    @Test
+    fun lastTimeCanMeanTheLatestSessionAnywhere() =
+        runTest {
+            val bench = heavyThenLightBench()
+
+            // As Settings have it for progression too.
+            lastTime = LastTime.Anywhere
+            workouts.startFromRoutine("heavy")
+            assertEquals(List(2) { Mass(60.0) to 12 }, lastTimeOf(bench))
+            logger.completeSet(firstSet().id)
+            assertEquals(Mass(60.0) to 12, firstSet().let { it.weight to it.reps })
+        }
+
+    /** Routines heavy, light and new, each with two empty sets of bench; heavy done at 100×5, then light at 60×12. */
+    private suspend fun heavyThenLightBench(): String {
+        val bench = exercise("Bench", TrackingType.WeightReps)
+        listOf("heavy", "light", "new").forEach { id ->
+            val sets = List(2) { RoutineSet("$id$it") }
+            routines.save(Routine(id, id, exercises = listOf(RoutineExercise("$id-bench", bench, sets = sets))))
+        }
+        workouts.startFromRoutine("heavy")
+        logEverything(current(), weight = 100.0, reps = 5)
+        workouts.finish()
+        clock.advance(1.days)
+        workouts.startFromRoutine("light")
+        logEverything(current(), weight = 60.0, reps = 12)
+        workouts.finish()
+        clock.advance(1.days)
+        return bench
+    }
+
+    private suspend fun lastTimeOf(exerciseId: String) =
+        workouts.previousSets.first()[exerciseId]?.map { it.weight to it.reps }
+
+    private suspend fun firstSet() =
+        current()
+            .exercises
+            .first()
+            .sets
+            .first()
 
     @Test
     fun warmupsGoBeforeTheWorkingSets() =

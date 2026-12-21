@@ -24,6 +24,7 @@
   <string name="cd_clear_search">Clear search</string>
   <string name="cd_edit">Edit</string>
   <string name="cd_close">Close</string>
+  <string name="cd_exercise_details">How to do %1$s</string>
 
   <string name="detail_muscles">Muscles</string>
   <string name="detail_primary">Primary</string>

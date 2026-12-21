@@ -110,7 +110,7 @@ class ProgressionFlowTest {
         openRoutine("Arms")
         waitForText(TOP_REACHED)
         // A step up on the cable's stack, with the range still the goal.
-        composeRule.onAllNodesWithText("30 kg × 8–12").assertCountEquals(3)
+        composeRule.onAllNodesWithText("30 kg × 8–12", useUnmergedTree = true).assertCountEquals(3)
         composeRule.onRoot().captureRoboImage("src/test/screenshots/progression_routine_detail_dark.png")
 
         composeRule.onNodeWithText("Start workout").performClick()

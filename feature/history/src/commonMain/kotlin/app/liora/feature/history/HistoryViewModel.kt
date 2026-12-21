@@ -45,6 +45,8 @@ data class WorkoutItem(
     val volumeKg: Double,
     val sets: Int,
     val records: Int,
+    /** What was trained, in order, in the user's language; empty until the catalog has loaded. */
+    val exerciseNames: List<String> = emptyList(),
 )
 
 sealed interface HistoryUiState {
@@ -125,6 +127,7 @@ internal fun items(
                 workout.exercises.sumOf { exercise ->
                     RecordHighlights.headline(exercise.sets.flatMap { records[it.id].orEmpty() }).size
                 },
+            exerciseNames = workout.exercises.mapNotNull { exercises[it.exerciseId]?.name },
         )
     }
 }

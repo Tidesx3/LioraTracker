@@ -29,7 +29,7 @@ import app.liora.feature.history.resources.date_time
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** A finished workout in the list: its name, when, and how long, how much and how many sets. */
+/** A finished workout in the list: its name, when, what was trained, and how long, how much and how many sets. */
 @Composable
 internal fun WorkoutCard(
     item: WorkoutItem,
@@ -74,6 +74,16 @@ internal fun WorkoutCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // What was trained, so a workout is found without opening each one.
+            if (item.exerciseNames.isNotEmpty()) {
+                Text(
+                    text = item.exerciseNames.joinToString(", "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
             WorkoutTotals(
                 duration = item.duration,
                 volumeKg = item.volumeKg,

@@ -29,10 +29,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,6 +74,13 @@ import app.liora.feature.walkthrough.resources.data_connect
 import app.liora.feature.walkthrough.resources.data_connected
 import app.liora.feature.walkthrough.resources.data_failed
 import app.liora.feature.walkthrough.resources.data_import
+import app.liora.feature.walkthrough.resources.data_newer_backup
+import app.liora.feature.walkthrough.resources.data_not_a_backup
+import app.liora.feature.walkthrough.resources.data_nothing_new
+import app.liora.feature.walkthrough.resources.data_read_failed
+import app.liora.feature.walkthrough.resources.data_restore
+import app.liora.feature.walkthrough.resources.data_restored
+import app.liora.feature.walkthrough.resources.data_restoring
 import app.liora.feature.walkthrough.resources.data_second_phone
 import app.liora.feature.walkthrough.resources.data_title
 import app.liora.feature.walkthrough.resources.finish
@@ -97,9 +106,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The first-launch walkthrough: how Liora works in a few pages, the choice of kilograms or pounds, and an
- * offer to sync with Google Drive. [onImport] gets a Hevy or Strong export picked on the last page; the
- * walkthrough finishes as it's handed over.
+ * The first-launch walkthrough: how Liora works in a few pages, the choice of kilograms or pounds and of a
+ * weekly goal, and an offer to sync with Google Drive or restore a backup. [onImport] gets a Hevy or Strong
+ * export picked on the last page; the walkthrough finishes as it's handed over.
  */
 @Composable
 fun WalkthroughScreen(
@@ -118,6 +127,7 @@ fun WalkthroughScreen(
             onImport(source)
             viewModel.finish()
         }
+    val backupOpener = rememberFileOpener(BACKUP_TYPES, viewModel::restore)
     WalkthroughContent(
         state = uiState,
         connection = Connection(connecting = connecting, failed = failed),
@@ -125,6 +135,7 @@ fun WalkthroughScreen(
             WalkthroughActions(
                 onWeightUnit = viewModel::chooseWeightUnit,
                 onWeeklyGoal = { days -> viewModel.chooseWeeklyGoal(days, firstDayOfWeek) },
+                onGoalPage = { viewModel.suggestWeeklyGoal(firstDayOfWeek) },
                 onConnect = {
                     scope.launch {
                         connecting = true
@@ -139,6 +150,7 @@ fun WalkthroughScreen(
                     }
                 },
                 onImport = importOpener::open,
+                onRestore = backupOpener::open,
                 onFinish = viewModel::finish,
             ),
         modifier = modifier,
@@ -149,18 +161,24 @@ fun WalkthroughScreen(
 private val IMPORT_TYPES =
     listOf("text/*", "application/csv", "application/vnd.ms-excel", "application/octet-stream")
 
+/** A Liora backup is a ZIP, which some places call by other names; as Settings opens them. */
+private val BACKUP_TYPES = listOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+
 /** How asking Google for access is going. */
-private data class Connection(
+internal data class Connection(
     val connecting: Boolean,
     /** Google couldn't be asked. */
     val failed: Boolean,
 )
 
-private class WalkthroughActions(
+internal class WalkthroughActions(
     val onWeightUnit: (WeightUnit) -> Unit,
     val onWeeklyGoal: (days: Int) -> Unit,
+    /** The page about the streak came into view. */
+    val onGoalPage: () -> Unit,
     val onConnect: () -> Unit,
     val onImport: () -> Unit,
+    val onRestore: () -> Unit,
     val onFinish: () -> Unit,
 )
 
@@ -189,6 +207,9 @@ private fun WalkthroughContent(
     val scope = rememberCoroutineScope()
     val goTo = { page: Int -> scope.launch { pager.animateScrollToPage(page) } }
     val last = pages.lastIndex
+    // The suggested goal shows chosen once its page is reached; skipping past it chooses nothing.
+    val onGoalPage = rememberUpdatedState(actions.onGoalPage)
+    LaunchedEffect(pager.settledPage) { if (pages[pager.settledPage] == Page.Progress) onGoalPage.value() }
     // Back steps through the pages; on the first one it leaves Liora as usual, and the walkthrough waits.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -305,7 +326,7 @@ private fun PageText(
             }
 
             Page.Data -> {
-                DataOffer(state.syncAccount, connection, actions, alignment, align)
+                DataOffer(state, connection, actions, alignment, align)
             }
 
             Page.Progress -> {
@@ -361,8 +382,8 @@ private fun UnitChoice(
 }
 
 /**
- * The weekly goal, on the page about the streak: how many days a week. Nothing is chosen until tapped; the
- * hint suggests a start, and that Settings changes it.
+ * The weekly goal, on the page about the streak: how many days a week. The suggested start is chosen as the
+ * page comes up, unless a goal was chosen before; the hint says why, and that Settings changes it.
  */
 @Composable
 private fun GoalChoice(
@@ -397,56 +418,6 @@ private fun GoalChoice(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = align,
         )
-    }
-}
-
-/** Google Drive sync, as Settings › Sync offers it, and the way in for a Hevy or Strong history. */
-@Composable
-private fun DataOffer(
-    account: String?,
-    connection: Connection,
-    actions: WalkthroughActions,
-    alignment: Alignment.Horizontal,
-    align: TextAlign,
-) {
-    Column(
-        Modifier.padding(top = 8.dp),
-        horizontalAlignment = alignment,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (account == null) {
-            LioraTonalButton(onClick = actions.onConnect, enabled = !connection.connecting) {
-                Text(stringResource(Res.string.data_connect))
-            }
-            val colors = MaterialTheme.colorScheme
-            Text(
-                text = stringResource(if (connection.failed) Res.string.data_failed else Res.string.data_second_phone),
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (connection.failed) colors.error else colors.onSurfaceVariant,
-                textAlign = align,
-            )
-        } else {
-            LioraCard {
-                Row(
-                    Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        painterResource(LioraIcons.Check),
-                        contentDescription = null,
-                        tint = LioraTheme.colors.completed,
-                    )
-                    Text(
-                        text = stringResource(Res.string.data_connected, account),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-            }
-        }
-        TextButton(onClick = actions.onImport) {
-            Text(stringResource(Res.string.data_import))
-        }
     }
 }
 

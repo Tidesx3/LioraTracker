@@ -48,13 +48,13 @@ internal fun workoutStatus(
         WorkoutOrder.current(workout)?.let { ref ->
             val exercise = workout.exercises[ref.exerciseIndex]
             val trackingType = exercises[exercise.exerciseId]?.trackingType ?: TrackingType.WeightReps
-            val lastTime =
-                SetPlaceholders.previousFor(
+            val source =
+                SetPlaceholders.sourceFor(
                     exercise.sets,
                     ref.setIndex,
                     previous[exercise.exerciseId].orEmpty(),
                 )
-            val values = SetPlaceholders.fill(workout.setAt(ref), lastTime)
+            val values = SetPlaceholders.fill(workout.setAt(ref), source)
             NextSet(
                 exerciseName = exercises[exercise.exerciseId]?.name.orEmpty(),
                 setNumber = ref.setIndex + 1,

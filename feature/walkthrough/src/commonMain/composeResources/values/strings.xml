@@ -35,4 +35,11 @@
   <string name="data_second_phone">Using Liora on another phone? Connect the same account and your workouts come over.</string>
   <string name="data_failed">Google couldn’t be reached. You can connect later in Settings › Your data.</string>
   <string name="data_import">Import from Hevy or Strong</string>
+  <string name="data_restore">Restore a Liora backup</string>
+  <string name="data_restoring">Restoring…</string>
+  <string name="data_restored">Backup restored</string>
+  <string name="data_nothing_new">This phone already has everything in that backup</string>
+  <string name="data_read_failed">Couldn’t read the file</string>
+  <string name="data_not_a_backup">That file isn’t a Liora backup</string>
+  <string name="data_newer_backup">That backup is from a newer version of Liora. Update the app to restore it.</string>
 </resources>
