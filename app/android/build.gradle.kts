@@ -139,6 +139,7 @@ dependencies {
     implementation(projects.feature.walkthrough)
 
     implementation(projects.sync.gdrive)
+    implementation(projects.sync.server)
     implementation(projects.integration.healthconnect)
     implementation(projects.integration.github)
 
@@ -148,6 +149,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.work.runtime)
     implementation(libs.coil.network.okhttp)
+    // Scans the home server's QR code with Google's own scanner, so Liora needs no camera permission.
+    implementation(libs.play.services.code.scanner)
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.compose.runtime)
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)

@@ -6,6 +6,7 @@ import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.liora.android.health.HealthConnectScreensFactory
 import app.liora.android.sync.CloudConsentFactory
+import app.liora.android.sync.HomeServerScreensFactory
 import app.liora.core.data.backup.CopyCounts
 import app.liora.core.data.backup.CopyStore
 import app.liora.core.data.backup.DatedCopy
@@ -15,6 +16,10 @@ import app.liora.core.data.health.HealthAvailability
 import app.liora.core.data.health.HealthReadings
 import app.liora.core.data.health.HealthSession
 import app.liora.core.data.health.HealthStore
+import app.liora.core.data.sync.HomeServerPairing
+import app.liora.core.data.sync.PairingCode
+import app.liora.core.data.sync.PairingResult
+import app.liora.core.data.sync.PairingResult.BadAddress.Reason
 import app.liora.core.data.sync.PulledBatches
 import app.liora.core.data.sync.SyncBackend
 import app.liora.core.data.sync.SyncScheduler
@@ -31,6 +36,8 @@ import app.liora.core.model.SyncStore
 import app.liora.core.ui.CloudConnection
 import app.liora.core.ui.CloudConsent
 import app.liora.core.ui.HealthConnectScreens
+import app.liora.core.ui.HomeServerScreens
+import app.liora.core.ui.ScannedCode
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.imageDecoderEnabled
@@ -42,6 +49,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.loadKoinModules
 import org.koin.core.module.Module
 import org.koin.dsl.bind
+import org.koin.dsl.binds
 import org.koin.dsl.module
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -77,6 +85,10 @@ class TestLioraApplication : LioraApplication() {
             module {
                 single { TestSyncScheduler() } bind SyncScheduler::class
                 single { TestSyncStore() } bind SyncStoreAccess::class
+                single { TestServer() } binds arrayOf(SyncStoreAccess::class, HomeServerPairing::class)
+                // The scanner and Android's permission can't be shown here either: what they answer is set by tests.
+                single { TestServerScreens() }
+                single { HomeServerScreensFactory { get<TestServerScreens>() } }
                 // Google's consent screen can't run here: access is granted at once.
                 single { CloudConsentFactory { CloudConsent { CloudConnection.Connected(TEST_ACCOUNT) } } }
             },
@@ -174,12 +186,63 @@ const val TEST_ACCOUNT = "lifter@example.com"
 /** What the store in memory says it takes of the Drive: 2.4 MB. */
 const val USED_BYTES = 2_400_000L
 
-/** A store in memory in place of Google Drive; [failure] is thrown by the next syncs while it's set. */
-class TestSyncStore : SyncStoreAccess {
-    override val store = SyncStore.GoogleDrive
+/**
+ * The user's own server, in memory: one at [ADDRESS] that lets phones in with [CODE], and nothing anywhere else.
+ */
+class TestServer :
+    TestSyncStore(SyncStore.HomeServer),
+    HomeServerPairing {
+    override val copies: CopyStore? = null
+
+    override fun read(scanned: String): PairingCode? =
+        scanned.takeIf { it.startsWith(ADDRESS) }?.let { PairingCode(ADDRESS, it.substringAfter('#')) }
+
+    override fun isAtHome(address: String): Boolean = "192.168." in address
+
+    override suspend fun pair(
+        address: String,
+        code: String,
+    ): PairingResult =
+        when {
+            address.startsWith("http://") && !isAtHome(address) -> PairingResult.BadAddress(Reason.NeedsHttps)
+            address !in ADDRESS -> PairingResult.Unreachable
+            code != CODE -> PairingResult.WrongCode
+            else -> PairingResult.Paired("server-1", ADDRESS)
+        }
+
+    companion object {
+        const val ADDRESS = "http://192.168.1.10:5467"
+        const val CODE = "ABCD-EFGH"
+    }
+}
+
+/** What the scanner finds, and whether Android lets Liora into the home network. */
+class TestServerScreens : HomeServerScreens {
+    var scanned: ScannedCode = ScannedCode.Found("${TestServer.ADDRESS}/pair#${TestServer.CODE}")
+    var allowed = false
+
+    /** What the user answers when Android asks. */
+    var answer = true
+    var asked = 0
+
+    override suspend fun scanCode() = scanned
+
+    override fun mayReachHome() = allowed
+
+    override suspend fun askToReachHome(orSettings: Boolean): Boolean {
+        asked++
+        allowed = answer
+        return answer
+    }
+}
+
+/** A store in memory, in place of Google Drive's; [failure] is thrown by the next syncs while it's set. */
+open class TestSyncStore(
+    override val store: SyncStore = SyncStore.GoogleDrive,
+) : SyncStoreAccess {
     val batches: MutableList<ByteArray> = CopyOnWriteArrayList()
     val forgotten: MutableList<String> = CopyOnWriteArrayList()
-    val copies = TestCopies()
+    open val copies: CopyStore? = TestCopies()
 
     @Volatile
     var failure: Exception? = null

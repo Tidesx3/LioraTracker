@@ -21,6 +21,7 @@ internal val Illustration.layers: List<Layer>
             Illustration.Done -> DoneScene
             Illustration.Medal -> MedalScene
             Illustration.Sync -> SyncScene
+            Illustration.Server -> ServerScene
             Illustration.Welcome -> WelcomeScene
         }
 
@@ -400,6 +401,33 @@ private val SyncScene =
         fill(Tone.Soft, sparkle(192f, 50f, 6f))
         fill(Tone.Soft, circle(200f, 84f, 3f))
         stroke(Tone.Soft, 2f, circle(56f, 114f, 4.5f))
+    }
+
+private val ServerScene =
+    scene {
+        // A house: its walls, and a roof that stands out over them.
+        fill(
+            Tone.Paper,
+            svg(
+                "M 80 74 L 120 40 L 160 74 L 160 122 C 160 126.4 156.4 130 152 130 " +
+                    "L 88 130 C 83.6 130 80 126.4 80 122 Z",
+            ),
+        )
+        stroke(Tone.Soft, 8f, svg("M 64 82 L 114.5 38.5 C 117.7 35.8 122.3 35.8 125.5 38.5 L 176 82"))
+        // What runs in it: two units of a small server, each with its lights.
+        fill(Tone.Line, rect(95f, 78f, 145f, 94f, 4f))
+        fill(Tone.Line, rect(95f, 99f, 145f, 115f, 4f))
+        fill(Tone.Accent, circle(103.5f, 86f, 2.8f))
+        fill(Tone.Soft, circle(112.5f, 86f, 2.8f))
+        fill(Tone.Accent, circle(103.5f, 107f, 2.8f))
+        fill(Tone.Soft, circle(112.5f, 107f, 2.8f))
+        // Kept safe, like the cloud's.
+        fill(Tone.Accent, circle(162f, 118f, 15f))
+        stroke(Tone.OnAccent, 3.2f, svg("M 155 118.5 L 159.8 123 L 168.5 113.5"))
+        fill(Tone.Accent, sparkle(56f, 52f, 7f))
+        fill(Tone.Soft, sparkle(188f, 46f, 6f))
+        fill(Tone.Soft, circle(198f, 92f, 3f))
+        stroke(Tone.Soft, 2f, circle(54f, 116f, 4.5f))
     }
 
 private val WelcomeScene =

@@ -30,7 +30,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.liora.core.data.backup.WentBack
 import app.liora.core.data.health.HealthAccess
-import app.liora.core.data.sync.SyncState
 import app.liora.core.designsystem.component.BackButton
 import app.liora.core.designsystem.component.LioraAlertDialog
 import app.liora.core.designsystem.component.LioraCard
@@ -111,6 +110,7 @@ import app.liora.feature.settings.resources.walkthrough_body
 import app.liora.feature.settings.resources.walkthrough_title
 import app.liora.feature.settings.resources.weekly_goal
 import app.liora.feature.settings.resources.weekly_goal_none
+import app.liora.feature.settings.sync.SyncStores
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -247,7 +247,7 @@ private fun SettingsContent(
     settings: Settings?,
     gym: GymProfile?,
     data: DataUiState,
-    sync: SyncState?,
+    sync: SyncStores?,
     health: HealthAccess?,
     wentBack: WentBack?,
     snackbar: SnackbarHostState,

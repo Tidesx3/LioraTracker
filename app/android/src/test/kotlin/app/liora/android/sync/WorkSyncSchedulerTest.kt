@@ -116,6 +116,7 @@ class WorkSyncSchedulerTest {
         override suspend fun connect(
             store: SyncStore,
             account: String,
+            shownAs: String,
         ) = Unit
 
         override suspend fun disconnect(store: SyncStore) = Unit

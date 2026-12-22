@@ -11,8 +11,10 @@ import app.liora.core.designsystem.resources.ic_check
 import app.liora.core.designsystem.resources.ic_chevron_left
 import app.liora.core.designsystem.resources.ic_chevron_right
 import app.liora.core.designsystem.resources.ic_close
+import app.liora.core.designsystem.resources.ic_cloud
 import app.liora.core.designsystem.resources.ic_compare
 import app.liora.core.designsystem.resources.ic_delete
+import app.liora.core.designsystem.resources.ic_dns
 import app.liora.core.designsystem.resources.ic_download
 import app.liora.core.designsystem.resources.ic_drag_indicator
 import app.liora.core.designsystem.resources.ic_edit
@@ -32,6 +34,7 @@ import app.liora.core.designsystem.resources.ic_more_vert
 import app.liora.core.designsystem.resources.ic_photo_camera
 import app.liora.core.designsystem.resources.ic_photo_library
 import app.liora.core.designsystem.resources.ic_play_arrow
+import app.liora.core.designsystem.resources.ic_qr_code_scanner
 import app.liora.core.designsystem.resources.ic_remove
 import app.liora.core.designsystem.resources.ic_reorder
 import app.liora.core.designsystem.resources.ic_replay
@@ -110,4 +113,11 @@ object LioraIcons {
 
     /** A newer Liora to download. */
     val Download: DrawableResource = Res.drawable.ic_download
+
+    /** Google Drive, as a place to sync with. */
+    val Cloud: DrawableResource = Res.drawable.ic_cloud
+
+    /** The user's own server. */
+    val Server: DrawableResource = Res.drawable.ic_dns
+    val ScanCode: DrawableResource = Res.drawable.ic_qr_code_scanner
 }

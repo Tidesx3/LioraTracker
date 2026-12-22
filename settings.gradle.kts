@@ -52,6 +52,9 @@ include(":feature:body")
 include(":feature:settings")
 include(":feature:walkthrough")
 
+include(":server")
+
 include(":sync:gdrive")
+include(":sync:server")
 include(":integration:healthconnect")
 include(":integration:github")

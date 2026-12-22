@@ -22,6 +22,7 @@ import app.liora.android.di.ProcessScope
 import app.liora.android.health.HealthConnectScreensFactory
 import app.liora.android.importing.SharedRoutines
 import app.liora.android.sync.CloudConsentFactory
+import app.liora.android.sync.HomeServerScreensFactory
 import app.liora.android.ui.LioraApp
 import app.liora.android.widget.WidgetIntents
 import app.liora.android.workout.WorkoutNotifications
@@ -32,8 +33,10 @@ import app.liora.core.designsystem.theme.LioraTheme
 import app.liora.core.domain.ThemeMode
 import app.liora.core.ui.CloudConsent
 import app.liora.core.ui.HealthConnectScreens
+import app.liora.core.ui.HomeServerScreens
 import app.liora.core.ui.LocalCloudConsent
 import app.liora.core.ui.LocalHealthConnectScreens
+import app.liora.core.ui.LocalHomeServerScreens
 import app.liora.core.ui.LocalUnits
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -58,11 +61,15 @@ class MainActivity : ComponentActivity() {
     /** Health Connect's permission screen and settings; made before the activity starts, like [cloudConsent]. */
     private lateinit var healthConnectScreens: HealthConnectScreens
 
+    /** The code scanner and the local network permission, for the home server; made as early as the others. */
+    private lateinit var homeServerScreens: HomeServerScreens
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         cloudConsent = get<CloudConsentFactory>().create(this)
         healthConnectScreens = get<HealthConnectScreensFactory>().create(this)
+        homeServerScreens = get<HomeServerScreensFactory>().create(this)
         // After a recreation the intent was already handled.
         if (savedInstanceState == null) handle(intent)
         // Read once up front, so a chosen theme and units show from the first frame.
@@ -95,6 +102,7 @@ class MainActivity : ComponentActivity() {
                     LocalUnits provides settings.units,
                     LocalCloudConsent provides cloudConsent,
                     LocalHealthConnectScreens provides healthConnectScreens,
+                    LocalHomeServerScreens provides homeServerScreens,
                 ) {
                     LioraApp(
                         // UI Automator finds the screens' test tags as resource ids (benchmark/).

@@ -1,0 +1,108 @@
+name: Server image
+
+# Builds the home server's Docker image (docs/server.md) and runs it as the guide says to. It's published to
+# ghcr.io with a release, as that version and "latest", or as "edge" when started by hand on main.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: server-image-${{ github.ref }}
+  # A newer push replaces an older one, but nothing stops an image halfway through being published.
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - run: ./gradlew :server:installDist
+
+      # As a tar, since an artifact on its own forgets which files may be run.
+      - run: tar -cf server.tar -C server/build/install liora-server
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: server
+          path: server.tar
+          retention-days: 1
+
+  try:
+    needs: build
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: server
+
+      - run: mkdir -p server/build/install && tar -xf server.tar -C server/build/install
+
+      - run: docker build -t liora-server:test server
+
+      - run: server/smoke-test.sh liora-server:test
+
+  publish:
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    needs: try
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: server
+
+      - run: mkdir -p server/build/install && tar -xf server.tar -C server/build/install
+
+      - id: tags
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          image=ghcr.io/tidesx3/liora-server
+          version=$(sed -n 's/^version=//p' version.properties)
+          if [ "$EVENT" = release ]; then
+            echo "tags=$image:$version,$image:latest" >> "$GITHUB_OUTPUT"
+          else
+            echo "tags=$image:edge" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: server
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}

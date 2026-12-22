@@ -52,6 +52,9 @@ enum class Illustration {
     /** A cloud with a tick on it: a copy kept safe elsewhere. */
     Sync,
 
+    /** A house with a small server in it, and a tick: a copy kept at home. */
+    Server,
+
     /** Liora's L with its orbit, as on the app's icon. */
     Welcome,
 }

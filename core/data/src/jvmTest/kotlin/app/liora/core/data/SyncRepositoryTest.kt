@@ -84,6 +84,27 @@ class SyncRepositoryTest {
         }
 
     @Test
+    fun aServerIsShownByItsAddressAndCanMove() =
+        runTest {
+            phone.trainForAWhile()
+            repository.connect(HOME, "server-1", shownAs = "http://192.168.1.10:5467")
+            assertEquals("http://192.168.1.10:5467", repository.state(HOME).first().account)
+            repository.sync(HOME)
+
+            // The same server at another address: only what changed since goes over.
+            repository.connect(HOME, "server-1", shownAs = "https://liora.example")
+            assertEquals("https://liora.example", repository.state(HOME).first().account)
+            repository.sync(HOME)
+            assertEquals(1, home.batches.size)
+
+            // Off, and on again without an address of its own: the old one is gone.
+            repository.disconnect(HOME)
+            assertNull(repository.state(HOME).first().account)
+            repository.connect(HOME, "server-1")
+            assertEquals("server-1", repository.state(HOME).first().account)
+        }
+
+    @Test
     fun whatHasntGoneUpYetIsCounted() =
         runTest {
             repository.connect(DRIVE, ACCOUNT)

@@ -63,9 +63,17 @@ data object MonthlyReportRoute : NavKey
 @Serializable
 data object SettingsRoute : NavKey
 
-/** Syncing with the user's Google Drive: connect, see how it's going, sync now, disconnect. */
+/** The places Liora can sync with, and how each is going. */
 @Serializable
 data object SyncRoute : NavKey
+
+/** Syncing with the user's Google Drive: connect, see how it's going, sync now, disconnect. */
+@Serializable
+data object DriveSyncRoute : NavKey
+
+/** Syncing with the user's own server, the same way. */
+@Serializable
+data object ServerSyncRoute : NavKey
 
 /** The dated copies in the user's Google Drive, and going back to one. */
 @Serializable

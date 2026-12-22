@@ -42,6 +42,12 @@ ktor = "3.6.0"
 playServicesAuth = "22.0.0"
 work = "2.12.0"
 androidxLifecycle = "2.11.0"
+# The server at home (server/): hashing its password, the QR code phones pair with, and its log.
+bouncycastle = "1.87"
+zxing = "3.6.0"
+logback = "1.6.10"
+# Google's code scanner, which reads that QR code without a camera permission.
+codeScanner = "16.1.0"
 # The home-screen widget.
 glance = "1.2.0"
 # Health Connect: workouts out, weight and body fat in.
@@ -120,6 +126,14 @@ coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
+ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
+ktor-server-html-builder = { module = "io.ktor:ktor-server-html-builder", version.ref = "ktor" }
+ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
+bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
+logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
+play-services-code-scanner = { module = "com.google.android.gms:play-services-code-scanner", version.ref = "codeScanner" }
 play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
 kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
@@ -157,6 +171,7 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 android-test = { id = "com.android.test", version.ref = "agp" }
 baselineprofile = { id = "androidx.baselineprofile", version.ref = "benchmark" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
@@ -173,4 +188,5 @@ liora-cmp-library = { id = "liora.cmp.library" }
 liora-cmp-feature = { id = "liora.cmp.feature" }
 liora-android-application = { id = "liora.android.application" }
 liora-android-benchmark = { id = "liora.android.benchmark" }
+liora-jvm-application = { id = "liora.jvm.application" }
 liora-room = { id = "liora.room" }

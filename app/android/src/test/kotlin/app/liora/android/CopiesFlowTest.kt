@@ -17,7 +17,6 @@ import app.liora.core.data.body.BodyRepository
 import app.liora.core.data.routine.RoutineRepository
 import app.liora.core.data.settings.SettingsRepository
 import app.liora.core.data.sync.SyncRepository
-import app.liora.core.data.sync.SyncStoreAccess
 import app.liora.core.data.sync.SyncUnreachableException
 import app.liora.core.data.workout.ActiveWorkoutRepository
 import app.liora.core.data.workout.WorkoutHistoryRepository
@@ -69,7 +68,8 @@ class CopiesFlowTest {
 
     private val koin get() = GlobalContext.get()
     private val sync get() = koin.get<SyncRepository>()
-    private val drive get() = koin.get<SyncStoreAccess>() as TestSyncStore
+    private val drive get() = koin.get<TestSyncStore>()
+    private val copies get() = drive.copies as TestCopies
     private val routines get() = koin.get<RoutineRepository>()
     private val history get() = koin.get<WorkoutHistoryRepository>()
     private val originalZone = java.util.TimeZone.getDefault()
@@ -172,12 +172,12 @@ class CopiesFlowTest {
     @Config(qualifiers = COVER)
     fun noCopiesYetAndNoWayToThem() {
         runBlocking { sync.connect(SyncStore.GoogleDrive, TEST_ACCOUNT) }
-        drive.copies.failure = SyncUnreachableException("offline")
+        copies.failure = SyncUnreachableException("offline")
         openCopies()
         waitForText("The copies are out of reach")
         composeRule.onRoot().captureRoboImage("src/test/screenshots/copies_unreachable_dark.png")
 
-        drive.copies.failure = null
+        copies.failure = null
         composeRule.onNodeWithText("Try again").performClick()
         waitForText("No time travel yet")
         composeRule.onRoot().captureRoboImage("src/test/screenshots/copies_none_dark.png")
@@ -189,7 +189,7 @@ class CopiesFlowTest {
         syncedForMonths()
         openCopies()
         waitForText("Yesterday")
-        drive.copies.all.removeAll { (copy, _) -> copy.id == "2026-12-21" }
+        copies.all.removeAll { (copy, _) -> copy.id == "2026-12-21" }
         composeRule.onNodeWithText("Yesterday").performClick()
         waitForText("That copy isn’t there any more.")
         waitUntilGone("Yesterday")
@@ -230,7 +230,7 @@ class CopiesFlowTest {
     fun german() {
         syncedForMonths()
         runBlocking { mishaps() }
-        openCopies("Einstellungen", "Deine Daten", "Mit Google Drive synchronisieren", "Frühere Stände")
+        openCopies("Einstellungen", "Deine Daten", "Synchronisierung", "Frühere Stände")
         waitForText("Heute")
         composeRule.onRoot().captureRoboImage("src/test/screenshots/de_copies_dark.png")
         composeRule.onNodeWithText("Gestern").performClick()
@@ -244,13 +244,13 @@ class CopiesFlowTest {
             sync.connect(SyncStore.GoogleDrive, TEST_ACCOUNT)
             sync.sync(SyncStore.GoogleDrive)
         }
-        val (copy, content) = drive.copies.all.single()
+        val (copy, content) = copies.all.single()
         assertEquals(CopyCounts(workouts = 2, routines = 2, measurements = 1), copy.counts)
-        drive.copies.all.clear()
+        copies.all.clear()
         COPIES.forEach { (day, workouts) ->
             val madeAt = at(day, hour = 7, minute = 12)
             val dated = content.decodeToString().replace(EXPORTED_AT, "\"exportedAt\":\"$madeAt\"")
-            drive.copies.all +=
+            copies.all +=
                 DatedCopy(day.toString(), madeAt, day.toString(), copy.counts.copy(workouts = workouts)) to
                 dated.encodeToByteArray()
         }
@@ -291,11 +291,11 @@ class CopiesFlowTest {
             ),
     )
 
-    /** Settings › Your data › Sync with Google Drive › Earlier copies. */
+    /** Settings › Your data › Sync › Google Drive › Earlier copies. */
     private fun openCopies(
         settings: String = "Settings",
         section: String = "Your data",
-        row: String = "Sync with Google Drive",
+        row: String = "Sync",
         copies: String = "Earlier copies",
     ) {
         Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -307,6 +307,8 @@ class CopiesFlowTest {
         composeRule.onNode(hasScrollToKeyAction()).performScrollToKey("data")
         waitForText(section)
         composeRule.onNodeWithText(row).performClick()
+        waitForText("Google Drive")
+        composeRule.onNodeWithText("Google Drive").performClick()
         waitForText(copies)
         composeRule.onNodeWithText(copies).performScrollTo().performClick()
     }

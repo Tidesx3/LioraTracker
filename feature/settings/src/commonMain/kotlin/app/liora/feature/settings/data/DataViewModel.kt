@@ -13,10 +13,10 @@ import app.liora.core.data.backup.WentBack
 import app.liora.core.data.health.HealthAccess
 import app.liora.core.data.health.HealthRepository
 import app.liora.core.data.sync.SyncRepository
-import app.liora.core.data.sync.SyncState
 import app.liora.core.domain.CsvContent
-import app.liora.core.model.SyncStore
 import app.liora.feature.settings.copies.GoBackFlow
+import app.liora.feature.settings.sync.SyncStores
+import app.liora.feature.settings.sync.stores
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -79,10 +79,10 @@ class DataViewModel(
     private val state = MutableStateFlow(DataUiState())
     val uiState: StateFlow<DataUiState> = state.asStateFlow()
 
-    /** Whether Liora syncs with Google Drive and how it's going, for its row; null until it's known. */
-    val sync: StateFlow<SyncState?> =
+    /** How syncing goes with each store, for its row; null until it's known. */
+    internal val sync: StateFlow<SyncStores?> =
         sync
-            .state(SyncStore.GoogleDrive)
+            .stores()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SYNC_STOP_TIMEOUT_MS), null)
 
     /** The last time going back to a copy, while it can be undone. */

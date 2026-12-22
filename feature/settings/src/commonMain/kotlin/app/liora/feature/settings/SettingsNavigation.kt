@@ -2,7 +2,9 @@ package app.liora.feature.settings
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import app.liora.core.model.SyncStore
 import app.liora.core.navigation.CopiesRoute
+import app.liora.core.navigation.DriveSyncRoute
 import app.liora.core.navigation.ExercisePickerRoute
 import app.liora.core.navigation.GymEditorRoute
 import app.liora.core.navigation.GymsRoute
@@ -12,6 +14,7 @@ import app.liora.core.navigation.NavigationResultEffect
 import app.liora.core.navigation.Navigator
 import app.liora.core.navigation.RoutineDetailRoute
 import app.liora.core.navigation.RoutineImportRoute
+import app.liora.core.navigation.ServerSyncRoute
 import app.liora.core.navigation.SettingsRoute
 import app.liora.core.navigation.SyncRoute
 import app.liora.core.navigation.TrainRoute
@@ -29,6 +32,10 @@ import app.liora.feature.settings.importing.ImportScreen
 import app.liora.feature.settings.importing.ImportViewModel
 import app.liora.feature.settings.importing.RoutineImportScreen
 import app.liora.feature.settings.importing.RoutineImportViewModel
+import app.liora.feature.settings.sync.DriveScreen
+import app.liora.feature.settings.sync.DriveViewModel
+import app.liora.feature.settings.sync.ServerScreen
+import app.liora.feature.settings.sync.ServerViewModel
 import app.liora.feature.settings.sync.SyncScreen
 import app.liora.feature.settings.sync.SyncViewModel
 import org.koin.compose.viewmodel.koinViewModel
@@ -55,16 +62,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(navigator: Navigator) {
     entry<HealthConnectRoute> {
         HealthScreen(viewModel = koinViewModel(), onBack = navigator::goBack)
     }
-    entry<SyncRoute> {
-        SyncScreen(
-            viewModel = koinViewModel(),
-            onBack = navigator::goBack,
-            onOpenCopies = { navigator.navigate(CopiesRoute) },
-        )
-    }
-    entry<CopiesRoute> {
-        CopiesScreen(viewModel = koinViewModel(), onBack = navigator::goBack)
-    }
+    syncEntries(navigator)
     entry<GymsRoute> {
         GymsScreen(
             viewModel = koinViewModel(),
@@ -89,6 +87,37 @@ fun EntryProviderScope<NavKey>.settingsEntries(navigator: Navigator) {
             viewModel = koinViewModel(key = route.toString()) { parametersOf(route) },
             onClose = navigator::goBack,
         )
+    }
+}
+
+/** The places to sync with, a page for each, and the dated copies in Google Drive. */
+private fun EntryProviderScope<NavKey>.syncEntries(navigator: Navigator) {
+    entry<SyncRoute> {
+        SyncScreen(
+            viewModel = koinViewModel(),
+            onBack = navigator::goBack,
+            onOpen = { store ->
+                navigator.navigate(
+                    when (store) {
+                        SyncStore.HomeServer -> ServerSyncRoute
+                        SyncStore.GoogleDrive -> DriveSyncRoute
+                    },
+                )
+            },
+        )
+    }
+    entry<DriveSyncRoute> {
+        DriveScreen(
+            viewModel = koinViewModel(),
+            onBack = navigator::goBack,
+            onOpenCopies = { navigator.navigate(CopiesRoute) },
+        )
+    }
+    entry<ServerSyncRoute> {
+        ServerScreen(viewModel = koinViewModel(), onBack = navigator::goBack)
+    }
+    entry<CopiesRoute> {
+        CopiesScreen(viewModel = koinViewModel(), onBack = navigator::goBack)
     }
 }
 
@@ -128,6 +157,8 @@ val settingsModule =
         viewModelOf(::UpdatesViewModel)
         viewModelOf(::GymsViewModel)
         viewModelOf(::SyncViewModel)
+        viewModelOf(::DriveViewModel)
+        viewModelOf(::ServerViewModel)
         viewModelOf(::CopiesViewModel)
         viewModelOf(::HealthViewModel)
         viewModelOf(::GymEditorViewModel)

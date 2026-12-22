@@ -1,8 +1,8 @@
 # Liora
 
 A workout tracker that is fast to log with, owned by its user, and built to grow into an ecosystem:
-an offline-first Android app that syncs to your own Google Drive, and next a server at home with a web app
-that AI agents can work with.
+an offline-first Android app that syncs to your own Google Drive and to a server of your own at home, which
+AI agents will be able to work with next.
 
 **Status:** Phases 1 (the offline MVP) and 2 (design and motion) are done: the app has its look, a vivid
 violet with the Sora typeface, floating cards and pills, small drawn scenes on empty screens, and a
@@ -30,7 +30,8 @@ exports, with a review of which exercise each name becomes; gym-specific machine
 their own. Phase 3 is done: everything syncs through a hidden folder in your own Google Drive (Settings
 › Your data), in the background, deletions and photos included, with what's still waiting and the space it
 takes in view. Copies from earlier days are kept there too (the last 7 days, 4 weeks and 12 months), and going
-back to one shows what it would change first and can be undone. Health Connect gets every finished workout and brings in weight and body fat from apps like
+back to one shows what it would change first and can be undone. Liora also syncs with a server of your own at home
+(see [Your own server](#your-own-server)), next to Drive or instead of it. Health Connect gets every finished workout and brings in weight and body fat from apps like
 Samsung Health. On the first start, a short walkthrough shows how Liora works, asks kilograms or pounds,
 and offers sync. With Phase 4, a routine's exercises can use double progression, so the next workout
 starts a step heavier once the sets reach the top of their rep ranges, and says why (Settings › Progression
@@ -136,6 +137,18 @@ node tools/benchmark/results.mjs                           # the table; --save <
 One class at a time: add `-Pandroid.testInstrumentationRunnerArguments.class=app.liora.benchmark.StartupBenchmark`.
 Compare runs on the same screen (folded or unfolded), and saved runs are in `benchmark/results/`.
 
+## Your own server
+
+Liora has a server for a computer at home: one Docker container that keeps all your training and photos, backs
+everything up every night (the last 7 days, 4 weeks and 12 months), and keeps your phones in step. Its page shows a
+QR code, and the phone connects by scanning it (Settings › Sync › Your server). No account, and nothing goes to
+anyone else. [docs/server.md](docs/server.md) shows how to set it up.
+
+```sh
+./gradlew :server:run --args=reset-password   # any of its commands; without --args it starts the server, in server/data
+./gradlew :server:installDist                 # what goes into the Docker image
+```
+
 ## Routines from an AI
 
 Ask any AI for a routine, and Liora imports it: Train › the import button, Settings › Your data › Import
@@ -154,7 +167,7 @@ screen copies the format for you to paste into the chat.
 ```
 app/android        Android application: shell, navigation host, DI wiring
 benchmark          Speed on the phone: startup and frame benchmarks, and the baseline profile's journeys
-core/model         Pure domain types (KMP, also JVM for the future server)
+core/model         Pure domain types (KMP, also for the server)
 core/common        Ids (UUIDv7), shared utilities
 core/domain        Calculators and business rules (PRs, e1RM, volume, imports)
 core/database      Room KMP database
@@ -164,6 +177,8 @@ core/designsystem  Theme, icons, shared components
 core/ui            Composables that know the domain: units, labels, records, the update card
 feature/*          One module per app area: train, logger, history, exercises, progress, body, settings
 sync/gdrive        Sync through the user's Google Drive
+sync/server        Sync with the user's own server: the protocol, and the phone's side of it
+server             The home server: the store, its own Liora, its pages, backups, Docker image
 integration/*      Health Connect, and Liora's releases on GitHub
 tools/             Exercise catalog, icons, rest sounds, publishing releases, benchmark results, and the routine
                    tool for AIs
@@ -183,6 +198,6 @@ build-logic        Gradle convention plugins (liora.kmp.library, liora.cmp.featu
 4. Double progression, rotations, a home-screen widget, the workout on the lock screen, and updates from
    GitHub
 5. A server at home (Docker) that the phone syncs with next to Google Drive, open to AI agents over MCP, with a
-   web app and dated backups. In progress: the phone can keep more than one store in step, and go back to
-   an earlier day's copy
+   web app and dated backups. In progress: the server is there and phones sync with it; agents are next, then
+   the web app
 6. AI inside Liora, to be decided once agents work with the server

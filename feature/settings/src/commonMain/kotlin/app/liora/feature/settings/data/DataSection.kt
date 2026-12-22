@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.liora.core.data.backup.WentBack
 import app.liora.core.data.health.HealthAccess
-import app.liora.core.data.sync.SyncState
 import app.liora.core.designsystem.component.LioraAlertDialog
 import app.liora.core.designsystem.component.LioraCardDefaults
 import app.liora.core.designsystem.component.LioraTonalButton
@@ -70,13 +69,14 @@ import app.liora.feature.settings.resources.restore_title
 import app.liora.feature.settings.resources.routine_import_row_body
 import app.liora.feature.settings.resources.routine_import_row_title
 import app.liora.feature.settings.resources.section_data
-import app.liora.feature.settings.resources.sync_row_title
+import app.liora.feature.settings.resources.sync_title
 import app.liora.feature.settings.resources.wentback_row
 import app.liora.feature.settings.resources.wentback_title
 import app.liora.feature.settings.resources.working_backup
 import app.liora.feature.settings.resources.working_csv
 import app.liora.feature.settings.resources.working_read
 import app.liora.feature.settings.resources.working_restore
+import app.liora.feature.settings.sync.SyncStores
 import app.liora.feature.settings.sync.syncStatusText
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -108,7 +108,7 @@ internal class DataActions(
 @Composable
 internal fun DataSection(
     working: DataWork?,
-    sync: SyncState?,
+    sync: SyncStores?,
     health: HealthAccess?,
     wentBack: WentBack?,
     today: LocalDate,
@@ -122,7 +122,7 @@ internal fun DataSection(
     var csvContent by rememberSaveable { mutableStateOf(CsvContent.Workouts) }
     SettingsGroup(stringResource(Res.string.section_data), modifier) {
         ListItem(
-            headlineContent = { Text(stringResource(Res.string.sync_row_title)) },
+            headlineContent = { Text(stringResource(Res.string.sync_title)) },
             supportingContent = {
                 Text(
                     text = sync?.let { syncStatusText(it, today) }.orEmpty(),

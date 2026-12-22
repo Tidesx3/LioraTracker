@@ -17,7 +17,6 @@ import app.liora.core.data.AppStartup
 import app.liora.core.data.body.BodyRepository
 import app.liora.core.data.sync.SyncRepository
 import app.liora.core.data.sync.SyncSignInNeededException
-import app.liora.core.data.sync.SyncStoreAccess
 import app.liora.core.data.sync.SyncStoreFullException
 import app.liora.core.data.sync.SyncUnreachableException
 import app.liora.core.model.MeasurementType
@@ -50,7 +49,7 @@ class SyncFlowTest {
 
     private val koin get() = GlobalContext.get()
     private val sync get() = koin.get<SyncRepository>()
-    private val drive get() = koin.get<SyncStoreAccess>() as TestSyncStore
+    private val drive get() = koin.get<TestSyncStore>()
 
     @Before
     fun seed() = runBlocking { koin.get<AppStartup>().run() }
@@ -150,16 +149,16 @@ class SyncFlowTest {
     @Config(qualifiers = "de-$COVER")
     fun syncInGerman() {
         runBlocking { sync.connect(SyncStore.GoogleDrive, TEST_ACCOUNT) }
-        openSync(settings = "Einstellungen", section = "Deine Daten", row = "Mit Google Drive synchronisieren")
+        openSync(settings = "Einstellungen", section = "Deine Daten", row = "Synchronisierung")
         waitForText("Noch nicht synchronisiert")
         composeRule.onRoot().captureRoboImage("src/test/screenshots/de_sync_on_dark.png")
     }
 
-    /** Settings › Your data › Sync with Google Drive. */
+    /** Settings › Your data › Sync › Google Drive. */
     private fun openSync(
         settings: String = "Settings",
         section: String = "Your data",
-        row: String = "Sync with Google Drive",
+        row: String = "Sync",
     ) {
         Robolectric.buildActivity(MainActivity::class.java).setup()
         composeRule.waitForIdle()
@@ -170,6 +169,8 @@ class SyncFlowTest {
         composeRule.onNode(hasScrollToKeyAction()).performScrollToKey("data")
         waitForText(section)
         composeRule.onNodeWithText(row).performClick()
+        waitForText("Google Drive")
+        composeRule.onNodeWithText("Google Drive").performClick()
     }
 
     // Room emits on a background dispatcher that Compose's idling doesn't track, so wait explicitly.

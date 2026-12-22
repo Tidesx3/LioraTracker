@@ -1,0 +1,27 @@
+# Liora's home server. The guide: https://github.com/Tidesx3/LioraTracker/blob/main/docs/server.md
+#
+# Put this file in a folder of its own on the machine that runs Docker, then:  docker compose up -d
+name: liora
+
+services:
+  liora:
+    image: ${LIORA_IMAGE:-ghcr.io/tidesx3/liora-server:latest}
+    restart: unless-stopped
+    ports:
+      # If something else has this port, change the first number.
+      - "5467:5467"
+    environment:
+      # Your time zone, e.g. Europe/Berlin: backups are made at 3 at night there.
+      TZ: ${TZ:-Etc/UTC}
+      # Only when phones should use another address than the one you open the page at.
+      LIORA_URL: ${LIORA_URL:-}
+    volumes:
+      - data:/data
+    # It needs no rights beyond its own folder.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Time to finish what a phone is sending.
+    stop_grace_period: 30s
+
+volumes:
+  data:

@@ -1,5 +1,7 @@
 package app.liora.sync.gdrive
 
+import app.liora.core.common.gunzip
+import app.liora.core.common.gzip
 import app.liora.core.data.sync.PulledBatches
 import app.liora.core.data.sync.SyncBackend
 import kotlinx.serialization.builtins.MapSerializer

@@ -489,7 +489,7 @@ As of 2026-12-22:
     `benchmark/results/` and compares against one.
   - **Not run on the phone yet** (TODO.md): the first profile and the first numbers.
 - **Phase 5 is planned** (2026-12-22, with the user) in parts 5a–5f (spec under the Phase 5 roadmap): the home
-  server, AI agents over MCP and the web app. **Next: 5c**, the server.
+  server, AI agents over MCP and the web app. **Next: 5d**, agents.
   - **5a (done, checked on the phone 2026-12-22): syncing with more than one store.** No schema change: `dirty`
     holds a bit per `SyncStore`, and an old 1 is Drive's. `SyncEngine` syncs with one store at a time, each with its
     own cursor, and marks what a store has by the version it has (`markStored`), pulled batches included, so two
@@ -518,6 +518,33 @@ As of 2026-12-22:
       (`LioraBottomSheet`), in every sheet since Liquid Glass.
     - **Tests:** `CopyRepositoryTest` (30 rounds of random edits: going back and undoing are exact, and reach a second
       device), `CopiesToKeepTest`, `DriveSyncBackendTest`, `CopiesFlowTest` and `BackupFlowTest` (the screens).
+  - **5c (done, 2026-12-22): the server.** `server/` (Ktor CIO, `liora.jvm.application`), one process over one
+    folder: `store/` (the devices' batches as numbered files, and the photos), `liora.db` (its own Liora, a device
+    like the others: `ServerLiora` runs `SyncEngine` on the store after every push), `server.db` (password, tokens,
+    codes; Room, with its own schema) and `backups/`. A lock file keeps a second server off the folder.
+    - **The protocol** is `sync/server` (KMP), which both sides share. A batch's number is the cursor; the store's id is
+      the phone's account, so a server that moved to another address carries on where it was. Before a phone sends
+      anything, the server proves it knows the token (`/hello`: an HMAC over the phone's nonce), so another machine at
+      the same address gets nothing. Only Liora's own error answers count; anything else is "out of reach".
+    - **Pages** (kotlinx.html, no framework, English and German): setup with the code from the log, sign-in, the QR code
+      (`http://host:5467/pair#ABCD-EFGH`, 20 minutes, five wrong tries end it), devices to disconnect, backups to
+      download or make. They're what 5e and 5f replace.
+    - **Backups** at 3 at night when something changed: the app's ZIP and `VACUUM INTO` of `server.db`, thinned out by
+      `copiesToKeep`. `liora-server reset-password` works while the server runs.
+    - **The phone:** Settings › Sync lists both places (`SyncStores` works out what the one line in Settings says), with a
+      page each. The server's page scans the code with Google's scanner (no camera permission) or takes it typed in,
+      asks for `ACCESS_LOCAL_NETWORK` right before the first connection, and says when Android keeps Liora out.
+      `HomeAddress` allows plain HTTP only to private addresses, since the network security config can't tell.
+    - **Docker:** `server/Dockerfile`, `compose.yml`, and `smoke-test.sh`, which `server-image.yml` runs on amd64 and
+      arm64 before it publishes to ghcr.io (with a release, or as `edge` by hand). The guide is `docs/server.md`.
+    - `dataModule()` and `databaseModule()` are functions now: a Koin module object holds its singletons, so two Liora
+      in one process (the server's tests: a server and phones) would have shared them.
+    - **Tried** on an Android 17 emulator against the real server: refusing and allowing the home network, typing the
+      code, a finished workout arriving within seconds, the server off and back, being disconnected on its page, and a
+      second Liora (the release build) getting the first one's workout. It found a crash that only shrunk builds had:
+      the scanner's classes lost their constructors (`proguard-rules.pro`).
+    - **Not tried yet** (TODO.md): the image itself (no Docker on the dev machine, so CI is its first run), scanning
+      with a camera, photos, and Tailscale.
 - **Roadmap reordered (2026-10-09, on request):** programs and progression, the widget and Wear OS move up to
   Phase 4; the self-hosted server and the web GUI move back to Phase 5, as they're not a priority now. AI
   stays Phase 6, since it runs on the server.
@@ -1231,7 +1258,7 @@ a local disk, as SQLite doesn't belong on a network share):
   so any of them restores on a phone, kept by 5b's rule. It's read in one transaction, and what the ZIP doesn't
   hold (tokens, the log of changes) is copied with SQLite's own snapshot (`VACUUM INTO`). The live database file is
   never copied as it is: one caught in the middle of a write can be broken.
-- `docker-compose.yml` with one service, and an image for amd64 and arm64 that CI builds. A guide for Docker on a
+- `server/compose.yml` with one service, and an image for amd64 and arm64 that CI builds. A guide for Docker on a
   Linux VM with Tailscale, plain HTTP on the home network as the simple alternative.
 - **Pairing:** a page on the server shows a QR code (its address and a one-time code); the phone scans it, or the
   user types both. The first start prints a setup code to the log, to set the password.
@@ -1244,12 +1271,23 @@ a local disk, as SQLite doesn't belong on a network share):
 **5d, agents.**
 - `/mcp` on the server (the MCP Kotlin SDK), and the same operations as a REST API (`/api/v1`, with OpenAPI), which
   the web app uses too. Both are thin layers over one set of functions.
-- **Few tools, each a whole task**, with the arithmetic done by the server, not the model:
+- **An agent can change everything the user can, and more** (the user, 2026-12-22). No part of Liora is
+  read-only to an agent that may write: a list in the tests names every kind of change the app's screens can make,
+  and fails when one has no tool. What belongs to one phone isn't on the server and stays out of reach: the workout
+  in progress, the gym in use there, the phone's permissions and what it's connected to.
+- **Tools for whole tasks**, with the arithmetic done by the server, not the model, and beside them tools for
+  each single change, so an agent never has to write a routine anew to change one set:
   - Reading: a training summary of a week or month (workouts, volume, sets per muscle, records, the weekly goal,
     stalls, steps up, against the period before), workouts, an exercise's progress, routines, body
     measurements, and the exercise search.
-  - Writing: save a routine or program (`docs/routine-format.md`, new or in place of one), log a workout, correct
-    one, add body measurements, set an exercise's note. Weights pass load rounding and the safety bound.
+  - Writing what the user can: routines and programs (`docs/routine-format.md`, new or in place of one), folders,
+    rotations and their order, progression rules, workouts (log, correct, rename, delete), exercises (make, change,
+    archive, delete, notes, their own steps and rests), body measurements and photos, gyms, and every synced setting.
+  - And more: many changes in one call that all happen or none do, the same change across routines or past
+    workouts (swap an exercise everywhere, merge two that are the same), importing CSVs, going back to a copy, and
+    undoing changes.
+  - Suggested weights pass load rounding and the safety bound. What the user asks for goes in as asked, with a
+    warning where the bound would have objected.
 - A token is read-only or may write. Every change is logged with who made it and what was there before, and can be
   undone from that (5b's going back, for a few rows). Deleting stays a tombstone.
 - **A copy before any change by an agent**, taken by the server itself, so no agent can skip it; if it can't be

@@ -9,6 +9,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(projects.core.data)
+            implementation(projects.core.common)
             implementation(libs.ktor.client.core)
             implementation(libs.kotlinx.serialization.json)
         }

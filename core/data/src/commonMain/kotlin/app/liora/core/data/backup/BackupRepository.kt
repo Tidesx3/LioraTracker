@@ -21,6 +21,12 @@ interface BackupRepository {
     suspend fun backUp(destination: String)
 
     /**
+     * Tells whether anything changed between two moments, deletions included: it's the same for the same versions
+     * of the same rows. Null when there's nothing to back up.
+     */
+    suspend fun fingerprint(): String?
+
+    /**
      * The backup at [source], to look at before restoring it. Throws [InvalidBackupException] when the
      * file isn't a backup, [NewerBackupException] when it's from a newer app, and [ExportFileException]
      * when it can't be read.
@@ -69,6 +75,11 @@ internal class OfflineBackupRepository(
                 for ((file, path) in snapshot.images) photoStorage.read(path)?.let { add(file, it) }
             }
         }
+
+    override suspend fun fingerprint(): String? {
+        val everything = transactions.inTransaction { tables.everything(clock.now().toEpochMilliseconds()) }.backup
+        return everything.takeIf { it.hlcs().any() }?.fingerprint()
+    }
 
     override suspend fun read(source: String): BackupContents {
         var json: ByteArray? = null

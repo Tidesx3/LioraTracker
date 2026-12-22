@@ -31,7 +31,7 @@ enum class SyncProblem {
 
 /** Whether this device syncs with a store, to which account, and how the last sync went. */
 data class SyncState(
-    /** The account synced to; null while sync is off. */
+    /** The account synced to, as it's shown (Google's email, the server's address); null while sync is off. */
     val account: String? = null,
     val lastSynced: Instant? = null,
     val problem: SyncProblem? = null,
@@ -93,13 +93,14 @@ interface SyncRepository {
     val needsYou: Flow<Boolean>
 
     /**
-     * Syncs with [store] from now on, to [account] there. A new account starts over: it gets everything here,
-     * and this device gets everything there. The same account again (after signing in again) carries on where
-     * it stopped.
+     * Syncs with [store] from now on, to [account] there, which is shown as [shownAs]. A new account starts
+     * over: it gets everything here, and this device gets everything there. The same account again (after
+     * signing in again, or a server that moved to another address) carries on where it stopped.
      */
     suspend fun connect(
         store: SyncStore,
         account: String,
+        shownAs: String = account,
     )
 
     /** Stops syncing with [store] and gives back access to it. Nothing is deleted, here or there. */
@@ -135,7 +136,10 @@ internal class OfflineSyncRepository(
 
     override fun state(store: SyncStore): Flow<SyncState> =
         combine(
-            meta.observe(store.key(ACCOUNT)),
+            // An account that's shown as something else has a name of its own.
+            combine(meta.observe(store.key(ACCOUNT)), meta.observe(store.key(SHOWN_AS))) { account, shownAs ->
+                account?.let { shownAs ?: it }
+            },
             engine.lastSynced(store),
             meta.observe(store.key(PROBLEM)),
             scheduler.running(store),
@@ -156,10 +160,16 @@ internal class OfflineSyncRepository(
     override suspend fun connect(
         store: SyncStore,
         account: String,
+        shownAs: String,
     ) {
         if (meta.connectedAccount(store) != account) {
             engine.startOver(store)
             copies.startOver(store)
+        }
+        if (shownAs == account) {
+            meta.delete(store.key(SHOWN_AS))
+        } else {
+            meta.put(LocalMetaEntity(store.key(SHOWN_AS), shownAs))
         }
         meta.put(LocalMetaEntity(store.key(ACCOUNT), account))
         meta.delete(store.key(PROBLEM))
@@ -171,6 +181,7 @@ internal class OfflineSyncRepository(
         val account = meta.connectedAccount(store) ?: return
         scheduler.stop(store)
         meta.delete(store.key(ACCOUNT))
+        meta.delete(store.key(SHOWN_AS))
         meta.delete(store.key(PROBLEM))
         meta.delete(store.key(USED_BYTES))
         try {
@@ -244,6 +255,7 @@ internal class OfflineSyncRepository(
     private companion object {
         // Kept in local_meta for each store: how the last sync went.
         const val PROBLEM = "problem"
+        const val SHOWN_AS = "shown_as"
         const val USED_BYTES = "used_bytes"
 
         /** How long after a sync coming back to Liora doesn't start another. */

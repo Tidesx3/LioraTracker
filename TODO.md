@@ -7,6 +7,18 @@ this file's history.
 
 ## Bugs and polish
 
+- **Checks for the home server (Phase 5c)** (added 2026-12-22). Tests cover the server, syncing over HTTP and the
+  phone's screens; typing the code, syncing, a server that's off and being disconnected were tried on an Android 17
+  emulator against a real server. These need the phone and the VM:
+  - The image: after the first push, the "Server image" workflow is green on both machines. After the first publish,
+    make the package public on GitHub (once), and set up docs/server.md's way on the VM.
+  - On the phone: scan the code (the first scan may have to wait for Google's scanner), allow the home network,
+    and see workouts and photos arrive on the server's page.
+  - Away from home, Drive still syncs and Settings doesn't raise an alarm; back home the server catches up by itself.
+  - Over Tailscale with `tailscale serve`: does Android 17 want the local network permission for it? If it does, the
+    page should offer Allow there too (`HomeAddress.isAtHome`).
+  - A backup from the server restores on the phone.
+
 - **Device checks for the dated copies (Phase 5b)** (added 2026-12-22). Tests cover all of it against a Drive in
   memory; these need the real one:
   - After a sync, Settings › Sync › Earlier copies lists today's. Delete a routine, go back to that copy, and the

@@ -605,8 +605,12 @@ class LoggerFlowTest {
     private fun padKey(label: String): SemanticsNodeInteraction =
         composeRule.onNode(hasText(label) and hasAnyAncestor(hasTestTag(LoggerTags.PAD)))
 
-    private fun padButton(description: String): SemanticsNodeInteraction =
-        composeRule.onNode(hasContentDescription(description) and hasAnyAncestor(hasTestTag(LoggerTags.PAD)))
+    /** The pad's big button. The typing moves on at once, but what the button is called follows a moment later. */
+    private fun padButton(description: String): SemanticsNodeInteraction {
+        val button = hasContentDescription(description) and hasAnyAncestor(hasTestTag(LoggerTags.PAD))
+        composeRule.waitUntil(TIMEOUT_MS) { nodeExists(button) }
+        return composeRule.onNode(button)
+    }
 
     /** How many sets are ticked off: their tick now offers to undo. */
     private fun loggedSets() =

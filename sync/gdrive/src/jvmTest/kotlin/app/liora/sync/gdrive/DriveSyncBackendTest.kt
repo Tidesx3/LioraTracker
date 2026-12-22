@@ -1,5 +1,6 @@
 package app.liora.sync.gdrive
 
+import app.liora.core.common.gunzip
 import app.liora.core.data.backup.CopyCounts
 import app.liora.core.data.backup.DatedCopy
 import app.liora.core.data.sync.SyncUnreachableException

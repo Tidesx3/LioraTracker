@@ -317,8 +317,8 @@
   <string name="routine_problem_progression_ranges">Progression needs a rep range like 8–12 on every working set</string>
   <string name="routine_problem_base_not_found">%1$s isn’t an exercise here, so this one stands on its own</string>
   <!-- Sync -->
-  <string name="sync_row_title">Sync with Google Drive</string>
   <string name="sync_row_off">Off</string>
+  <string name="sync_row_away">Can’t be reached right now</string>
   <string name="sync_row_never">Not synced yet</string>
   <string name="sync_row_running">Syncing…</string>
   <string name="sync_row_today">Synced today at %1$s</string>
@@ -354,6 +354,40 @@
   <string name="sync_problem_full">Your Google Drive is full. Free up some space and Liora carries on.</string>
   <string name="sync_problem_newer_app">Another device runs a newer Liora. Update this one to keep syncing.</string>
   <string name="sync_connect_failed">Google couldn’t be reached. Check the connection and try again.</string>
+  <string name="sync_none_title">Never skip backup day</string>
+  <string name="sync_none_body">Your training lives on this phone. Keep it on your own server, in your Google Drive, or both, and your devices stay in step.</string>
+  <string name="sync_drive_pitch">In a folder only Liora sees</string>
+  <string name="sync_server_title">Your server</string>
+  <string name="sync_server_pitch">On a computer at home</string>
+  <string name="sync_server_off_title">Bring your training home</string>
+  <string name="sync_server_off_body">Liora has a server for a computer at home. It keeps your training there, backs it up every night and keeps your phones in step. Its page shows a code to connect with.</string>
+  <string name="sync_server_scan">Scan the code</string>
+  <string name="sync_server_type">Or type it in</string>
+  <string name="sync_server_address">Address</string>
+  <string name="sync_server_code">Code</string>
+  <string name="sync_server_connect">Connect</string>
+  <string name="sync_server_connecting">Connecting…</string>
+  <string name="sync_server_guide">How to set one up</string>
+  <string name="sync_server_problem_scan">That’s not a Liora server’s code.</string>
+  <string name="sync_server_problem_scanner">The scanner isn’t ready. Try again in a moment, or type in the address and code.</string>
+  <string name="sync_server_problem_address">That doesn’t look like an address.</string>
+  <string name="sync_server_problem_https">Outside your home network the address has to start with https://, or others could read along.</string>
+  <string name="sync_server_problem_code">That code doesn’t work. The server’s page always shows the current one.</string>
+  <string name="sync_server_problem_unreachable">No Liora server answers there. Check the address, and that this phone is in the same network.</string>
+  <string name="sync_server_not_allowed">Android doesn’t let Liora into your network yet. It asks about “nearby devices”; all Liora does with that is reach your server.</string>
+  <string name="sync_server_allow">Allow</string>
+  <string name="sync_server_all_in">Everything is on your server</string>
+  <string name="sync_server_space">Space on your server</string>
+  <string name="sync_server_backups">Your server makes a backup every night when something changed. They’re all on its page.</string>
+  <string name="sync_server_disconnect_body">Your data stays on this phone and on your server. You can connect again any time.</string>
+  <string name="sync_server_problem_away">Your server couldn’t be reached. Liora tries again by itself.</string>
+  <string name="sync_server_problem_unknown">Your server doesn’t know this phone any more. Connect it again.</string>
+  <string name="sync_server_problem_full">Your server’s disk is full. Make some room and Liora carries on.</string>
+  <string name="sync_server_reconnect">Connect again</string>
+  <plurals name="sync_server_waiting_body">
+    <item quantity="one">It goes over with the next sync.</item>
+    <item quantity="other">They go over with the next sync.</item>
+  </plurals>
   <!-- Health Connect -->
   <string name="health_title">Health Connect</string>
   <string name="health_row_off">Off</string>

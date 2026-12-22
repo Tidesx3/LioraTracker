@@ -315,8 +315,8 @@
   <string name="routine_problem_progression_ranges">Für die Progression braucht jeder Arbeitssatz eine Spanne wie 8–12</string>
   <string name="routine_problem_base_not_found">%1$s gibt es hier nicht, also steht diese Übung für sich</string>
   <!-- Sync -->
-  <string name="sync_row_title">Mit Google Drive synchronisieren</string>
   <string name="sync_row_off">Aus</string>
+  <string name="sync_row_away">Gerade nicht erreichbar</string>
   <string name="sync_row_never">Noch nicht synchronisiert</string>
   <string name="sync_row_running">Wird synchronisiert …</string>
   <string name="sync_row_today">Heute um %1$s synchronisiert</string>
@@ -352,6 +352,40 @@
   <string name="sync_problem_full">Dein Google Drive ist voll. Schaff etwas Platz, dann macht Liora weiter.</string>
   <string name="sync_problem_newer_app">Ein anderes Gerät nutzt eine neuere Liora-Version. Aktualisiere Liora hier, um weiter zu synchronisieren.</string>
   <string name="sync_connect_failed">Google war nicht erreichbar. Prüf die Verbindung und versuch es noch einmal.</string>
+  <string name="sync_none_title">Der Backup-Tag fällt nicht aus</string>
+  <string name="sync_none_body">Dein Training liegt nur auf diesem Handy. Leg es auch auf deinen eigenen Server, in dein Google Drive oder beides, dann bleiben auch deine Geräte auf demselben Stand.</string>
+  <string name="sync_drive_pitch">In einem Ordner, den nur Liora sieht</string>
+  <string name="sync_server_title">Dein Server</string>
+  <string name="sync_server_pitch">Auf einem Rechner bei dir zu Hause</string>
+  <string name="sync_server_off_title">Hol dein Training nach Hause</string>
+  <string name="sync_server_off_body">Liora hat einen Server für einen Rechner bei dir zu Hause. Er bewahrt dein Training dort auf, sichert es jede Nacht und hält deine Handys auf demselben Stand. Auf seiner Seite steht ein Code zum Verbinden.</string>
+  <string name="sync_server_scan">Code scannen</string>
+  <string name="sync_server_type">Oder tipp ihn ein</string>
+  <string name="sync_server_address">Adresse</string>
+  <string name="sync_server_code">Code</string>
+  <string name="sync_server_connect">Verbinden</string>
+  <string name="sync_server_connecting">Wird verbunden …</string>
+  <string name="sync_server_guide">So richtest du einen ein</string>
+  <string name="sync_server_problem_scan">Das ist kein Code von einem Liora-Server.</string>
+  <string name="sync_server_problem_scanner">Der Scanner ist noch nicht bereit. Versuch es gleich noch einmal oder tipp Adresse und Code ein.</string>
+  <string name="sync_server_problem_address">Das sieht nicht nach einer Adresse aus.</string>
+  <string name="sync_server_problem_https">Außerhalb deines Heimnetzes muss die Adresse mit https:// anfangen, sonst könnten andere mitlesen.</string>
+  <string name="sync_server_problem_code">Der Code stimmt nicht. Auf der Seite des Servers steht immer der aktuelle.</string>
+  <string name="sync_server_problem_unreachable">Dort antwortet kein Liora-Server. Prüf die Adresse und ob das Handy im selben Netz ist.</string>
+  <string name="sync_server_not_allowed">Android lässt Liora noch nicht in dein Netz. Es fragt nach „Geräten in der Nähe“; Liora braucht das nur, um deinen Server zu erreichen.</string>
+  <string name="sync_server_allow">Erlauben</string>
+  <string name="sync_server_all_in">Alles ist auf deinem Server</string>
+  <string name="sync_server_space">Platz auf deinem Server</string>
+  <string name="sync_server_backups">Dein Server macht jede Nacht ein Backup, wenn sich etwas geändert hat. Sie stehen alle auf seiner Seite.</string>
+  <string name="sync_server_disconnect_body">Deine Daten bleiben auf diesem Gerät und auf deinem Server. Du kannst jederzeit wieder verbinden.</string>
+  <string name="sync_server_problem_away">Dein Server war nicht erreichbar. Liora versucht es von selbst noch einmal.</string>
+  <string name="sync_server_problem_unknown">Dein Server kennt dieses Handy nicht mehr. Verbinde es neu.</string>
+  <string name="sync_server_problem_full">Auf deinem Server ist kein Platz mehr. Schaff etwas Platz, dann macht Liora weiter.</string>
+  <string name="sync_server_reconnect">Neu verbinden</string>
+  <plurals name="sync_server_waiting_body">
+    <item quantity="one">Sie landet mit der nächsten Synchronisierung auf deinem Server.</item>
+    <item quantity="other">Sie landen mit der nächsten Synchronisierung auf deinem Server.</item>
+  </plurals>
   <!-- Health Connect -->
   <string name="health_title">Health Connect</string>
   <string name="health_row_off">Aus</string>

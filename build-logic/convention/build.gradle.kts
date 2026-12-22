@@ -50,6 +50,10 @@ gradlePlugin {
             id = libs.plugins.liora.android.benchmark.get().pluginId
             implementationClass = "AndroidBenchmarkConventionPlugin"
         }
+        register("jvmApplication") {
+            id = libs.plugins.liora.jvm.application.get().pluginId
+            implementationClass = "JvmApplicationConventionPlugin"
+        }
         register("room") {
             id = libs.plugins.liora.room.get().pluginId
             implementationClass = "RoomConventionPlugin"

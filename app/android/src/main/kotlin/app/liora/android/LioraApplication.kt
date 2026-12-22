@@ -8,8 +8,11 @@ import app.liora.android.health.HealthConnectScreensFactory
 import app.liora.android.health.HealthTriggers
 import app.liora.android.sync.CloudConsentFactory
 import app.liora.android.sync.DriveConsent
+import app.liora.android.sync.HomeServerActivityScreens
+import app.liora.android.sync.HomeServerScreensFactory
 import app.liora.android.sync.SyncTriggers
 import app.liora.android.sync.WorkSyncScheduler
+import app.liora.android.sync.phoneName
 import app.liora.android.update.AppUpdater
 import app.liora.android.update.UpdateTriggers
 import app.liora.android.widget.WidgetUpdater
@@ -20,6 +23,7 @@ import app.liora.android.workout.WorkoutNotifier
 import app.liora.core.data.AppStartup
 import app.liora.core.data.dataModule
 import app.liora.core.data.health.HealthStore
+import app.liora.core.data.sync.HomeServerPairing
 import app.liora.core.data.sync.SyncScheduler
 import app.liora.core.data.sync.SyncStoreAccess
 import app.liora.core.data.update.ReleaseSource
@@ -36,6 +40,7 @@ import app.liora.feature.walkthrough.walkthroughModule
 import app.liora.integration.github.gitHubReleases
 import app.liora.integration.healthconnect.HealthConnectStore
 import app.liora.sync.gdrive.GoogleDriveAccess
+import app.liora.sync.server.homeServerAccess
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.getKoin
@@ -43,6 +48,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.dsl.bind
+import org.koin.dsl.binds
 import org.koin.dsl.module
 
 open class LioraApplication : Application() {
@@ -54,7 +60,7 @@ open class LioraApplication : Application() {
                 databaseModules() + syncModules() + healthModules() + updateModules() +
                     listOf(
                         appModule,
-                        dataModule,
+                        dataModule(),
                         trainModule,
                         historyModule,
                         loggerModule,
@@ -84,13 +90,17 @@ open class LioraApplication : Application() {
     /** Where the database lives. Tests swap in an in-memory database. */
     protected open fun databaseModules(): List<Module> = listOf(androidDatabaseModule)
 
-    /** Syncing to Google Drive in the background. Tests swap in a store in memory. */
+    /** Syncing with the home server and Google Drive in the background. Tests swap in stores in memory. */
     protected open fun syncModules(): List<Module> =
         listOf(
             module {
                 single<SyncScheduler> { WorkSyncScheduler(androidContext()) }
                 single { GoogleDriveAccess(androidContext()) } bind SyncStoreAccess::class
                 single { CloudConsentFactory { activity -> DriveConsent(activity, get()) } }
+                single {
+                    homeServerAccess(get(), get()) { phoneName(androidContext()) }
+                } binds arrayOf(SyncStoreAccess::class, HomeServerPairing::class)
+                single { HomeServerScreensFactory { activity -> HomeServerActivityScreens(activity) } }
             },
         )
 

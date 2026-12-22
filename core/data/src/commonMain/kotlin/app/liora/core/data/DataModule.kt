@@ -36,10 +36,12 @@ import app.liora.core.data.seed.ExerciseCatalogSeeder
 import app.liora.core.data.settings.OfflineSettingsRepository
 import app.liora.core.data.settings.SettingsRepository
 import app.liora.core.data.sync.DeviceIdentity
+import app.liora.core.data.sync.LocalSyncSecrets
 import app.liora.core.data.sync.NEWEST_MERGED_HLC
 import app.liora.core.data.sync.OfflineSyncRepository
 import app.liora.core.data.sync.SyncEngine
 import app.liora.core.data.sync.SyncRepository
+import app.liora.core.data.sync.SyncSecrets
 import app.liora.core.data.sync.SyncStamper
 import app.liora.core.data.update.LocalUpdateRepository
 import app.liora.core.data.update.UpdateRepository
@@ -56,6 +58,7 @@ import app.liora.core.data.workout.WeekProgressRepository
 import app.liora.core.data.workout.WorkoutHistoryRepository
 import app.liora.core.database.dao.LocalMetaDao
 import app.liora.core.database.databaseModule
+import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
@@ -66,10 +69,14 @@ import kotlin.time.Clock
  * Repositories and their plumbing. The app also has to provide the platform database module, an
  * `ExerciseSeedSource`, a `PhotoStorage`, `ExportFiles`, for sync a `SyncScheduler` and a `SyncStoreAccess`
  * per store, for updates a `ReleaseSource` and an `UpdateInstaller`, and a `HealthStore`.
+ *
+ * A new module each time: Koin keeps a module's instances in the module, so two Lioras in one process (the server
+ * and the phones in its tests) would share theirs.
  */
-val dataModule =
+@Suppress("LongMethod") // one line or two per repository
+fun dataModule(): Module =
     module {
-        includes(databaseModule)
+        includes(databaseModule())
         single<Clock> { Clock.System }
         single { IdGenerator(clock = get()) }
         singleOf(::DeviceIdentity)
@@ -116,6 +123,7 @@ val dataModule =
         singleOf(::SyncedTables)
         singleOf(::OfflineBackupRepository) bind BackupRepository::class
         singleOf(::SyncEngine)
+        singleOf(::LocalSyncSecrets) bind SyncSecrets::class
         single { DatedCopies(get(), get(), get(), get()) }
         single<SyncRepository> { OfflineSyncRepository(get(), get(), getAll(), get(), get(), get(), get()) }
         single<CopyRepository> {

@@ -1,0 +1,3 @@
+# Only what Gradle built goes into the image.
+*
+!build/install/liora-server

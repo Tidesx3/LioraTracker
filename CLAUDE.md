@@ -27,6 +27,9 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
 - `node tools/release/release.mjs [--dry-run]`: publishes a GitHub release of the version in `version.properties`, with the notes in `docs/releases/<version>.md` (README › Publishing a release). Publishing is public: only when the user asks.
 - `./gradlew :app:android:recordRoborazziDebug`: re-renders screenshots to `app/android/src/test/screenshots/`. Read the PNGs to review UI changes.
 - `java tools/icons/MakeIcons.java logo.png app/android/src/main/res build/icon-preview.png`: rebuilds the launcher and notification icons from `logo.png` (light artwork on black) and writes a preview sheet to check them by eye.
+- `./gradlew :server:run` starts the home server on port 5467 with its data in `server/data` (gitignored);
+  `:server:installDist` builds what the Docker image carries. `server/smoke-test.sh <image>` tries an image out the
+  way docs/server.md sets it up (needs Docker; `.github/workflows/server-image.yml` runs it).
 - `java tools/sound/MakeSounds.java app/android/src/main/res/raw build/sound-preview.png`: rebuilds the end-of-rest sounds (synthesized, no samples) and writes their waveforms to check for clipping and clicks.
 - `node tools/routine/liora-routine.mjs <format|search|show|check|profile|mcp>`: the routine tool for AIs (tools/routine/README.md); `node --test tools/routine/test/routine.test.mjs` tests it (CI runs it too).
 - **Making a routine for the user** (not changing code): use the `liora-routine` skill (`.claude/skills/liora-routine`).
@@ -100,6 +103,19 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
   - Google Drive is `sync/gdrive`: REST in `commonMain` (Ktor, tested on the JVM with `MockEngine`), sign-in in
     `androidMain` (`GoogleDriveAccess`). The app runs syncs with WorkManager (`app/.../sync/`); UI tests get
     fakes from `TestLioraApplication.syncModules()` and never reach Google.
+- **The home server** (`server/`, `docs/server.md`) is one more device: `ServerLiora` is `databaseModule` and
+  `dataModule` in a Koin of its own, running `SyncEngine` on the files phones send (`BatchStore`), so the merge and the
+  rules exist once. Change data on it through the repositories, like the app does, and never by hand in the database.
+  - `sync/server` holds the protocol (`ServerProtocol`) both sides share: phones and servers are updated at different
+    times, so new fields are optional and what's there keeps its meaning.
+  - `ServerDatabase` (password, tokens, codes) is apart from Liora's and never synced. Tokens and codes are kept only as
+    hashes. Its schema is in `server/schemas/`, with the same rule: a change needs a migration.
+  - A server's address may be plain HTTP only when it's private (`HomeAddress`); the manifest's network security config
+    allows it everywhere, as Android can't be told the difference.
+  - The app's side is `HomeServerPairing` and `HomeServerScreens` (`core:ui`: the scanner and Android's local network
+    permission). UI tests use `TestServer` and `TestServerScreens`.
+  - Tests run a real server in memory of the protocol (`withServer` in `server/src/test`), with phones that are whole
+    Liora data layers.
 - **Health Connect:** `HealthRepository` (`core/data/health`) decides what goes out and comes in;
   `integration/healthconnect` is only the platform side. Readings never overwrite a day that has a value of its
   own. UI tests use `TestLioraApplication.healthModules()`.
@@ -229,4 +245,8 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
   from the build cache, or lag one run behind even with a fresh daemon. Rerun the module's
   `spotlessKotlin --rerun --no-build-cache`, and once more if the old allowlist still seems to apply.
 - **Navigation 3 metadata** is stored under each `NavMetadataKey`'s `toString()`, so keys override it with a namespaced name (see `ListDetail.kt`).
+- **R8 breaks what tests can't see:** AGP 9 no longer keeps a class's constructor unless the rule names it, so a
+  library that creates its classes by name can crash in release builds only (the QR scanner did). After adding one,
+  try `:app:android:assembleRelease` on an emulator, which reaches a server on this machine at `10.0.2.2`; the rules
+  are in `app/android/proguard-rules.pro`.
 - **Pinned versions:** `androidx.navigation3:navigation3-runtime` stays at 1.1.7 to match JB `navigation3-ui` 1.1.2, and `sqlite-bundled` stays at 2.6.2 to match Room 2.8.5. Lint's "newer version available" warnings on these two are expected.

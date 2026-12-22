@@ -30,6 +30,8 @@ private val routes =
             subclass(MonthlyReportRoute::class)
             subclass(SettingsRoute::class)
             subclass(SyncRoute::class)
+            subclass(DriveSyncRoute::class)
+            subclass(ServerSyncRoute::class)
             subclass(CopiesRoute::class)
             subclass(HealthConnectRoute::class)
             subclass(ImportRoute::class)
