@@ -8,7 +8,9 @@ import app.liora.core.data.exercise.TrackingTypeLockedException
 import app.liora.core.data.sync.SyncStamper
 import app.liora.core.database.TransactionRunner
 import app.liora.core.database.inMemoryLioraDatabase
+import app.liora.core.database.model.EVERY_STORE
 import app.liora.core.database.model.ExerciseEntity
+import app.liora.core.database.model.NO_STORE
 import app.liora.core.database.model.SyncMetadata
 import app.liora.core.database.model.WorkoutEntity
 import app.liora.core.database.model.WorkoutExerciseEntity
@@ -67,7 +69,7 @@ class CustomExerciseTest {
                 // A muscle can't be both primary and secondary.
                 assertEquals(setOf(Muscle.Glutes), exercise.secondaryMuscles)
             }
-            assertTrue(assertNotNull(database.exerciseDao().get(id)).sync.dirty)
+            assertEquals(EVERY_STORE, assertNotNull(database.exerciseDao().get(id)).sync.dirty)
         }
 
     @Test
@@ -191,7 +193,7 @@ class CustomExerciseTest {
         variationOf = null,
         notes = null,
         rank = null,
-        sync = SyncMetadata(createdAt = 1, hlc = "0000000000001:0000:seed", dirty = false),
+        sync = SyncMetadata(createdAt = 1, hlc = "0000000000001:0000:seed", dirty = NO_STORE),
     )
 
     private suspend fun logASet(exerciseId: String) {

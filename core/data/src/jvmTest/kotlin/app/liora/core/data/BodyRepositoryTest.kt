@@ -7,6 +7,7 @@ import app.liora.core.data.body.OfflineBodyRepository
 import app.liora.core.data.sync.SyncStamper
 import app.liora.core.database.TransactionRunner
 import app.liora.core.database.inMemoryLioraDatabase
+import app.liora.core.database.model.EVERY_STORE
 import app.liora.core.database.model.MeasurementEntity
 import app.liora.core.database.model.SyncMetadata
 import app.liora.core.model.MeasurementType
@@ -50,7 +51,7 @@ class BodyRepositoryTest {
             assertEquals(listOf(83.4, 82.5, 0.86), saved.map { it.value })
             assertEquals(at(2026, 8, 26, 12, 0), saved[0].takenAt)
             assertEquals(clock.now(), saved[1].takenAt)
-            assertTrue(dao.observeAll().first().all { it.sync.dirty })
+            assertTrue(dao.observeAll().first().all { it.sync.dirty == EVERY_STORE })
         }
 
     @Test

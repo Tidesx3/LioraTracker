@@ -1,8 +1,8 @@
 # Liora
 
 A workout tracker that is fast to log with, owned by its user, and built to grow into an ecosystem:
-an offline-first Android app now, then sync to your own Google Drive, a self-hosted server with a web
-GUI, and AI features on top.
+an offline-first Android app that syncs to your own Google Drive, and next a server at home with a web app
+that AI agents can work with.
 
 **Status:** Phases 1 (the offline MVP) and 2 (design and motion) are done: the app has its look, a vivid
 violet with the Sora typeface, floating cards and pills, small drawn scenes on empty screens, and a
@@ -50,12 +50,12 @@ rotation, supersets, progression, exercises of your own, as a file Liora imports
 - **Logging speed first.** One tap per set, previous values inline, and a rest timer that starts itself.
 - **Your data.** No paywalls or limits, full export at any time, local-first, and sync to storage you control.
 - **Never lose a workout.** The active session is persisted on every change.
-- **Clean foundations.** Kotlin Multiplatform modules that the Android app, the server and the web client share.
+- **Clean foundations.** Kotlin Multiplatform modules that the Android app and the server share.
 - **Made for foldables too.** Adaptive layouts for phones and foldables such as the Galaxy Z Fold 7: two panes on the inner screen, and a tabletop logger.
 
 ## Stack
 
-Kotlin Multiplatform · Compose Multiplatform (Android target today, wasm later) · Navigation 3 · Koin ·
+Kotlin Multiplatform · Compose Multiplatform (Android) · Navigation 3 · Koin ·
 Room KMP · kotlinx.coroutines/serialization · Gradle convention plugins · Spotless/ktlint · detekt ·
 Robolectric + Roborazzi.
 
@@ -181,5 +181,6 @@ build-logic        Gradle convention plugins (liora.kmp.library, liora.cmp.featu
 3. Google Drive (appDataFolder) sync and Health Connect
 4. Double progression, rotations, a home-screen widget, the workout on the lock screen, and updates from
    GitHub
-5. Self-hosted Ktor + PostgreSQL server (Docker) and web GUI
-6. Opt-in AI on that server: ask your log, insights, natural-language logging, program generation
+5. A server at home (Docker) that the phone syncs with next to Google Drive, open to AI agents over MCP, with a
+   web app and dated backups. In progress: the phone can keep more than one store in step
+6. AI inside Liora, to be decided once agents work with the server

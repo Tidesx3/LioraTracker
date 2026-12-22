@@ -3,6 +3,7 @@ package app.liora.core.data
 import app.liora.core.data.backup.NewerBackupException
 import app.liora.core.model.MeasurementType
 import app.liora.core.model.PhotoPose
+import app.liora.core.model.SyncStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -48,7 +49,7 @@ class SyncEngineTest {
             assertContentEquals("front.jpg".encodeToByteArray(), tablet.storage.files[photo.path])
             // The workout still going on the phone isn't history yet.
             assertNull(tablet.workouts.activeWorkout.first())
-            assertNotNull(tablet.sync.lastSynced.first())
+            assertNotNull(tablet.sync.lastSynced(SyncStore.GoogleDrive).first())
         }
 
     @Test
@@ -224,7 +225,7 @@ class SyncEngineTest {
             phone.sync.sync(store)
 
             val newStore = InMemoryStore()
-            phone.sync.startOver()
+            phone.sync.startOver(SyncStore.GoogleDrive)
             phone.sync.sync(newStore)
             tablet.sync.sync(newStore)
 
@@ -265,21 +266,4 @@ class SyncEngineTest {
             tablet.sync.sync(compacted)
             phone.assertSameAs(tablet)
         }
-
-    /** What both phones show is the same. */
-    private suspend fun TestPhone.assertSameAs(other: TestPhone) {
-        assertEquals(history.workouts.first(), other.history.workouts.first())
-        assertEquals(routines.folders.first(), other.routines.folders.first())
-        assertEquals(routines.routines.first(), other.routines.routines.first())
-        assertEquals(exercises.observeExercises("de").first(), other.exercises.observeExercises("de").first())
-        assertEquals(body.measurements.first(), other.body.measurements.first())
-        assertEquals(gyms.profiles.first(), other.gyms.profiles.first())
-        assertEquals(settings.current(), other.settings.current())
-        assertEquals(
-            photos.photos.first().map { it.copy(path = "") },
-            other.photos.photos
-                .first()
-                .map { it.copy(path = "") },
-        )
-    }
 }

@@ -89,8 +89,8 @@ internal class OfflineBackupRepository(
                     photoStorage.restore(id, bytes)?.let { images[id] = it }
                 }
             }
-            // Restored rows may be news to the sync store too, so they're pushed with the next sync.
-            val merged = transactions.inTransaction { tables.merge(backup, images, dirty = true) }
+            // Restored rows may be news to the stores too, so they're pushed with the next syncs.
+            val merged = transactions.inTransaction { tables.merge(backup, images) }
             merged.deletedImages.forEach { photoStorage.delete(it) }
             merged.written
         }

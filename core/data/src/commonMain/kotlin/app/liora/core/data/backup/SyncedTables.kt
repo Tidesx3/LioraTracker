@@ -11,23 +11,26 @@ import app.liora.core.database.model.ProgressPhotoEntity
 import app.liora.core.database.model.SyncMetadata
 import app.liora.core.database.model.Syncable
 import app.liora.core.database.model.SyncedRow
+import app.liora.core.database.model.bit
+import app.liora.core.model.SyncStore
 
 /** Which rows of the synced tables a [Snapshot] takes. */
-internal enum class RowSelection {
+internal sealed interface RowSelection {
     /** What's live: a backup. */
-    Live,
+    data object Live : RowSelection
 
-    /** What changed since the last push, deletions too, each with its parents to nest under: a sync batch. */
-    Changed,
+    /** What [store] hasn't got yet, deletions too, each with its parents to nest under: a sync batch. */
+    data class UnsentTo(
+        val store: SyncStore,
+    ) : RowSelection
 
     /** Everything, deletions too: what a store needs to start from. */
-    All,
-    ;
+    data object All : RowSelection
 
     fun takes(row: Syncable): Boolean =
         when (this) {
             Live -> row.sync.deletedAt == null
-            Changed -> row.sync.dirty
+            is UnsentTo -> row.sync.dirty and store.bit != 0
             All -> true
         }
 
@@ -35,7 +38,7 @@ internal enum class RowSelection {
     fun takesParent(
         row: Syncable,
         children: List<*>,
-    ): Boolean = takes(row) || (this == Changed && children.isNotEmpty())
+    ): Boolean = takes(row) || (this is UnsentTo && children.isNotEmpty())
 }
 
 /** A backup of the rows a [RowSelection] took, and where each photo's image is stored, by its name in the backup. */
@@ -170,14 +173,13 @@ internal class SyncedTables(
 
     /**
      * Writes every row of [backup] that's newer than this device's version of it; [images] are the photos'
-     * images fetched beforehand, by photo id. Rows are [dirty] when the sync store may not have them (a
-     * restored backup), not when they came from there. Run it in a transaction.
+     * images fetched beforehand, by photo id. The rows it writes are waiting for every store; whoever got
+     * [backup] from one marks what that store has. Run it in a transaction.
      */
     @Suppress("LongMethod") // one step per table, in the order references point
     suspend fun merge(
         backup: Backup,
         images: Map<String, String>,
-        dirty: Boolean,
     ): Merged {
         var written = 0
 
@@ -185,7 +187,7 @@ internal class SyncedTables(
             createdAt: Long,
             hlc: String,
             deletedAt: Long?,
-        ) = stamper.restored(createdAt, hlc, deletedAt, dirty)
+        ) = stamper.restored(createdAt, hlc, deletedAt)
 
         // A backup can't turn a built-in exercise into a custom one.
         val builtIns = dao.builtInExerciseIds().toSet()

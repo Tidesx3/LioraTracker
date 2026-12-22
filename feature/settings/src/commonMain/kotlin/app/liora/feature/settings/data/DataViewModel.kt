@@ -13,6 +13,7 @@ import app.liora.core.data.health.HealthRepository
 import app.liora.core.data.sync.SyncRepository
 import app.liora.core.data.sync.SyncState
 import app.liora.core.domain.CsvContent
+import app.liora.core.model.SyncStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -74,9 +75,11 @@ class DataViewModel(
     private val state = MutableStateFlow(DataUiState())
     val uiState: StateFlow<DataUiState> = state.asStateFlow()
 
-    /** Whether sync is on and how it's going, for its row; null until it's known. */
+    /** Whether Liora syncs with Google Drive and how it's going, for its row; null until it's known. */
     val sync: StateFlow<SyncState?> =
-        sync.state.stateIn(viewModelScope, SharingStarted.WhileSubscribed(SYNC_STOP_TIMEOUT_MS), null)
+        sync
+            .state(SyncStore.GoogleDrive)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SYNC_STOP_TIMEOUT_MS), null)
 
     /** What Health Connect lets Liora do, for its row; null until it's been asked. */
     val healthAccess: StateFlow<HealthAccess?> = health.access

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.liora.core.data.sync.SyncRepository
 import app.liora.core.data.sync.SyncState
+import app.liora.core.model.SyncStore
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -14,7 +15,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
-/** Whether sync is on, and how it's going; null until it's known. */
+/** Whether Liora syncs with Google Drive, and how it's going; null until it's known. */
 internal data class SyncUiState(
     val sync: SyncState? = null,
 )
@@ -24,7 +25,8 @@ internal class SyncViewModel(
     private val clock: Clock,
 ) : ViewModel() {
     val uiState: StateFlow<SyncUiState> =
-        repository.state
+        repository
+            .state(SyncStore.GoogleDrive)
             .map { SyncUiState(it) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SyncUiState())
 
@@ -33,7 +35,7 @@ internal class SyncViewModel(
 
     /** Google granted access to [account]'s Drive: sync to it from now on. */
     fun connected(account: String) {
-        viewModelScope.launch { repository.connect(account) }
+        viewModelScope.launch { repository.connect(SyncStore.GoogleDrive, account) }
     }
 
     fun syncNow() {
@@ -41,7 +43,7 @@ internal class SyncViewModel(
     }
 
     fun disconnect() {
-        viewModelScope.launch { repository.disconnect() }
+        viewModelScope.launch { repository.disconnect(SyncStore.GoogleDrive) }
     }
 
     private companion object {

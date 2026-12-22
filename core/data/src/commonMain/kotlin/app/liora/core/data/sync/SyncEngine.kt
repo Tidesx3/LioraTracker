@@ -11,6 +11,8 @@ import app.liora.core.database.TransactionRunner
 import app.liora.core.database.dao.LocalMetaDao
 import app.liora.core.database.dao.SyncDao
 import app.liora.core.database.model.LocalMetaEntity
+import app.liora.core.database.model.bit
+import app.liora.core.model.SyncStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -27,10 +29,13 @@ data class SyncResult(
 )
 
 /**
- * Keeps this device and a [SyncBackend] in step. A sync pulls what other devices changed and merges it
- * row by row, the newer version of each row winning by HLC, then pushes what changed here as one batch.
- * Batches are in the backup format ([BackupJson]): the rows changed since the last push, each nested under
- * its parents, deletions included. The workout in progress stays here until it's finished.
+ * Keeps this device in step with each [SyncStore]. A sync pulls what other devices left there and merges it
+ * row by row, the newer version of each row winning by HLC, then pushes what the store hasn't got as one batch.
+ * Batches are in the backup format ([BackupJson]): the rows to send, each nested under its parents, deletions
+ * included. The workout in progress stays here until it's finished.
+ *
+ * Every store has its own cursor and its own bit in each row's `dirty`, so they don't depend on each other, and
+ * what's pulled from one is pushed to the others.
  */
 class SyncEngine internal constructor(
     private val tables: SyncedTables,
@@ -43,39 +48,44 @@ class SyncEngine internal constructor(
 ) {
     private val mutex = Mutex()
 
-    /** When the last sync finished, if one has. */
-    val lastSynced: Flow<Instant?> =
-        meta.observe(LAST_SYNC).map { millis -> millis?.toLongOrNull()?.let(Instant::fromEpochMilliseconds) }
+    /** When the last sync with [store] finished, if one has. */
+    fun lastSynced(store: SyncStore): Flow<Instant?> =
+        meta.observe(store.key(LAST_SYNC)).map { it?.toLongOrNull()?.let(Instant::fromEpochMilliseconds) }
 
     /**
-     * Pulls, then pushes, one sync at a time. Throws [NewerBackupException] when another device runs a newer
-     * Liora whose batches this one can't read, and whatever [backend] throws when the store can't be reached.
-     * Nothing is lost either way: the next sync picks up where this one stopped.
+     * Pulls from [store] through [backend], then pushes, one sync at a time whatever the store. Throws
+     * [NewerBackupException] when another device runs a newer Liora whose batches this one can't read, and
+     * whatever [backend] throws when the store can't be reached. Nothing is lost either way: the next sync
+     * picks up where this one stopped.
      */
-    suspend fun sync(backend: SyncBackend): SyncResult =
+    suspend fun sync(
+        store: SyncStore,
+        backend: SyncBackend,
+    ): SyncResult =
         mutex.withLock {
             val deviceId = device.deviceId()
-            val pulled = pull(backend, deviceId)
-            val pushed = push(backend, deviceId)
-            meta.put(LocalMetaEntity(LAST_SYNC, clock.now().toEpochMilliseconds().toString()))
+            val pulled = pull(store, backend, deviceId)
+            val pushed = push(store, backend, deviceId)
+            meta.put(LocalMetaEntity(store.key(LAST_SYNC), clock.now().toEpochMilliseconds().toString()))
             SyncResult(pulled, pushed)
         }
 
     /**
-     * Makes the next sync start over, for a store that has nothing from this device yet: it pulls all
+     * Makes the next sync with [store] start over, when it has nothing from this device yet: it pulls all
      * there is and pushes everything here, deletions too.
      */
-    suspend fun startOver() =
+    suspend fun startOver(store: SyncStore) =
         mutex.withLock {
-            meta.delete(CURSOR)
-            meta.put(LocalMetaEntity(PUSH_EVERYTHING, true.toString()))
+            meta.delete(store.key(CURSOR))
+            meta.put(LocalMetaEntity(store.key(PUSH_EVERYTHING), true.toString()))
         }
 
     private suspend fun pull(
+        store: SyncStore,
         backend: SyncBackend,
         deviceId: String,
     ): Int {
-        val pulled = backend.pull(deviceId, meta.get(CURSOR))
+        val pulled = backend.pull(deviceId, meta.get(store.key(CURSOR)))
         val batches =
             withContext(Dispatchers.Default) { pulled.batches.map { BackupJson.decode(it.decodeToString()) } }
         // Images first, so a photo never points at a file that isn't there yet.
@@ -86,20 +96,25 @@ class SyncEngine internal constructor(
         }
         val merged =
             transactions.inTransaction {
-                // Rows from the store aren't dirty: the store has them already.
-                batches.map { tables.merge(it, images, dirty = false) }.also {
-                    pulled.cursor?.let { cursor -> meta.put(LocalMetaEntity(CURSOR, cursor)) }
-                }
+                batches
+                    .map { batch ->
+                        // The store has all of these, also those another device got to first and that were here.
+                        tables.merge(batch, images).also { markStored(store, batch) }
+                    }.also {
+                        pulled.cursor?.let { cursor -> meta.put(LocalMetaEntity(store.key(CURSOR), cursor)) }
+                    }
             }
         merged.flatMap { it.deletedImages }.forEach { photoStorage.delete(it) }
         return merged.sumOf { it.written }
     }
 
     private suspend fun push(
+        store: SyncStore,
         backend: SyncBackend,
         deviceId: String,
     ): Int {
-        val selection = if (meta.get(PUSH_EVERYTHING) != null) RowSelection.All else RowSelection.Changed
+        val everything = meta.get(store.key(PUSH_EVERYTHING)) != null
+        val selection = if (everything) RowSelection.All else RowSelection.UnsentTo(store)
         val snapshot =
             transactions.inTransaction {
                 tables.snapshot(selection, clock.now().toEpochMilliseconds(), imageName = { photoId -> photoId })
@@ -112,16 +127,16 @@ class SyncEngine internal constructor(
             backend.push(deviceId, encode(batch))
         }
         transactions.inTransaction {
-            markPushed(batch)
-            meta.delete(PUSH_EVERYTHING)
+            markStored(store, batch)
+            meta.delete(store.key(PUSH_EVERYTHING))
         }
         if (backend.wantsSnapshot(deviceId)) {
             // Every image is in the store already: each went with the batch that first held its photo.
-            val everything =
+            val whole =
                 transactions.inTransaction {
                     tables.snapshot(RowSelection.All, clock.now().toEpochMilliseconds(), imageName = { it })
                 }
-            backend.putSnapshot(deviceId, encode(everything.backup))
+            backend.putSnapshot(deviceId, encode(whole.backup))
         }
         return rows
     }
@@ -129,35 +144,49 @@ class SyncEngine internal constructor(
     private suspend fun encode(batch: Backup): ByteArray =
         withContext(Dispatchers.Default) { BackupJson.encodeCompact(batch).encodeToByteArray() }
 
-    /** Clears `dirty` on the rows in [batch], unless they changed while it was pushed. */
-    private suspend fun markPushed(batch: Backup) {
-        batch.exercises.forEach { syncDao.pushedExercise(it.id, it.hlc) }
-        batch.exerciseSettings.forEach { syncDao.pushedExerciseSettings(it.exerciseId, it.hlc) }
-        batch.routineFolders.forEach { syncDao.pushedRoutineFolder(it.id, it.hlc) }
+    /** Notes that [store] has the rows in [batch], unless they have changed here since. */
+    private suspend fun markStored(
+        store: SyncStore,
+        batch: Backup,
+    ) {
+        val bit = store.bit
+        batch.exercises.forEach { syncDao.storedExercise(it.id, it.hlc, bit) }
+        batch.exerciseSettings.forEach { syncDao.storedExerciseSettings(it.exerciseId, it.hlc, bit) }
+        batch.routineFolders.forEach { syncDao.storedRoutineFolder(it.id, it.hlc, bit) }
         batch.routines.forEach { routine ->
-            syncDao.pushedRoutine(routine.id, routine.hlc)
+            syncDao.storedRoutine(routine.id, routine.hlc, bit)
             routine.exercises.forEach { exercise ->
-                syncDao.pushedRoutineExercise(exercise.id, exercise.hlc)
-                exercise.sets.forEach { syncDao.pushedRoutineSet(it.id, it.hlc) }
+                syncDao.storedRoutineExercise(exercise.id, exercise.hlc, bit)
+                exercise.sets.forEach { syncDao.storedRoutineSet(it.id, it.hlc, bit) }
             }
         }
         batch.workouts.forEach { workout ->
-            syncDao.pushedWorkout(workout.id, workout.hlc)
+            syncDao.storedWorkout(workout.id, workout.hlc, bit)
             workout.exercises.forEach { exercise ->
-                syncDao.pushedWorkoutExercise(exercise.id, exercise.hlc)
-                exercise.sets.forEach { syncDao.pushedWorkoutSet(it.id, it.hlc) }
+                syncDao.storedWorkoutExercise(exercise.id, exercise.hlc, bit)
+                exercise.sets.forEach { syncDao.storedWorkoutSet(it.id, it.hlc, bit) }
             }
         }
-        batch.measurements.forEach { syncDao.pushedMeasurement(it.id, it.hlc) }
-        batch.photos.forEach { syncDao.pushedProgressPhoto(it.id, it.hlc) }
-        batch.gyms.forEach { syncDao.pushedGymProfile(it.id, it.hlc) }
-        batch.preferences.forEach { syncDao.pushedPreference(it.key, it.hlc) }
+        batch.measurements.forEach { syncDao.storedMeasurement(it.id, it.hlc, bit) }
+        batch.photos.forEach { syncDao.storedProgressPhoto(it.id, it.hlc, bit) }
+        batch.gyms.forEach { syncDao.storedGymProfile(it.id, it.hlc, bit) }
+        batch.preferences.forEach { syncDao.storedPreference(it.key, it.hlc, bit) }
     }
 
     private companion object {
-        // Kept in local_meta: where to pull from next, a full push asked for, and when the last sync ended.
-        const val CURSOR = "sync_cursor"
-        const val PUSH_EVERYTHING = "sync_push_everything"
-        const val LAST_SYNC = "sync_last"
+        // Kept in local_meta for each store: where to pull from next, a full push asked for, and when the last
+        // sync ended.
+        const val CURSOR = "cursor"
+        const val PUSH_EVERYTHING = "push_everything"
+        const val LAST_SYNC = "last"
     }
 }
+
+/** The `local_meta` key of what's kept about syncing with this store under [name]. */
+internal fun SyncStore.key(name: String): String =
+    when (this) {
+        // The first store there was keeps the keys it had.
+        SyncStore.GoogleDrive -> "sync_$name"
+
+        SyncStore.HomeServer -> "sync_server_$name"
+    }

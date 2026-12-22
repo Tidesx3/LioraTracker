@@ -4,8 +4,13 @@ import app.liora.core.data.backup.NewerBackupException
 import app.liora.core.database.dao.LocalMetaDao
 import app.liora.core.database.dao.SyncDao
 import app.liora.core.database.model.LocalMetaEntity
+import app.liora.core.database.model.bit
+import app.liora.core.model.SyncStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /** Why the last sync didn't go through. */
@@ -23,7 +28,7 @@ enum class SyncProblem {
     NewerApp,
 }
 
-/** Whether this device syncs, to which account, and how the last sync went. */
+/** Whether this device syncs with a store, to which account, and how the last sync went. */
 data class SyncState(
     /** The account synced to; null while sync is off. */
     val account: String? = null,
@@ -51,62 +56,88 @@ enum class SyncOutcome {
     Stopped,
 }
 
-/** Runs syncs in the background (WorkManager on Android). */
+/**
+ * Runs syncs in the background (WorkManager on Android), each store's apart: one waiting to try again
+ * doesn't keep another from syncing.
+ */
 interface SyncScheduler {
-    /** Whether a sync is running right now. */
-    val running: Flow<Boolean>
+    /** Whether a sync with [store] is running right now. */
+    fun running(store: SyncStore): Flow<Boolean>
 
-    /** Syncs now and then from here on, until [stop]. */
-    fun start()
+    /** Syncs with [store] now and then from here on, until [stop]. */
+    fun start(store: SyncStore)
 
-    /** Syncs as soon as there's a network. */
-    fun syncNow()
+    /** Syncs with [store] as soon as there's a network, also when it was waiting to try again later. */
+    suspend fun syncNow(store: SyncStore)
 
-    fun stop()
+    fun stop(store: SyncStore)
 }
 
-/** Where an account's data syncs to: its Google Drive. */
-interface SyncStores {
+/** The way into one [store]: each account's place in it. */
+interface SyncStoreAccess {
+    val store: SyncStore
+
     fun open(account: String): SyncBackend
 
-    /** Gives back this app's access to [account]'s store. What's stored there stays. */
+    /** Gives back this app's access to [account]'s place. What's stored there stays. */
     suspend fun forget(account: String)
 }
 
-/** Syncing this device's data with the user's own store, in the background. */
+/** Syncing this device's data with the user's own stores, in the background and each on its own. */
 interface SyncRepository {
-    val state: Flow<SyncState>
+    /** How syncing with [store] stands. */
+    fun state(store: SyncStore): Flow<SyncState>
+
+    /** Some store has stopped syncing until the user does something (see [SyncState.needsYou]). */
+    val needsYou: Flow<Boolean>
 
     /**
-     * Syncs to [account] from now on. A new account starts over: it gets everything here, and this device
-     * gets everything there. The same account again (after signing in again) carries on where it stopped.
+     * Syncs with [store] from now on, to [account] there. A new account starts over: it gets everything here,
+     * and this device gets everything there. The same account again (after signing in again) carries on where
+     * it stopped.
      */
-    suspend fun connect(account: String)
+    suspend fun connect(
+        store: SyncStore,
+        account: String,
+    )
 
-    /** Stops syncing and gives back access to the store. Nothing is deleted, here or there. */
-    suspend fun disconnect()
+    /** Stops syncing with [store] and gives back access to it. Nothing is deleted, here or there. */
+    suspend fun disconnect(store: SyncStore)
 
-    /** Syncs as soon as there's a network, if sync is on. */
+    /** Syncs with every connected store as soon as there's a network. */
     suspend fun syncNow()
 
-    /** Runs one sync, as the background work does, and keeps how it went. */
-    suspend fun sync(): SyncOutcome
+    /**
+     * Like [syncNow], for when Liora comes to the front: something may have changed elsewhere meanwhile. Stores
+     * that synced a moment ago are left alone, so switching back and forth between apps doesn't keep syncing.
+     */
+    suspend fun catchUp()
+
+    /**
+     * Runs one sync with [store], as the background work does, and keeps how it went. When it brought
+     * something in, the other stores are due a sync too.
+     */
+    suspend fun sync(store: SyncStore): SyncOutcome
 }
 
 internal class OfflineSyncRepository(
     private val engine: SyncEngine,
-    private val stores: SyncStores,
+    stores: List<SyncStoreAccess>,
     private val scheduler: SyncScheduler,
     private val meta: LocalMetaDao,
     private val syncDao: SyncDao,
+    private val clock: Clock,
 ) : SyncRepository {
-    override val state: Flow<SyncState> =
+    /** The stores this app can reach, in the order they sync. */
+    private val stores = stores.sortedBy { it.store }.associateBy { it.store }
+
+    override fun state(store: SyncStore): Flow<SyncState> =
         combine(
-            meta.observe(ACCOUNT),
-            engine.lastSynced,
-            meta.observe(PROBLEM),
-            scheduler.running,
-            meta.observe(USED_BYTES),
+            meta.observe(store.key(ACCOUNT)),
+            engine.lastSynced(store),
+            meta.observe(store.key(PROBLEM)),
+            scheduler.running(store),
+            meta.observe(store.key(USED_BYTES)),
         ) { account, lastSynced, problem, running, usedBytes ->
             SyncState(
                 account = account,
@@ -115,39 +146,51 @@ internal class OfflineSyncRepository(
                 running = running,
                 usedBytes = usedBytes?.toLongOrNull(),
             )
-        }.combine(syncDao.observePending()) { state, pending -> state.copy(pending = pending) }
+        }.combine(syncDao.observePending(store.bit)) { state, pending -> state.copy(pending = pending) }
 
-    override suspend fun connect(account: String) {
-        if (meta.get(ACCOUNT) != account) engine.startOver()
-        meta.put(LocalMetaEntity(ACCOUNT, account))
-        meta.delete(PROBLEM)
-        scheduler.start()
-        scheduler.syncNow()
+    override val needsYou: Flow<Boolean> =
+        combine(this.stores.keys.map { state(it) }) { states -> states.any { it.needsYou } }
+
+    override suspend fun connect(
+        store: SyncStore,
+        account: String,
+    ) {
+        if (meta.get(store.key(ACCOUNT)) != account) engine.startOver(store)
+        meta.put(LocalMetaEntity(store.key(ACCOUNT), account))
+        meta.delete(store.key(PROBLEM))
+        scheduler.start(store)
+        scheduler.syncNow(store)
     }
 
-    override suspend fun disconnect() {
-        val account = meta.get(ACCOUNT) ?: return
-        scheduler.stop()
-        meta.delete(ACCOUNT)
-        meta.delete(PROBLEM)
-        meta.delete(USED_BYTES)
+    override suspend fun disconnect(store: SyncStore) {
+        val account = meta.get(store.key(ACCOUNT)) ?: return
+        scheduler.stop(store)
+        meta.delete(store.key(ACCOUNT))
+        meta.delete(store.key(PROBLEM))
+        meta.delete(store.key(USED_BYTES))
         try {
-            stores.forget(account)
+            stores.getValue(store).forget(account)
         } catch (_: SyncUnreachableException) {
             // Offline: syncing has stopped anyway, and the account's own settings can still revoke access.
         }
     }
 
-    override suspend fun syncNow() {
-        if (meta.get(ACCOUNT) != null) scheduler.syncNow()
+    override suspend fun syncNow() = connected().forEach { scheduler.syncNow(it) }
+
+    override suspend fun catchUp() {
+        val justNow = clock.now() - JUST_NOW
+        connected()
+            .filter { store -> engine.lastSynced(store).first().let { it == null || it < justNow } }
+            .forEach { scheduler.syncNow(it) }
     }
 
-    override suspend fun sync(): SyncOutcome {
-        val account = meta.get(ACCOUNT) ?: return SyncOutcome.Done
-        val backend = stores.open(account)
+    override suspend fun sync(store: SyncStore): SyncOutcome {
+        val account = meta.get(store.key(ACCOUNT)) ?: return SyncOutcome.Done
+        val backend = stores.getValue(store).open(account)
+        var pulled = 0
         val problem =
             try {
-                engine.sync(backend)
+                pulled = engine.sync(store, backend).pulled
                 null
             } catch (_: SyncUnreachableException) {
                 SyncProblem.Unreachable
@@ -158,13 +201,15 @@ internal class OfflineSyncRepository(
             } catch (_: NewerBackupException) {
                 SyncProblem.NewerApp
             }
+        // What came in goes on to the other stores. Theirs bring nothing new back, so this ends there.
+        if (pulled > 0) connected().filter { it != store }.forEach { scheduler.syncNow(it) }
         // Disconnected while it ran: there's nothing to report to.
-        if (meta.get(ACCOUNT) != account) return SyncOutcome.Done
+        if (meta.get(store.key(ACCOUNT)) != account) return SyncOutcome.Done
         if (problem == null) {
-            meta.delete(PROBLEM)
-            rememberUsedBytes(backend)
+            meta.delete(store.key(PROBLEM))
+            rememberUsedBytes(store, backend)
         } else {
-            meta.put(LocalMetaEntity(PROBLEM, problem.name))
+            meta.put(LocalMetaEntity(store.key(PROBLEM), problem.name))
         }
         return when (problem) {
             null -> SyncOutcome.Done
@@ -173,21 +218,30 @@ internal class OfflineSyncRepository(
         }
     }
 
+    /** The stores this device syncs with. */
+    private suspend fun connected(): List<SyncStore> = stores.keys.filter { meta.get(it.key(ACCOUNT)) != null }
+
     /** Asks the store how much space it takes now; a store that can't say right now keeps the last answer. */
-    private suspend fun rememberUsedBytes(backend: SyncBackend) {
+    private suspend fun rememberUsedBytes(
+        store: SyncStore,
+        backend: SyncBackend,
+    ) {
         val used =
             try {
                 backend.usedBytes()
             } catch (_: SyncUnreachableException) {
                 null
             } ?: return
-        meta.put(LocalMetaEntity(USED_BYTES, used.toString()))
+        meta.put(LocalMetaEntity(store.key(USED_BYTES), used.toString()))
     }
 
     private companion object {
-        // Kept in local_meta: each device chooses for itself whether and where it syncs.
-        const val ACCOUNT = "sync_account"
-        const val PROBLEM = "sync_problem"
-        const val USED_BYTES = "sync_used_bytes"
+        // Kept in local_meta for each store: each device chooses for itself whether and where it syncs.
+        const val ACCOUNT = "account"
+        const val PROBLEM = "problem"
+        const val USED_BYTES = "used_bytes"
+
+        /** How long after a sync coming back to Liora doesn't start another. */
+        val JUST_NOW = 1.minutes
     }
 }

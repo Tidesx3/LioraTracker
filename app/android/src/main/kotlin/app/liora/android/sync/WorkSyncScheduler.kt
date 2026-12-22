@@ -11,18 +11,22 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import app.liora.core.data.sync.SyncOutcome
 import app.liora.core.data.sync.SyncRepository
 import app.liora.core.data.sync.SyncScheduler
+import app.liora.core.model.SyncStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.util.concurrent.TimeUnit
 
 /**
  * Syncs with WorkManager, which waits for a network, retries with backoff, and runs even after Liora
- * has closed: twice a day while sync is on, and once whenever asked.
+ * has closed: twice a day while sync is on, and once whenever asked. Each store has work of its own, so a home
+ * server that's out of reach and waiting for its next try never holds up Google Drive.
  */
 class WorkSyncScheduler(
     context: Context,
@@ -30,42 +34,58 @@ class WorkSyncScheduler(
     private val work = WorkManager.getInstance(context)
     private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
-    override val running: Flow<Boolean> =
+    override fun running(store: SyncStore): Flow<Boolean> =
         combine(
-            work.getWorkInfosForUniqueWorkFlow(NOW),
-            work.getWorkInfosForUniqueWorkFlow(PERIODIC),
+            work.getWorkInfosForUniqueWorkFlow(store.now),
+            work.getWorkInfosForUniqueWorkFlow(store.periodic),
         ) { now, periodic ->
             (now + periodic).any { it.state == WorkInfo.State.RUNNING }
         }
 
-    override fun start() {
+    override fun start(store: SyncStore) {
         val request =
-            PeriodicWorkRequestBuilder<SyncWorker>(
-                PERIOD_HOURS,
-                TimeUnit.HOURS,
-            ).setConstraints(online).build()
-        work.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
+            PeriodicWorkRequestBuilder<SyncWorker>(PERIOD_HOURS, TimeUnit.HOURS)
+                .setConstraints(online)
+                .setInputData(workDataOf(SyncWorker.STORE to store.name))
+                .build()
+        work.enqueueUniquePeriodicWork(store.periodic, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
-    override fun syncNow() {
-        // One waiting or running is enough: it pushes whatever has changed by the time it runs.
-        val request = OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(online).build()
-        work.enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, request)
+    override suspend fun syncNow(store: SyncStore) {
+        val request =
+            OneTimeWorkRequestBuilder<SyncWorker>()
+                .setConstraints(online)
+                .setInputData(workDataOf(SyncWorker.STORE to store.name))
+                .build()
+        // One that's running is enough. One that's waiting makes room: it may be hours from its next try, and
+        // the store may be back within reach now.
+        val running =
+            work.getWorkInfosForUniqueWorkFlow(store.now).first().any { it.state == WorkInfo.State.RUNNING }
+        val policy = if (running) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE
+        work.enqueueUniqueWork(store.now, policy, request)
     }
 
-    override fun stop() {
-        work.cancelUniqueWork(NOW)
-        work.cancelUniqueWork(PERIODIC)
+    override fun stop(store: SyncStore) {
+        work.cancelUniqueWork(store.now)
+        work.cancelUniqueWork(store.periodic)
     }
+
+    // The names Google Drive's work had when it was the only store: what's scheduled on a phone goes on.
+    private val SyncStore.now: String
+        get() =
+            when (this) {
+                SyncStore.GoogleDrive -> "sync"
+                SyncStore.HomeServer -> "sync-server"
+            }
+
+    private val SyncStore.periodic: String get() = "$now-periodic"
 
     private companion object {
-        const val NOW = "sync"
-        const val PERIODIC = "sync-periodic"
         const val PERIOD_HOURS = 12L
     }
 }
 
-/** One sync, as WorkManager runs it. */
+/** One sync with one store, as WorkManager runs it. */
 class SyncWorker(
     context: Context,
     params: WorkerParameters,
@@ -73,8 +93,15 @@ class SyncWorker(
     KoinComponent {
     private val sync: SyncRepository by inject()
 
+    /** Work from before there were several stores doesn't say which: it's Google Drive's. */
+    private val store: SyncStore
+        get() {
+            val name = inputData.getString(STORE)
+            return SyncStore.entries.firstOrNull { it.name == name } ?: SyncStore.GoogleDrive
+        }
+
     override suspend fun doWork(): Result =
-        when (sync.sync()) {
+        when (sync.sync(store)) {
             SyncOutcome.Done -> Result.success()
 
             SyncOutcome.TryLater -> Result.retry()
@@ -82,4 +109,9 @@ class SyncWorker(
             // Waits for the user (signing in again, an update); the next periodic run looks again.
             SyncOutcome.Stopped -> Result.failure()
         }
+
+    internal companion object {
+        /** The input that says which store, by its name. */
+        const val STORE = "store"
+    }
 }

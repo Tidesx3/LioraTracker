@@ -8,6 +8,7 @@ import app.liora.core.data.health.HealthSession
 import app.liora.core.data.health.HealthStore
 import app.liora.core.data.health.HealthUnavailableException
 import app.liora.core.data.health.OfflineHealthRepository
+import app.liora.core.database.model.NO_STORE
 import app.liora.core.database.model.SyncMetadata
 import app.liora.core.database.model.WorkoutEntity
 import app.liora.core.model.MeasurementType
@@ -100,7 +101,7 @@ class HealthRepositoryTest {
                     routineId = null,
                     notes = null,
                     bodyweightKg = null,
-                    sync = SyncMetadata(createdAt = 0, hlc = "0000000000001:0000:tablet", dirty = false),
+                    sync = SyncMetadata(createdAt = 0, hlc = "0000000000001:0000:tablet", dirty = NO_STORE),
                 ),
             )
             health.exchange()

@@ -15,7 +15,7 @@ import app.liora.core.data.health.HealthStore
 import app.liora.core.data.sync.PulledBatches
 import app.liora.core.data.sync.SyncBackend
 import app.liora.core.data.sync.SyncScheduler
-import app.liora.core.data.sync.SyncStores
+import app.liora.core.data.sync.SyncStoreAccess
 import app.liora.core.data.update.InstallProgress
 import app.liora.core.data.update.ReleaseSource
 import app.liora.core.data.update.UpdateInstaller
@@ -24,6 +24,7 @@ import app.liora.core.data.workout.RestSoundPlayer
 import app.liora.core.database.LioraDatabase
 import app.liora.core.domain.RestSound
 import app.liora.core.domain.update.Release
+import app.liora.core.model.SyncStore
 import app.liora.core.ui.CloudConnection
 import app.liora.core.ui.CloudConsent
 import app.liora.core.ui.HealthConnectScreens
@@ -71,7 +72,7 @@ class TestLioraApplication : LioraApplication() {
         listOf(
             module {
                 single { TestSyncScheduler() } bind SyncScheduler::class
-                single { TestSyncStores() } bind SyncStores::class
+                single { TestSyncStore() } bind SyncStoreAccess::class
                 // Google's consent screen can't run here: access is granted at once.
                 single { CloudConsentFactory { CloudConsent { CloudConnection.Connected(TEST_ACCOUNT) } } }
             },
@@ -152,23 +153,15 @@ class RecordingRestSoundPlayer : RestSoundPlayer {
     }
 }
 
-/** Syncs asked for are counted instead of handed to WorkManager. */
+/** Syncs asked for go nowhere instead of to WorkManager: tests run them themselves. */
 class TestSyncScheduler : SyncScheduler {
-    override val running = MutableStateFlow(false)
-    var started = false
-    var syncsAsked = 0
+    override fun running(store: SyncStore) = MutableStateFlow(false)
 
-    override fun start() {
-        started = true
-    }
+    override fun start(store: SyncStore) = Unit
 
-    override fun syncNow() {
-        syncsAsked++
-    }
+    override suspend fun syncNow(store: SyncStore) = Unit
 
-    override fun stop() {
-        started = false
-    }
+    override fun stop(store: SyncStore) = Unit
 }
 
 /** The Google account tests connect sync to. */
@@ -178,7 +171,8 @@ const val TEST_ACCOUNT = "lifter@example.com"
 const val USED_BYTES = 2_400_000L
 
 /** A store in memory in place of Google Drive; [failure] is thrown by the next syncs while it's set. */
-class TestSyncStores : SyncStores {
+class TestSyncStore : SyncStoreAccess {
+    override val store = SyncStore.GoogleDrive
     val batches: MutableList<ByteArray> = CopyOnWriteArrayList()
     val forgotten: MutableList<String> = CopyOnWriteArrayList()
 

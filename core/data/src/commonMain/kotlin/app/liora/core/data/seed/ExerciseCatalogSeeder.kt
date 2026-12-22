@@ -6,6 +6,7 @@ import app.liora.core.database.dao.LocalMetaDao
 import app.liora.core.database.model.ExerciseEntity
 import app.liora.core.database.model.ExerciseNameEntity
 import app.liora.core.database.model.LocalMetaEntity
+import app.liora.core.database.model.NO_STORE
 import app.liora.core.database.model.SyncMetadata
 import app.liora.core.model.Equipment
 import app.liora.core.model.ExerciseCategory
@@ -98,7 +99,7 @@ internal data class SeedExercise(
             notes = null,
             rank = rank,
             // Built-ins are identical on every device, so they never need syncing.
-            sync = SyncMetadata(createdAt = now, hlc = "", dirty = false),
+            sync = SyncMetadata(createdAt = now, hlc = "", dirty = NO_STORE),
         )
 
     fun toNameEntities(): List<ExerciseNameEntity> =

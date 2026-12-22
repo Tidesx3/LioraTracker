@@ -133,7 +133,7 @@ class TrainViewModel(
                 loading = false,
                 dialog = openDialog,
             )
-        }.combine(sync.state.map { it.needsYou }.distinctUntilChanged()) { state, needsYou ->
+        }.combine(sync.needsYou.distinctUntilChanged()) { state, needsYou ->
             state.copy(settingsNeedYou = needsYou)
         }.combine(rotations.turns) { state, turns ->
             state.copy(turns = turns)

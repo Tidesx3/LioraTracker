@@ -6,8 +6,9 @@ import android.content.Intent
 import android.content.IntentSender
 import app.liora.core.data.sync.SyncBackend
 import app.liora.core.data.sync.SyncSignInNeededException
-import app.liora.core.data.sync.SyncStores
+import app.liora.core.data.sync.SyncStoreAccess
 import app.liora.core.data.sync.SyncUnreachableException
+import app.liora.core.model.SyncStore
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
@@ -26,7 +27,8 @@ import kotlinx.coroutines.tasks.await
  */
 class GoogleDriveAccess(
     context: Context,
-) : SyncStores {
+) : SyncStoreAccess {
+    override val store = SyncStore.GoogleDrive
     private val client = Identity.getAuthorizationClient(context.applicationContext)
     private val http = HttpClient(OkHttp)
 

@@ -54,7 +54,7 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
   - **Progression:** a routine's exercise can have a rule (`ProgressionRule`; the engine is `Progression` in `core/domain`). `ProgressionRepository` works out the targets from the exercise's last sessions in that routine; starting the routine fills them into the planned sets (weight, and `aimReps`, the placeholder before last time's). The reasons are worked out again where they're shown (`ProgressionNote` in `core:ui`) and never stored.
   - **Past workouts** are corrected with the same tools: `WorkoutHistoryRepository.edit(id)` returns a `FinishedWorkoutSession` (a `WorkoutSession`, like `ActiveWorkoutRepository`) with its own editor and set logger. The logger screen runs on either (`LoggerViewModel` with or without a finished workout's id). A finished workout never starts rest or touches the running timer, and "last time" is the session before it.
 - **Pure core modules** (model, common, domain, database, data) use `liora.kmp.library` (Android and JVM targets). They must stay Android-free so the Ktor server can reuse them.
-- **UI modules** use `liora.cmp.library` or `liora.cmp.feature` (Compose Multiplatform, Android target only for now). Keep UI code in `commonMain`, because a wasmJs target gets added for the web GUI.
+- **UI modules** use `liora.cmp.library` or `liora.cmp.feature` (Compose Multiplatform, Android target only for now). Keep UI code in `commonMain`. The web app won't reuse it: it's TypeScript on the server's API (PLAN.md, Phase 5).
 
 ## Data rules
 
@@ -62,11 +62,12 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
 - **Units:** stored canonically (kg, m, s; body fat in percent). `Mass` wraps kilograms.
   - Display units are a setting (`Units`: kg/lb, km and m or miles and yards, cm/in). Composables read them from `LocalUnits` (`core:ui` `UnitLabels.kt`), which `MainActivity` provides. ViewModels that convert typed input take them from `SettingsRepository`.
   - Never hard-code kg, km or cm in UI. Show values through `weightText`, `volumeText` and `distanceText`, and body measurements through `BodyLabels.kt`. Convert typed values back with `Mass.of(value, unit)` and `LengthUnit.toMeters`.
-- **Syncable rows:** embed `SyncMetadata` (`created_at`, `hlc`, `deleted_at`, `dirty`).
+- **Syncable rows:** embed `SyncMetadata` (`created_at`, `hlc`, `deleted_at`, `dirty`). `dirty` holds a bit per
+  `SyncStore` that hasn't got the row's version yet (`SyncStore.bit`), not a yes or no.
   - Every write goes through `SyncStamper` (`newRow`, `touch`, `tombstone`).
   - Never hard-delete synced rows.
   - Synced tables have no foreign-key constraints. Repositories keep references consistent and cascade tombstones.
-  - `ownerId` is a server-side concept, added with the server (Phase 5). The local DB belongs to one user.
+  - A database belongs to one user, on the server too (a file per person), so rows have no `ownerId`.
 - **Local-only tables:** `local_meta` (device id, seed version, the running rest timer, the gym in use) and `exercise_name` (search index, rebuilt from the seed).
 - **Photos:** progress photos are files in app-private `files/photos` (never the shared gallery), written only through `PhotoStorage`. Their rows sync; the images will sync as blobs (Phase 3).
 - **Notes:** an exercise has its own note (`exercise_settings.sticky_note`, written through `ExerciseRepository.setNote`), shown wherever it appears; each workout has its own per exercise (`workout_exercise.notes`). Never copy one into the other. Routine exercise notes and custom exercise `notes` are legacy: `LegacyNotes` moves them onto the exercise's note at startup.
@@ -77,11 +78,15 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
   merging row by row on HLC, like sync. The JSON format (`BackupFormat.kt`) is public and versioned: new fields
   are optional, and only a breaking change bumps `BackupJson.VERSION`. A new synced table also goes into the
   backup, which is how it syncs too: `BackupDao`, `BackupFormat.kt`, `BackupRows.kt`, the snapshot and merge in
-  `SyncedTables`, and a `pushed…` query in `SyncDao`.
+  `SyncedTables`, and a `stored…` query in `SyncDao`, called from `SyncEngine.markStored`.
 - **Sync:** `SyncEngine` (`core/data/sync`) pulls other devices' batches through a `SyncBackend`, then pushes
   this device's. A batch is a backup of the rows changed since the last push (`RowSelection.Changed`), deletions
   included, and merging one is restoring it, except that pulled rows aren't dirty. The workout in progress
   never syncs. The clock starts past the newest HLC merged (`NEWEST_MERGED_HLC`), so edits after a restart win.
+  - **Several stores** (`SyncStore`: the home server, Google Drive), each with its own cursor, account and problem in
+    `local_meta` (`SyncStore.key`) and its own background work, so one out of reach never holds up another. What's
+    pulled from one stays unsent for the others, and `SyncRepository` asks for their syncs. A new way in is a
+    `SyncStoreAccess` in Koin.
   - Google Drive is `sync/gdrive`: REST in `commonMain` (Ktor, tested on the JVM with `MockEngine`), sign-in in
     `androidMain` (`GoogleDriveAccess`). The app runs syncs with WorkManager (`app/.../sync/`); UI tests get
     fakes from `TestLioraApplication.syncModules()` and never reach Google.

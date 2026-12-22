@@ -3,6 +3,7 @@ package app.liora.core.database
 import androidx.room.Room
 import app.cash.turbine.test
 import app.liora.core.database.model.ExerciseEntity
+import app.liora.core.database.model.NO_STORE
 import app.liora.core.database.model.SyncMetadata
 import app.liora.core.database.model.WorkoutEntity
 import app.liora.core.model.Equipment
@@ -39,7 +40,7 @@ class LioraDatabaseTest {
                     variationOf = null,
                     notes = null,
                     rank = 1,
-                    sync = SyncMetadata(createdAt = 0, hlc = "", dirty = false),
+                    sync = SyncMetadata(createdAt = 0, hlc = "", dirty = NO_STORE),
                 )
             database.exerciseDao().upsertExercises(listOf(bench))
             assertEquals(bench, database.exerciseDao().get(bench.id))

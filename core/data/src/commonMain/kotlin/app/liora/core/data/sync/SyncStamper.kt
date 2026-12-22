@@ -4,39 +4,41 @@ import app.liora.core.common.Hlc
 import app.liora.core.common.HybridLogicalClock
 import app.liora.core.common.IdGenerator
 import app.liora.core.database.dao.LocalMetaDao
+import app.liora.core.database.model.EVERY_STORE
 import app.liora.core.database.model.LocalMetaEntity
 import app.liora.core.database.model.SyncMetadata
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 
-/** Stamps every local write so it can later sync: HLC for ordering, dirty flag for "needs push". */
+/** Stamps every local write so it can later sync: HLC for ordering, dirty for the stores that need it. */
 class SyncStamper(
     private val hlc: HybridLogicalClock,
     private val clock: Clock,
 ) {
     fun nowMillis(): Long = clock.now().toEpochMilliseconds()
 
-    suspend fun newRow(): SyncMetadata = SyncMetadata(createdAt = nowMillis(), hlc = hlc.now().encoded, dirty = true)
+    suspend fun newRow(): SyncMetadata =
+        SyncMetadata(createdAt = nowMillis(), hlc = hlc.now().encoded, dirty = EVERY_STORE)
 
-    suspend fun touch(existing: SyncMetadata): SyncMetadata = existing.copy(hlc = hlc.now().encoded, dirty = true)
+    suspend fun touch(existing: SyncMetadata): SyncMetadata =
+        existing.copy(hlc = hlc.now().encoded, dirty = EVERY_STORE)
 
     suspend fun tombstone(existing: SyncMetadata): SyncMetadata =
-        existing.copy(deletedAt = nowMillis(), hlc = hlc.now().encoded, dirty = true)
+        existing.copy(deletedAt = nowMillis(), hlc = hlc.now().encoded, dirty = EVERY_STORE)
 
     /**
      * A row from a backup or another device. It keeps the [hlc] it was written with, so it merges like any
-     * other version of the row, and the clock moves past it, so edits made here afterwards still win. It's
-     * [dirty] when the sync store may not have it (a restored backup), not when it came from there.
+     * other version of the row, and the clock moves past it, so edits made here afterwards still win. No
+     * store is known to have it: the one it came from, if any, is marked afterwards.
      */
     suspend fun restored(
         createdAt: Long,
         hlc: String,
         deletedAt: Long?,
-        dirty: Boolean,
     ): SyncMetadata {
         this.hlc.receive(Hlc.parse(hlc))
-        return SyncMetadata(createdAt = createdAt, hlc = hlc, deletedAt = deletedAt, dirty = dirty)
+        return SyncMetadata(createdAt = createdAt, hlc = hlc, deletedAt = deletedAt, dirty = EVERY_STORE)
     }
 }
 

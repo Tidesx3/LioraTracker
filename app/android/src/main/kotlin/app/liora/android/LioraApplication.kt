@@ -21,7 +21,7 @@ import app.liora.core.data.AppStartup
 import app.liora.core.data.dataModule
 import app.liora.core.data.health.HealthStore
 import app.liora.core.data.sync.SyncScheduler
-import app.liora.core.data.sync.SyncStores
+import app.liora.core.data.sync.SyncStoreAccess
 import app.liora.core.data.update.ReleaseSource
 import app.liora.core.data.update.UpdateInstaller
 import app.liora.core.database.androidDatabaseModule
@@ -89,7 +89,7 @@ open class LioraApplication : Application() {
         listOf(
             module {
                 single<SyncScheduler> { WorkSyncScheduler(androidContext()) }
-                single { GoogleDriveAccess(androidContext()) } bind SyncStores::class
+                single { GoogleDriveAccess(androidContext()) } bind SyncStoreAccess::class
                 single { CloudConsentFactory { activity -> DriveConsent(activity, get()) } }
             },
         )

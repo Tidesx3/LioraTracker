@@ -61,9 +61,8 @@ import kotlin.time.Clock
 
 /**
  * Repositories and their plumbing. The app also has to provide the platform database module, an
- * `ExerciseSeedSource`, a `PhotoStorage`, `ExportFiles`, for sync a `SyncScheduler` and `SyncStores`, for updates a
- * `ReleaseSource` and an `UpdateInstaller`, and a
- * `HealthStore`.
+ * `ExerciseSeedSource`, a `PhotoStorage`, `ExportFiles`, for sync a `SyncScheduler` and a `SyncStoreAccess`
+ * per store, for updates a `ReleaseSource` and an `UpdateInstaller`, and a `HealthStore`.
  */
 val dataModule =
     module {
@@ -114,7 +113,7 @@ val dataModule =
         singleOf(::SyncedTables)
         singleOf(::OfflineBackupRepository) bind BackupRepository::class
         singleOf(::SyncEngine)
-        singleOf(::OfflineSyncRepository) bind SyncRepository::class
+        single<SyncRepository> { OfflineSyncRepository(get(), getAll(), get(), get(), get(), get()) }
         singleOf(::OfflineHealthRepository) bind HealthRepository::class
         singleOf(::OfflineCsvExport) bind CsvExport::class
         singleOf(::OfflineImportRepository) bind ImportRepository::class

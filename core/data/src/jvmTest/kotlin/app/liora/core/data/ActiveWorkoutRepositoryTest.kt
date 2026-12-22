@@ -9,6 +9,7 @@ import app.liora.core.data.workout.LocalRestTimerRepository
 import app.liora.core.data.workout.OfflineActiveWorkoutRepository
 import app.liora.core.database.TransactionRunner
 import app.liora.core.database.inMemoryLioraDatabase
+import app.liora.core.database.model.EVERY_STORE
 import app.liora.core.model.LoggedSet
 import app.liora.core.model.Mass
 import app.liora.core.model.RepRange
@@ -69,7 +70,7 @@ class ActiveWorkoutRepositoryTest {
 
             val stored = assertNotNull(database.workoutDao().get(started.id))
             assertEquals(clock.now().toEpochMilliseconds(), stored.endedAt)
-            assertTrue(stored.sync.dirty)
+            assertEquals(EVERY_STORE, stored.sync.dirty)
             assertTrue(stored.sync.hlc.endsWith(":test-device"))
             assertNull(database.workoutDao().getActive())
         }

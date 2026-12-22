@@ -17,10 +17,11 @@ import app.liora.core.data.AppStartup
 import app.liora.core.data.body.BodyRepository
 import app.liora.core.data.sync.SyncRepository
 import app.liora.core.data.sync.SyncSignInNeededException
+import app.liora.core.data.sync.SyncStoreAccess
 import app.liora.core.data.sync.SyncStoreFullException
-import app.liora.core.data.sync.SyncStores
 import app.liora.core.data.sync.SyncUnreachableException
 import app.liora.core.model.MeasurementType
+import app.liora.core.model.SyncStore
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -49,7 +50,7 @@ class SyncFlowTest {
 
     private val koin get() = GlobalContext.get()
     private val sync get() = koin.get<SyncRepository>()
-    private val stores get() = koin.get<SyncStores>() as TestSyncStores
+    private val drive get() = koin.get<SyncStoreAccess>() as TestSyncStore
 
     @Before
     fun seed() = runBlocking { koin.get<AppStartup>().run() }
@@ -80,7 +81,7 @@ class SyncFlowTest {
         composeRule.onRoot().captureRoboImage("src/test/screenshots/sync_on_dark.png")
 
         // A sync as the background work runs it.
-        runBlocking { sync.sync() }
+        runBlocking { sync.sync(SyncStore.GoogleDrive) }
         waitForText("Synced today at", substring = true)
         waitForText("Everything is in Drive")
         // And how much of the Drive it takes.
@@ -94,21 +95,21 @@ class SyncFlowTest {
         waitForText("Stop syncing?")
         composeRule.onNodeWithText("Stop syncing").performClick()
         waitForText("Two copies beat one")
-        assertNull(runBlocking { sync.state.first().account })
+        assertNull(runBlocking { sync.state(SyncStore.GoogleDrive).first().account })
     }
 
     @Test
     @Config(qualifiers = COVER)
     fun signingInAgainClearsTheProblem() {
-        runBlocking { sync.connect(TEST_ACCOUNT) }
-        stores.failure = SyncSignInNeededException()
-        runBlocking { sync.sync() }
+        runBlocking { sync.connect(SyncStore.GoogleDrive, TEST_ACCOUNT) }
+        drive.failure = SyncSignInNeededException()
+        runBlocking { sync.sync(SyncStore.GoogleDrive) }
 
         openSync()
         waitForText("Google Drive needs you to sign in again.")
         composeRule.onRoot().captureRoboImage("src/test/screenshots/sync_sign_in_dark.png")
 
-        stores.failure = null
+        drive.failure = null
         composeRule.onNodeWithText("Sign in").performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("Google Drive needs you to sign in again.").fetchSemanticsNodes().isEmpty()
@@ -118,9 +119,9 @@ class SyncFlowTest {
     @Test
     @Config(qualifiers = COVER)
     fun theSettingsGearSaysWhenSyncNeedsYou() {
-        runBlocking { sync.connect(TEST_ACCOUNT) }
-        stores.failure = SyncStoreFullException()
-        runBlocking { sync.sync() }
+        runBlocking { sync.connect(SyncStore.GoogleDrive, TEST_ACCOUNT) }
+        drive.failure = SyncStoreFullException()
+        runBlocking { sync.sync(SyncStore.GoogleDrive) }
 
         Robolectric.buildActivity(MainActivity::class.java).setup()
         val needsYou = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Sync needs you")
@@ -130,8 +131,8 @@ class SyncFlowTest {
         composeRule.onRoot().captureRoboImage("src/test/screenshots/train_sync_needs_you_dark.png")
 
         // A Drive that's only busy for a moment doesn't need anyone.
-        stores.failure = SyncUnreachableException("offline")
-        runBlocking { sync.sync() }
+        drive.failure = SyncUnreachableException("offline")
+        runBlocking { sync.sync(SyncStore.GoogleDrive) }
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodes(hasContentDescription("Settings") and needsYou).fetchSemanticsNodes().isEmpty()
         }
@@ -148,7 +149,7 @@ class SyncFlowTest {
     @Test
     @Config(qualifiers = "de-$COVER")
     fun syncInGerman() {
-        runBlocking { sync.connect(TEST_ACCOUNT) }
+        runBlocking { sync.connect(SyncStore.GoogleDrive, TEST_ACCOUNT) }
         openSync(settings = "Einstellungen", section = "Deine Daten", row = "Mit Google Drive synchronisieren")
         waitForText("Noch nicht synchronisiert")
         composeRule.onRoot().captureRoboImage("src/test/screenshots/de_sync_on_dark.png")

@@ -11,8 +11,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Asks for a sync when there's likely something new to share: a workout just finished, or Liora left
- * the screen. Asking does nothing while sync is off, and the twice-daily sync catches the rest.
+ * Asks for a sync when there's likely something new to share, as a workout just finished or Liora left the
+ * screen, and when it comes to the screen, for what changed elsewhere meanwhile. Asking does nothing while sync
+ * is off, and the twice-daily sync catches the rest.
  */
 class SyncTriggers(
     private val sync: SyncRepository,
@@ -29,6 +30,10 @@ class SyncTriggers(
         }
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             object : DefaultLifecycleObserver {
+                override fun onStart(owner: LifecycleOwner) {
+                    scope.launch { sync.catchUp() }
+                }
+
                 override fun onStop(owner: LifecycleOwner) {
                     scope.launch { sync.syncNow() }
                 }

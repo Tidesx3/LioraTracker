@@ -5,7 +5,7 @@ Check it when a milestone or phase starts, and keep **Progress** below current w
 
 ## Progress
 
-As of 2026-10-19:
+As of 2026-12-22:
 
 - **Phase 0** is done.
 - **Phase 1**, milestones 1–5 are done: database and seed, domain, exercises and foldables, routines, and the logger
@@ -488,6 +488,18 @@ As of 2026-10-19:
   - **Results:** `tools/benchmark/results.mjs` prints the medians and frame percentiles, saves a run to
     `benchmark/results/` and compares against one.
   - **Not run on the phone yet** (TODO.md): the first profile and the first numbers.
+- **Phase 5 is planned** (2026-12-22, with the user) in parts 5a–5f (spec under the Phase 5 roadmap): the home
+  server, AI agents over MCP and the web app. **Next: 5b**, dated copies and going back to one.
+  - **5a (done, checked on the phone 2026-12-22): syncing with more than one store.** No schema change: `dirty`
+    holds a bit per `SyncStore`, and an old 1 is Drive's. `SyncEngine` syncs with one store at a time, each with its
+    own cursor, and marks what a store has by the version it has (`markStored`), pulled batches included, so two
+    devices don't both pass a row on. `SyncRepository` keeps each store's account and problem and asks the others
+    to sync when one brought something in; `SyncStoreAccess` is a store's way in. `WorkSyncScheduler` gives each
+    store work of its own, and asking for a sync no longer waits out a retry's backoff. Liora also syncs when it
+    comes to the front (`catchUp`), unless it did in the last minute. Only Drive can be connected so far.
+    - `SyncStoresTest` runs a server, two phones and a tablet on two stores, also editing and syncing in random
+      order until they agree; `SyncRepositoryTest` covers one store out of reach and a phone updating from 0.4.12;
+      `WorkSyncSchedulerTest` covers the work (WorkManager's test driver).
 - **Roadmap reordered (2026-10-09, on request):** programs and progression, the widget and Wear OS move up to
   Phase 4; the self-hosted server and the web GUI move back to Phase 5, as they're not a priority now. AI
   stays Phase 6, since it runs on the server.
@@ -528,7 +540,7 @@ cables. They keep a separate custom exercise per gym and machine, and log cardio
 German copy and exercise names must feel natural to a German gym-goer, not like a translation.
 
 **Decisions so far**
-- **Stack:** Kotlin Multiplatform (KMP). The app is native Android in Compose. Domain, data and sync logic are written once and shared with a Ktor server and the web client.
+- **Stack:** Kotlin Multiplatform (KMP). The app is native Android in Compose. Domain, data and sync logic are written once and shared with a Ktor server. The web client is a TypeScript app on that server's API (changed 2026-12-22, see Phase 5).
 - **Audience:** personal use and self-hosting first (sideload, Docker server, single user or family). Every record still carries an `ownerId`, so a public release stays possible.
 - **v1 training types:** weights, bodyweight/assisted, and timed/cardio. Programs with auto-progression come later, layered on routines.
 - **Early priorities:** body metrics and photos, Hevy/Strong import, Health Connect. A Wear OS app is deferred.
@@ -601,7 +613,7 @@ LioraTracker/
   integration/healthconnect/ Android: write sessions, read bodyweight (Phase 3)
   sync/gdrive/               Android: Drive appDataFolder backend (Phase 3)
   app/android/               Application, Koin graph, NavDisplay host, manifest
-  # later: core/api-contract (DTOs), sync/server, server/ (Ktor), app/web (CMP wasm)
+  # Phase 5: sync/server (the phone's side), server/ (Ktor), web/ (TypeScript)
 ```
 
 **Libraries:** Kotlin + Compose Multiplatform, Room KMP (bundled SQLite driver), Navigation 3, Koin, kotlinx.serialization / coroutines / datetime, Ktor client, Vico (charts), Coil 3, Reorderable (drag lists), Kermit (logging), a KMP CSV reader.
@@ -678,9 +690,9 @@ Every syncable row carries `id` (UUIDv7, created on the client), `ownerId`, `cre
     - Auth runs through Credential Manager and `AuthorizationClient`. The legacy GoogleSignIn API was removed in play-services-auth 22.
     - Calls the REST v3 API through the Ktor client.
     - Layout: each device only appends its own `changes/<deviceId>/<seq>.json.gz` batches, so there is no write contention. Any device can occasionally compact everything into `snapshot-<hlc>.json.gz`. Photos are stored under `blobs/`.
-  - **Server backend (Phase 5):** `GET /sync/pull?cursor=` and `POST /sync/push` using the same ChangeSet DTOs. The server assigns a monotonic `serverSeq` that clients use as their cursor.
+  - **Server backend (Phase 5):** the same batches over HTTP, numbered in the order they arrive, which is the cursor (see Phase 5).
 - Sync is triggered by WorkManager: when a workout finishes, periodically, and manually. It requires network.
-- Switching backends means a full push of the local DB.
+- A device can sync with several stores at once (since Phase 5a); a store it connects to newly gets a full push.
 - **Manual backup** (JSON export and import via SAF) always works, independent of sync.
 
 ---
@@ -1125,23 +1137,125 @@ the app gets its character before sync, the server and the web GUI build on it.
     with screenshots, the GitHub side faked. The device check is a real update: 0.4.0 installed from
     GitHub, then 0.4.1 published and installed from Liora.
 
-### Phase 5: Self-hosted server and web GUI (moved back 2026-10-09 on request: not a priority now)
-- `server/`: Ktor, PostgreSQL, Exposed, Flyway, Argon2 passwords, JWT access tokens plus refresh tokens per device.
-- `core/api-contract` DTOs, the `/sync` endpoints, a blob store on a filesystem volume, and a read-only `/api/v1` REST API with OpenAPI docs.
-- `docker-compose.yml` with the server and Postgres.
-- `sync/server` client backend, and moving from Drive to the server from the app.
-- `app/web`: Compose Multiplatform (wasmJs) reusing `designsystem`, with desktop layouts. It is served by the Ktor server and offers a history browser, dashboards, a routine editor, and import/export.
-  - Re-check Compose Web maturity before starting: it is Beta as of Compose Multiplatform 1.12.
+### Phase 5: Home server, AI agents and web app (planned with the user 2026-12-22)
 
-### Phase 6: AI (opt-in; runs on the Phase 5 server, so API keys never sit on the phone)
-- Claude API with tool use over read-only domain queries (`get_workouts`, `get_exercise_history`, `get_prs`, `propose_routine`). Features:
-  - "Ask your log" (e.g. "how has my bench moved since March?").
-  - Post-workout and weekly insights.
-  - Natural-language or voice logging into the active workout.
-  - Routine and program generation that respects your equipment (the gym profiles) and history.
-  - Plateau and deload suggestions on top of the deterministic engine (stall detection and progression rules).
-  - Every suggested weight passes load rounding and the safety bound, like the engine's own targets.
-- Optionally, an **MCP server** endpoint so Claude Desktop or other clients can query your own data.
+**What it's for:** all of Liora's data on the user's own server at home, a clean web app to see and edit it, and
+AI agents that work with it directly: "give me a weekly review" reads the training from the server and a routine
+an agent makes turns up on the phone, with no files passed around.
+
+**Decisions**, and what they replace from the first outline:
+- **The phone stays complete on its own.** It logs offline as ever; the server is one more place it syncs with.
+- **The server and Google Drive are separate stores, each synced on its own.** The phone syncs with the server and
+  with Drive, and neither waits for the other: out of the server's reach, a workout still goes to Drive. If Drive
+  only got data through the server, the backup would depend on the machine it's there for. What comes in from one
+  store goes on to the other, so an agent's changes reach Drive through the phone.
+- **Synced copies aren't backups:** they follow every change, the bad ones too. Dated copies come on top, on the
+  server and in Drive, kept as the user chose (2026-12-22): **the last 7 nightly, 4 weekly and 12 monthly ones**,
+  about 23 files, so a mistake noticed months later can still be undone. And **a copy is taken before an agent
+  changes anything**.
+- **SQLite and Liora's own data layer, not PostgreSQL, Exposed and Flyway.** `core/data`, `core/domain` and
+  `core/database` already run on the JVM. The server uses the same Room database, migrations and rules (records,
+  progression, matching exercise names), so none of it is written twice. One person has one database file; a
+  family would be a file each, so rows still need no `ownerId`.
+- **The web app is TypeScript (React, Vite), not Compose for the web.** Compose for the web is still Beta, and
+  Liora's screens read from a local database a browser doesn't have. The price is drawing the screens twice; the
+  look (Sora, violet, glass) carries over as CSS.
+- **Agents come through MCP**, served by the server itself over Streamable HTTP. Claude Code, Hermes and others
+  need its address and a token. The Claude app's own connectors run from Anthropic's cloud and can't reach a
+  private server, so they're out until someone wants to publish theirs.
+- **Nothing is opened to the internet.** Away from home the phone reaches the server through a VPN; Tailscale is
+  the documented way, which also gives it a certificate (`tailscale serve`).
+
+**How the server works** (`server/`, Ktor on the JVM, one Docker container, everything under one `/data` volume on
+a local disk, as SQLite doesn't belong on a network share):
+- **The store:** devices' batches as files, numbered in the order they arrive, and the photos' images. It knows
+  nothing of what's in them, like Drive. The number is the cursor.
+- **The server is a device too.** It has its own Liora database and runs the same `SyncEngine` on that store, after
+  a device pushed and after a change made on the server. So there's no second merge to write or trust.
+- **Who may talk to it:** a random token per device and agent, kept only as a hash, revocable one by one; a
+  password (Argon2id) for the web app.
+- **Its clock** needs the user's time zone (`TZ`), as weeks and days are counted in it.
+
+**Parts**, each built, tested and committed before the next:
+
+**5a, syncing with more than one store** (the phone; nothing new to see yet). No schema change.
+- `SyncStore` (`core/model`): `HomeServer` and `GoogleDrive`.
+- The `dirty` column, 0 or 1 so far, holds a bit per store that hasn't got the row's current version. A write sets
+  them all, and a store that got a row's version, or sent it, clears its own. The column stays an integer and an
+  old 1 is Drive's bit, so there's nothing to migrate and an older app still reads it. A store that isn't connected
+  needs no bookkeeping: connecting pushes everything.
+- A row pulled from one store stays unsent for the others, which is how changes travel from the server to Drive.
+  A store sending back a version that's here already clears its bit, so two devices don't both push the same row.
+- Cursor, last sync, account and problem are kept per store in `local_meta`; Drive keeps its keys.
+- `SyncRepository` connects, syncs and reports each store on its own, and `WorkSyncScheduler` runs each as work of
+  its own: a server that's out of reach and backing off never holds up Drive. When a sync brought something in,
+  the other stores sync next. Asking for a sync ends a wait for the next retry.
+- Liora also syncs when it comes to the front, unless that store synced in the last minute: until now it only
+  pulled after a workout, on leaving and twice a day, too late for a routine an agent just made.
+- **Tests:** two stores each getting everything; a change passing from one store through the phone to the other;
+  one store failing while the other goes on; nothing pushed twice or in circles; an existing install carrying on
+  with Drive where it was.
+
+**5b, dated copies, and going back to one.** Before agents may change anything.
+- Restoring a backup keeps the newer version of every row, so it can't undo a change that's newer. **Going back**
+  is a second way to restore: what's in the copy returns to how it was, stamped as a new change so it wins
+  everywhere. A routine or workout goes back whole, sets added since included; whatever was made after the copy
+  stays. It says what will change before it does it, and saves a copy of now first, so it can be undone.
+- **Which copies are kept** is one rule in `core/domain`, for the phone and the server: the newest of each of the
+  last 7 days, 4 weeks and 12 months that have one. One copy can count as several (Sunday's is also the week's).
+- The phone puts a dated copy into Drive with the day's first sync, on days when something changed, and thins the
+  old ones out. The folder is hidden in Drive, so Settings › Sync lists them, with the date and what's in them.
+  Photos' images are in the store already, and a copy only names them; one deleted since can't come back.
+- A backup file can be gone back to as well, from Settings › Your data.
+
+**5c, the server.**
+- `server/` with the store, its own database, the sync endpoints and nightly backups: the same ZIP the phone writes,
+  so any of them restores on a phone, kept by 5b's rule. It's read in one transaction, and what the ZIP doesn't
+  hold (tokens, the log of changes) is copied with SQLite's own snapshot (`VACUUM INTO`). The live database file is
+  never copied as it is: one caught in the middle of a write can be broken.
+- `docker-compose.yml` with one service, and an image for amd64 and arm64 that CI builds. A guide for Docker on a
+  Linux VM with Tailscale, plain HTTP on the home network as the simple alternative.
+- **Pairing:** a page on the server shows a QR code (its address and a one-time code); the phone scans it, or the
+  user types both. The first start prints a setup code to the log, to set the password.
+- `sync/server` (KMP): the `SyncBackend` over HTTP. Settings › Sync becomes a list of stores, each with its state.
+- Android 17 asks for the local network permission before an app may reach a home address
+  (`ACCESS_LOCAL_NETWORK`, since Liora targets SDK 37). Whether a Tailscale address counts isn't documented: try it
+  on the phone. Plain HTTP needs a network security config.
+- Update `PRIVACY.md`, which says Liora has no servers.
+
+**5d, agents.**
+- `/mcp` on the server (the MCP Kotlin SDK), and the same operations as a REST API (`/api/v1`, with OpenAPI), which
+  the web app uses too. Both are thin layers over one set of functions.
+- **Few tools, each a whole task**, with the arithmetic done by the server, not the model:
+  - Reading: a training summary of a week or month (workouts, volume, sets per muscle, records, the weekly goal,
+    stalls, steps up, against the period before), workouts, an exercise's progress, routines, body
+    measurements, and the exercise search.
+  - Writing: save a routine or program (`docs/routine-format.md`, new or in place of one), log a workout, correct
+    one, add body measurements, set an exercise's note. Weights pass load rounding and the safety bound.
+- A token is read-only or may write. Every change is logged with who made it and what was there before, and can be
+  undone from that (5b's going back, for a few rows). Deleting stays a tombstone.
+- **A copy before any change by an agent**, taken by the server itself, so no agent can skip it; if it can't be
+  taken, the change isn't made. Changes an agent makes in one go (within ten minutes) share the copy from before
+  the first. These are kept for 30 days, apart from the nightly ones.
+- MCP instructions that tell an agent how to use it, a prompt for the weekly review, and setup guides for Claude
+  Code and Hermes. `tools/routine` stays for people without a server.
+
+**5e, the web app, to look at** (`web/`, served by the server): dashboard (the week, the goal, records, what's next),
+history with calendar and workouts, progress charts and records, exercises, body. Desktop first, fine on a phone,
+light and dark, English and German, in Liora's look. A design pass comes first.
+
+**5f, the web app, to edit with:** routines and programs, correcting past workouts, body, exercises and notes, and
+the server's own pages: devices, agents and their tokens, what they changed (with undo), backups.
+
+**Not in Phase 5:** logging a workout live on the web, watching the workout in progress (it syncs once finished),
+and more than one person on a server.
+
+### Phase 6: AI inside Liora (to be decided after Phase 5)
+Agents on the server cover much of what was planned here: asking the log, weekly insights and making programs, with
+the AI the user already has and no API key in Liora. What could still be worth building into the app:
+- Logging in plain language or by voice into the workout in progress.
+- Plateau and deload suggestions on top of the deterministic engine, passing load rounding and the safety bound
+  like the engine's own targets.
 
 ---
 

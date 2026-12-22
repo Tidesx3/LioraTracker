@@ -13,6 +13,7 @@ import app.liora.core.data.workout.WeekProgressRepository
 import app.liora.core.domain.WeeklyGoals
 import app.liora.core.model.DistanceUnit
 import app.liora.core.model.LengthUnit
+import app.liora.core.model.SyncStore
 import app.liora.core.model.Units
 import app.liora.core.model.WeightUnit
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,10 +48,10 @@ class WalkthroughViewModel(
     private val restore = MutableStateFlow<RestoreState?>(null)
 
     internal val uiState: StateFlow<WalkthroughUiState> =
-        combine(settings.settings, sync.state, restore) { settings, sync, restore ->
+        combine(settings.settings, sync.state(SyncStore.GoogleDrive), restore) { settings, drive, restore ->
             WalkthroughUiState(
                 weightUnit = settings.units.weight,
-                syncAccount = sync.account,
+                syncAccount = drive.account,
                 weeklyGoal = settings.weeklyGoals.takeIf { it.isSet }?.current,
                 restore = restore,
             )
@@ -106,7 +107,7 @@ class WalkthroughViewModel(
 
     /** Google granted access to [account]'s Drive: sync to it from now on. */
     internal fun connected(account: String) {
-        viewModelScope.launch { sync.connect(account) }
+        viewModelScope.launch { sync.connect(SyncStore.GoogleDrive, account) }
     }
 
     /** Done: the app shell comes back as this lands. */

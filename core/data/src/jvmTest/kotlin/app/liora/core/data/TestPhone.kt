@@ -28,6 +28,7 @@ import app.liora.core.database.LioraDatabase
 import app.liora.core.database.TransactionRunner
 import app.liora.core.database.inMemoryLioraDatabase
 import app.liora.core.database.model.ExerciseEntity
+import app.liora.core.database.model.NO_STORE
 import app.liora.core.database.model.SyncMetadata
 import app.liora.core.domain.GymProfiles
 import app.liora.core.model.DistanceUnit
@@ -44,6 +45,7 @@ import app.liora.core.model.Routine
 import app.liora.core.model.RoutineExercise
 import app.liora.core.model.RoutineSet
 import app.liora.core.model.SetType
+import app.liora.core.model.SyncStore
 import app.liora.core.model.TrackingType
 import app.liora.core.model.Units
 import app.liora.core.model.WeightUnit
@@ -51,6 +53,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -141,7 +144,7 @@ internal class TestPhone(
                         variationOf = null,
                         notes = null,
                         rank = 1,
-                        sync = SyncMetadata(createdAt = 0, hlc = "0000000000000:0000:seed", dirty = false),
+                        sync = SyncMetadata(createdAt = 0, hlc = "0000000000000:0000:seed", dirty = NO_STORE),
                     ),
                 ),
             )
@@ -150,6 +153,29 @@ internal class TestPhone(
 
     /** This phone after Android ended its process: the same database and files, everything else new. */
     fun restarted() = TestPhone(name, clock, files, database, storage)
+
+    /** What both phones show is the same. */
+    suspend fun assertSameAs(other: TestPhone) {
+        assertEquals(history.workouts.first(), other.history.workouts.first())
+        assertEquals(routines.folders.first(), other.routines.folders.first())
+        assertEquals(routines.routines.first(), other.routines.routines.first())
+        assertEquals(exercises.observeExercises("de").first(), other.exercises.observeExercises("de").first())
+        // Measurements of the same moment come in no particular order.
+        assertEquals(
+            body.measurements.first().toSet(),
+            other.body.measurements
+                .first()
+                .toSet(),
+        )
+        assertEquals(gyms.profiles.first(), other.gyms.profiles.first())
+        assertEquals(settings.current(), other.settings.current())
+        assertEquals(
+            photos.photos.first().map { it.copy(path = "") },
+            other.photos.photos
+                .first()
+                .map { it.copy(path = "") },
+        )
+    }
 
     /**
      * A routine in a folder, two finished workouts and a deleted one, one in progress, body
@@ -325,6 +351,9 @@ private object NoFiles : ExportFiles {
         onEntry: suspend (name: String, bytes: ByteArray) -> Unit,
     ) = error("No files here")
 }
+
+/** One sync with Google Drive, the store most tests need. */
+internal suspend fun SyncEngine.sync(backend: SyncBackend) = sync(SyncStore.GoogleDrive, backend)
 
 /** A store in memory: batches in the order they came, the cursor counting them. */
 internal class InMemoryStore : SyncBackend {

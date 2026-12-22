@@ -1,7 +1,7 @@
 package app.liora.core.data.sync
 
 /**
- * Where devices leave their changes for each other: the user's Google Drive, later Liora's own server.
+ * Where devices leave their changes for each other: the user's Google Drive, or their own Liora server.
  * It stores sync batches (see `SyncEngine`) and photos' images, and knows nothing of what's in them.
  */
 interface SyncBackend {

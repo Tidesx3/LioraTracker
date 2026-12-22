@@ -25,6 +25,7 @@ import app.liora.core.data.walkthrough.WalkthroughRepository
 import app.liora.core.data.workout.WeekProgressRepository
 import app.liora.core.model.DistanceUnit
 import app.liora.core.model.LengthUnit
+import app.liora.core.model.SyncStore
 import app.liora.core.model.Units
 import app.liora.core.model.WeightUnit
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -148,7 +149,7 @@ class WalkthroughFlowTest {
             runBlocking {
                 koin
                     .get<SyncRepository>()
-                    .state
+                    .state(SyncStore.GoogleDrive)
                     .first()
                     .account
             },
