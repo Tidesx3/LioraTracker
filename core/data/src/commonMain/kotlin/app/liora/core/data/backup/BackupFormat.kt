@@ -231,7 +231,6 @@ data class BackupPhoto(
 
 /** A gym's equipment, in kilograms; [unit] is what its plates are labelled in. */
 @Serializable
-@Suppress("LongParameterList") // one per field of the file format
 data class BackupGym(
     val id: String,
     val name: String,

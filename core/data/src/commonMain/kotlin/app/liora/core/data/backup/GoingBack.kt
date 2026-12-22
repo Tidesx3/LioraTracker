@@ -21,7 +21,54 @@ internal class GoingBack(
     val rows: Backup,
     val before: Backup,
     val changes: List<PartChanges>,
-)
+    private val steps: Map<Table, List<Step>>,
+) {
+    /** Each thing that changes, with its version in [after], how it all is then. */
+    fun things(after: Backup): List<ChangedThing> {
+        val versions = after.versions()
+        // An exercise and its settings are one thing to the user, and its own row says more about it.
+        return steps
+            .flatMap { (table, steps) -> steps.map { Triple(table, it, it.to.row()) } }
+            .distinctBy { (table, step, _) -> table.part to step.to.id }
+            .map { (table, step, row) ->
+                ChangedThing(
+                    part = table.part,
+                    id = step.to.id,
+                    kind = if (table.settings) ChangeKind.Changed else step.change.kind,
+                    name = nameOf(row),
+                    at = timeOf(row),
+                    version = versions[table.part to step.to.id].orEmpty(),
+                )
+            }
+    }
+}
+
+/** The newest version of anything in each thing, a deletion too. */
+internal fun Backup.versions(): Map<Pair<CopyPart, String>, String> =
+    Table.entries
+        .flatMap { table -> table.nodes(this).map { (table.part to it.id) to it.newest() } }
+        .groupingBy { it.first }
+        .fold("") { newest, (_, version) -> maxOf(newest, version) }
+
+private fun nameOf(row: Any): String? =
+    when (row) {
+        is BackupExercise -> row.name
+        is BackupRoutineFolder -> row.name
+        is BackupRoutine -> row.name
+        is BackupWorkout -> row.name
+        is BackupMeasurement -> row.type
+        is BackupPhoto -> row.pose
+        is BackupGym -> row.name
+        else -> null
+    }
+
+private fun timeOf(row: Any): Long? =
+    when (row) {
+        is BackupWorkout -> row.startedAt
+        is BackupMeasurement -> row.takenAt
+        is BackupPhoto -> row.takenAt
+        else -> null
+    }
 
 /**
  * What it takes to go from [now] (everything, deletions too) back to [copy]. Unlike restoring, which keeps the
@@ -53,6 +100,7 @@ internal suspend fun goingBack(
         rows = backupOf(steps.mapValues { (_, steps) -> steps.map { it.to } }, at),
         before = backupOf(steps.mapValues { (_, steps) -> steps.map { it.before } }, at),
         changes = changes(steps),
+        steps = steps,
     )
 }
 
@@ -85,10 +133,16 @@ private fun changes(steps: Map<Table, List<Step>>): List<PartChanges> =
         )
     }
 
-private enum class Change { Changed, Back, Deleted }
+internal enum class Change(
+    val kind: ChangeKind,
+) {
+    Changed(ChangeKind.Changed),
+    Back(ChangeKind.Added),
+    Deleted(ChangeKind.Deleted),
+}
 
 /** A row as it will be ([to]) and as it is ([before]), each with everything under it. */
-private class Step(
+internal class Step(
     val to: Node,
     val before: Node,
     val changed: Boolean,
@@ -106,7 +160,7 @@ private class Step(
  * A row of a backup with what's nested under it, whatever its table. [content] is what it says without its
  * versions, so two rows that say the same are equal; [write] is the row with another version and children.
  */
-private class Node(
+internal class Node(
     val id: String,
     val hlc: String,
     val deletedAt: Long?,
@@ -115,6 +169,8 @@ private class Node(
     private val write: (hlc: String, deletedAt: Long?, children: List<Node>) -> Any,
 ) {
     fun row(): Any = write(hlc, deletedAt, children)
+
+    fun newest(): String = children.fold(hlc) { newest, child -> maxOf(newest, child.newest()) }
 
     fun with(
         hlc: String = this.hlc,
@@ -166,7 +222,7 @@ private class Differ(
 }
 
 /** The lists of a backup, and what each is part of to the user. */
-private enum class Table(
+internal enum class Table(
     val part: CopyPart,
     /** Values rather than things: they change, and never come or go. */
     val settings: Boolean = false,

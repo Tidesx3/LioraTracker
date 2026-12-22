@@ -19,6 +19,13 @@ this file's history.
     page should offer Allow there too (`HomeAddress.isAtHome`).
   - A backup from the server restores on the phone.
 
+- **Checks for agents (Phase 5d)** (added 2026-12-23). Tests cover every tool, both generations of MCP, undoing and the
+  pages, and the real Claude Code connected to a server with made-up data. These need the server set up at home:
+  - Claude Code: "give me a weekly review" and "make me a push day"; the routine is on the phone after opening Liora.
+  - Hermes connects with what the page shows, and answers the same.
+  - A change made on the phone and one an agent made at about the same time both arrive; undoing the agent's on the
+    page takes it back on the phone too.
+
 - **Device checks for the dated copies (Phase 5b)** (added 2026-12-22). Tests cover all of it against a Drive in
   memory; these need the real one:
   - After a sync, Settings › Sync › Earlier copies lists today's. Delete a routine, go back to that copy, and the

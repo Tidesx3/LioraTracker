@@ -38,12 +38,14 @@ reorderable = "3.1.0"
 vico = "2.5.2"
 # Sync: Drive's REST API (and later Liora's server) through Ktor, signed in with Google Play services,
 # run in the background by WorkManager.
-ktor = "3.6.0"
+ktor = "3.6.1"
 playServicesAuth = "22.0.0"
 work = "2.12.0"
 androidxLifecycle = "2.11.0"
 # The server at home (server/): hashing its password, the QR code phones pair with, and its log.
 bouncycastle = "1.87"
+# AI agents on the server: the Model Context Protocol.
+mcp = "0.17.0"
 zxing = "3.6.0"
 logback = "1.6.10"
 # Google's code scanner, which reads that QR code without a camera permission.
@@ -130,6 +132,7 @@ ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
 ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
 ktor-server-html-builder = { module = "io.ktor:ktor-server-html-builder", version.ref = "ktor" }
 ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
+mcp-kotlin-server = { module = "io.modelcontextprotocol:kotlin-sdk-server", version.ref = "mcp" }
 bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }

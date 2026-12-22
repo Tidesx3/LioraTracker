@@ -10,14 +10,16 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 
-/** What the server answers: phones that sync, and its own pages. */
+/** What the server answers: phones that sync, AI agents, and its own pages. */
 fun Application.liora(server: LioraServer) {
     intercept(ApplicationCallPipeline.Plugins) {
         for ((name, value) in SAFETY_HEADERS) call.response.header(name, value)
     }
+    mcp(server)
     routing {
         get("/health") { call.respondText("ok", ContentType.Text.Plain) }
         syncRoutes(server)
+        apiRoutes(server)
         assetRoutes()
         pageRoutes(server)
     }

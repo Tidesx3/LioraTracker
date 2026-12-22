@@ -116,6 +116,17 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
     permission). UI tests use `TestServer` and `TestServerScreens`.
   - Tests run a real server in memory of the protocol (`withServer` in `server/src/test`), with phones that are whole
     Liora data layers.
+- **Agents** (`server/.../operations`, `agents`): an operation is a tool over MCP and a REST call at once
+  (`Operations.all`); neither `McpRoute` nor `ApiRoutes` knows any by name.
+  - **An agent can do everything the user can** (the user's rule). A new function in a `core/data` repository fails
+    `AgentsCanDoEverythingTest` until it has a tool, or a reason there why it can't have one.
+  - Changes go through `Changes.make`, which takes the copy first, runs in one transaction, and logs what was there
+    before. `ChangeTracker` sees only rows stamped by `SyncStamper`, so writing past it can't be undone.
+  - One change is one line in the log, standing or undone; undoing and redoing flip it.
+  - Inputs are `@Serializable` classes with `@Doc` on what isn't obvious: that's the schema agents read. Refuse with
+    `cantDo`, in words that say what to do instead. Tests use `withAgent` and `SampleTraining`.
+- **Never hold a lock while waiting for the database.** A transaction may be waiting for that lock: it hung syncs
+  (`HybridLogicalClock`, `DeviceIdentity`).
 - **Health Connect:** `HealthRepository` (`core/data/health`) decides what goes out and comes in;
   `integration/healthconnect` is only the platform side. Readings never overwrite a day that has a value of its
   own. UI tests use `TestLioraApplication.healthModules()`.

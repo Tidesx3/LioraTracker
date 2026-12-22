@@ -1,5 +1,9 @@
 package app.liora.core.common
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -7,6 +11,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class HybridLogicalClockTest {
     private var wallMillis = 1_790_000_000_000
     private val clock =
@@ -14,6 +19,24 @@ class HybridLogicalClockTest {
             override fun now() = Instant.fromEpochMilliseconds(wallMillis)
         }
     private val hlc = HybridLogicalClock(clock) { "device-a" }
+
+    @Test
+    fun whoeverWaitsForTheDatabaseDoesntHoldUpWhoHasIt() =
+        runTest {
+            val database = CompletableDeferred<Unit>()
+            var readers = 0
+            // The first to start the clock has to wait for the database, which the second one has.
+            val starting =
+                HybridLogicalClock(clock) {
+                    if (readers++ == 0) database.await()
+                    "device-a"
+                }
+            val waiting = async { starting.now() }
+            runCurrent()
+            val first = starting.now()
+            database.complete(Unit)
+            assertTrue(waiting.await() > first)
+        }
 
     @Test
     fun timestampsIncreaseWithinTheSameMillisecond() =

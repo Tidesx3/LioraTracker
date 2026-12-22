@@ -43,6 +43,12 @@ interface WorkoutHistoryRepository {
     /** Opens a finished workout to correct it with the logger's tools. */
     fun edit(workoutId: String): FinishedWorkoutSession
 
+    /**
+     * Creates or updates a finished workout with its exercises and sets, as [workout] has them. Rows that didn't
+     * change keep their sync stamp; removed exercises and sets become tombstones.
+     */
+    suspend fun save(workout: FinishedWorkout)
+
     /** Removes a finished workout from history, with its exercises and sets. */
     suspend fun delete(workoutId: String)
 
@@ -152,6 +158,9 @@ internal class OfflineWorkoutHistoryRepository(
             lastTime = lastTime,
         )
     }
+
+    override suspend fun save(workout: FinishedWorkout) =
+        transactions.inTransaction { writeFinishedWorkout(workoutDao, stamper, workout) }
 
     // Synced rows are never hard-deleted, and nothing cascades by itself: tombstone the whole tree.
     override suspend fun delete(workoutId: String) {

@@ -35,6 +35,12 @@ curl -fsS -o /dev/null -H "Origin: $url" "$url/setup" \
   --data-urlencode "code=$code" --data-urlencode "password=$password" --data-urlencode "repeat=$password"
 page | grep -q 'action="/sign-in"' || fail "the password wasn't set"
 
+echo "Agents find it, and don't get in without a token"
+# Without -q, which stops reading at the first match: curl would call that an error.
+curl -fsS "$url/api/v1/openapi.json" | grep get_training_summary >/dev/null || fail "the API doesn't describe itself"
+answer=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' "$url/mcp")
+[ "$answer" = 401 ] || fail "/mcp answered $answer without a token"
+
 echo "It stops when it's told to, and still knows the password afterwards"
 compose stop
 container=$(compose ps -aq liora)

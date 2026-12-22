@@ -1,6 +1,6 @@
 # Liora privacy policy
 
-Last updated: December 22, 2026
+Last updated: December 23, 2026
 
 Liora is a workout tracker made for personal use. It has no accounts, ads or analytics, and it doesn't send your
 data to its developer or to anyone else. Its developer runs no servers; there's one you can run yourself (below).
@@ -34,6 +34,11 @@ stays on the server.
 To connect, you can scan the server's QR code. Google's code scanner, a part of Google Play services, does that:
 Liora gets the text of the code but never the camera or a picture. Android asks whether Liora may reach devices in
 your local network; Liora uses that only for your server.
+
+You can let AI agents work with the server, each with a token of its own that you make on the server's page. No agent
+gets in without one. What an agent reads there goes to the AI service it runs on, under that service's terms, and one
+you let change things can change your data. The server keeps a list of what agents changed for a year, and copies from
+before those changes for 30 days, on its own disk. You can disconnect an agent on the same page.
 
 You can disconnect in Liora's settings or on the server's page. To remove the data from the server, delete its folder
 or Docker volume.

@@ -16,9 +16,13 @@ import kotlin.time.Instant
 interface BackupRepository {
     /**
      * Writes a backup to [destination] (see [ExportFiles]). It finishes even when the screen that
-     * asked for it closes. Throws [ExportFileException] when the file can't be written.
+     * asked for it closes. Throws [ExportFileException] when the file can't be written. Without [images], it
+     * names the photos and leaves out their images, for somewhere that has them anyway.
      */
-    suspend fun backUp(destination: String)
+    suspend fun backUp(
+        destination: String,
+        images: Boolean = true,
+    )
 
     /**
      * Tells whether anything changed between two moments, deletions included: it's the same for the same versions
@@ -63,18 +67,20 @@ internal class OfflineBackupRepository(
 ) : BackupRepository {
     // A backup half-written, or images restored without their rows, would be worse than finishing
     // after the screen that started it has gone.
-    override suspend fun backUp(destination: String) =
-        withContext(NonCancellable) {
-            val snapshot =
-                transactions.inTransaction {
-                    tables.snapshot(RowSelection.Live, clock.now().toEpochMilliseconds(), ::photoFile)
-                }
-            val json = withContext(Dispatchers.Default) { BackupJson.encode(snapshot.backup) }
-            files.writeArchive(destination) {
-                add(BACKUP_JSON, json.encodeToByteArray())
-                for ((file, path) in snapshot.images) photoStorage.read(path)?.let { add(file, it) }
+    override suspend fun backUp(
+        destination: String,
+        images: Boolean,
+    ) = withContext(NonCancellable) {
+        val snapshot =
+            transactions.inTransaction {
+                tables.snapshot(RowSelection.Live, clock.now().toEpochMilliseconds(), ::photoFile)
             }
+        val json = withContext(Dispatchers.Default) { BackupJson.encode(snapshot.backup) }
+        files.writeArchive(destination) {
+            add(BACKUP_JSON, json.encodeToByteArray())
+            if (images) for ((file, path) in snapshot.images) photoStorage.read(path)?.let { add(file, it) }
         }
+    }
 
     override suspend fun fingerprint(): String? {
         val everything = transactions.inTransaction { tables.everything(clock.now().toEpochMilliseconds()) }.backup

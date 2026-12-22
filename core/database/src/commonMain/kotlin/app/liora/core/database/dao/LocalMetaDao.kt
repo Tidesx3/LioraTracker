@@ -1,6 +1,8 @@
 package app.liora.core.database.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Upsert
 import app.liora.core.database.model.LocalMetaEntity
@@ -16,6 +18,10 @@ interface LocalMetaDao {
 
     @Upsert
     suspend fun put(entry: LocalMetaEntity)
+
+    /** Keeps the value that's there, if there is one. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun putIfAbsent(entry: LocalMetaEntity)
 
     @Query("DELETE FROM local_meta WHERE `key` = :key")
     suspend fun delete(key: String)

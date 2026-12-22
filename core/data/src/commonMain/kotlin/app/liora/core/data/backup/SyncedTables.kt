@@ -171,6 +171,16 @@ internal class SyncedTables(
             .toMap()
     }
 
+    /** Where the images of [photos] are or were stored here, by photo id; a server keeps those of deleted ones. */
+    suspend fun imagesOf(photos: List<String>): Map<String, String> {
+        val wanted = photos.toSet()
+        return dao
+            .progressPhotos()
+            .filter { it.id in wanted }
+            .mapNotNull { photo -> photo.localPath?.let { photo.id to it } }
+            .toMap()
+    }
+
     /**
      * Writes every row of [backup] that's newer than this device's version of it; [images] are the photos'
      * images fetched beforehand, by photo id. The rows it writes are waiting for every store; whoever got

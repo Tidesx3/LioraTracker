@@ -4,10 +4,12 @@ import app.liora.core.common.Hlc
 import app.liora.core.common.HybridLogicalClock
 import app.liora.core.common.IdGenerator
 import app.liora.core.data.backup.BackupRepository
+import app.liora.core.data.backup.ChangeTracker
 import app.liora.core.data.backup.CopyRepository
 import app.liora.core.data.backup.CsvExport
 import app.liora.core.data.backup.DatedCopies
 import app.liora.core.data.backup.OfflineBackupRepository
+import app.liora.core.data.backup.OfflineChangeTracker
 import app.liora.core.data.backup.OfflineCopyRepository
 import app.liora.core.data.backup.OfflineCsvExport
 import app.liora.core.data.backup.SyncedTables
@@ -129,6 +131,7 @@ fun dataModule(): Module =
         single<CopyRepository> {
             OfflineCopyRepository(getAll(), get(), get(), get(), get(), get(), get(), get(), get())
         }
+        singleOf(::OfflineChangeTracker) bind ChangeTracker::class
         singleOf(::OfflineHealthRepository) bind HealthRepository::class
         singleOf(::OfflineCsvExport) bind CsvExport::class
         singleOf(::OfflineImportRepository) bind ImportRepository::class

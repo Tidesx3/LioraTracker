@@ -2,13 +2,14 @@
 
 Liora has a small server for a computer of your own. Your phones sync with it in the background, like with Google
 Drive, and it keeps all your training there: workouts, routines, exercises, measurements and progress photos. It
-backs everything up every night, and it has a page in the browser for connecting phones and downloading backups.
+backs everything up every night, and it has a page in the browser for connecting phones and downloading backups. AI
+agents such as Claude Code and Hermes can work with it: ask one for a weekly review, or for a new push day, and the
+routine turns up on your phone.
 
 It's yours alone: one server for one person, no account anywhere, nothing sent to anyone else. Google Drive can stay
 on next to it, as a second place with a copy.
 
-Still to come: AI agents reading and changing your training over MCP, and a web app to look at it. See
-[PLAN.md](PLAN.md), Phase 5.
+Still to come: a web app to look at your training and edit it. See [PLAN.md](PLAN.md), Phase 5.
 
 ## What you need
 
@@ -81,6 +82,85 @@ the page won't work.
 **Without HTTPS**, as at `http://192.168.1.10:5467`, someone in your own network who listens in could read what a
 phone sends. Liora therefore only uses plain HTTP with addresses in a home network or a VPN, and wants HTTPS for
 anything else.
+
+## AI agents
+
+An agent you connect reads your training here and works on it with you: "How was my week?", "Why is my bench stuck?",
+"Make me a push day for the hotel gym", "Swap the barbell row for the cable row everywhere". It speaks to the server over
+[MCP](https://modelcontextprotocol.io), so there's nothing to install and no file to pass around. What it changes
+reaches the phone with its next sync, at the latest when you open Liora.
+
+**To connect one**, open the page at the server's address in your network (not `localhost`, unless the agent runs on
+that machine), find **AI agents › Connect an agent**, give it a name and choose what it may do:
+
+- **Read and change:** everything you can change in Liora yourself, and more, such as many changes at once.
+- **Only read:** it sees everything and changes nothing.
+
+The page then shows what to do, with the address and the agent's own token filled in. The token is shown only then, and
+the server keeps just a hash of it. Whoever has it gets at your training, so treat it like a password.
+
+**Claude Code:** run the line from the page in a terminal, then start Claude Code anew:
+
+```sh
+claude mcp add --transport http --scope user liora http://192.168.1.10:5467/mcp --header "Authorization: Bearer <token>"
+```
+
+`/mcp` in Claude Code shows whether it's connected. The weekly review is there as a prompt too: type `/` and look for
+`weekly_review`. Allow the reading tools for good if it keeps asking; leave it asking for the ones that change something
+if you'd like to see each change first.
+
+**Hermes:** add this to `~/.hermes/config.yaml`, then send `/reload-mcp` in a chat:
+
+```yaml
+mcp_servers:
+  liora:
+    url: "http://192.168.1.10:5467/mcp"
+    headers:
+      Authorization: "Bearer <token>"
+```
+
+Hermes can do it on a schedule, too: ask it to send you the review every Sunday evening.
+
+**Any other agent** that speaks MCP over HTTP (the streamable kind) needs the same two: the address with `/mcp` at its
+end, and the header `Authorization: Bearer <token>`. The machine it runs on has to reach your server.
+
+**Chats in the Claude apps** (claude.ai, on the desktop and the phone) can't use a server at home: their connectors call
+from Anthropic's computers, not from yours, so they need a public address and a sign-in this server doesn't have. The
+desktop app's Code tab is Claude Code, so it works there.
+
+### What an agent can and can't do
+
+It can change routines, folders and rotations, progression, workouts, exercises, measurements, photos, gyms and
+settings; add workouts and import exports from Hevy and Strong; and go back to an earlier copy. There's a trial for
+every change that says what it would do. Weights it suggests are checked against what your gym can load and what you've
+lifted lately, and it gets a warning when one is off.
+
+It can't get at what's only on your phone: the workout in progress until you finish it, which gym you're at, and the
+phone's permissions. And it can't let anyone in, disconnect a phone, or delete backups and copies.
+
+Your training goes to whichever AI the agent uses, as far as it reads it: with Claude Code to Anthropic, with Hermes to
+the model you gave it. Photos only go there when the agent opens one.
+
+### When it got something wrong
+
+- **Undo it.** The page lists what agents changed, each with an Undo button, for 30 days. Or tell the agent to undo it.
+  If something was changed again since, you're asked first. An undone change can be made again.
+- **Go back to a copy.** Before an agent changes anything, the server makes a copy of everything; what it does within ten
+  minutes shares one. If the copy can't be made, nothing is changed. They're kept for 30 days in
+  `/data/backups/before-agents`, apart from the nightly ones, and an agent can go back to any of them for you.
+
+**To disconnect an agent**, find it on the page. Its token stops working right away, and what it changed stays. In Claude
+Code, also take the server out: `claude mcp remove liora -s user`.
+
+### For scripts
+
+Everything agents can do is also a plain HTTP API, with the same token: `POST /api/v1/<tool>` with the arguments as
+JSON. `/api/v1/openapi.json` describes all of it.
+
+```sh
+curl -s http://192.168.1.10:5467/api/v1/get_training_summary \
+  -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d '{"period": "week"}'
+```
 
 ## Backups
 

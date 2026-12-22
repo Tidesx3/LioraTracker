@@ -5,7 +5,7 @@ Check it when a milestone or phase starts, and keep **Progress** below current w
 
 ## Progress
 
-As of 2026-12-22:
+As of 2026-12-23:
 
 - **Phase 0** is done.
 - **Phase 1**, milestones 1–5 are done: database and seed, domain, exercises and foldables, routines, and the logger
@@ -489,7 +489,7 @@ As of 2026-12-22:
     `benchmark/results/` and compares against one.
   - **Not run on the phone yet** (TODO.md): the first profile and the first numbers.
 - **Phase 5 is planned** (2026-12-22, with the user) in parts 5a–5f (spec under the Phase 5 roadmap): the home
-  server, AI agents over MCP and the web app. **Next: 5d**, agents.
+  server, AI agents over MCP and the web app. **Next: 5e**, the web app to look at.
   - **5a (done, checked on the phone 2026-12-22): syncing with more than one store.** No schema change: `dirty`
     holds a bit per `SyncStore`, and an old 1 is Drive's. `SyncEngine` syncs with one store at a time, each with its
     own cursor, and marks what a store has by the version it has (`markStored`), pulled batches included, so two
@@ -545,6 +545,28 @@ As of 2026-12-22:
       the scanner's classes lost their constructors (`proguard-rules.pro`).
     - **Not tried yet** (TODO.md): the image itself (no Docker on the dev machine, so CI is its first run), scanning
       with a camera, photos, and Tailscale.
+  - **5d (done, 2026-12-23): agents.** `operations/` holds what an agent can do: 39 tools, 14 of them for one that may
+    only read. `/mcp` (`McpRoute`, the MCP Kotlin SDK's types over one POST) and `/api/v1` (`ApiRoutes`, its OpenAPI
+    made from the operations) only carry them.
+    - **An operation** is its name, a description and a serializable input; the schema agents see comes from that input
+      (`InputSchema`), and `InputCheck` names everything wrong with a call at once, in words an agent can act on.
+      Answers are in the user's units, named with them.
+    - **Everything the user can change:** `AgentsCanDoEverythingTest` finds every repository in `core:data` and maps each
+      of its functions to a tool or to the reason there's none, so a new one fails the build until it's decided.
+    - **Changes** (`agents/Changes`): each runs in one transaction with `ChangeTracker` (`core/data`), which knows every
+      row it stamped (`StampedRows`) and keeps how they were. Undoing is 5b's going back for those rows. One change is
+      one line in the log, standing or undone, so it can go back and forth; if its rows changed again since, undoing
+      asks first. `trial: true` does a change and rolls it back.
+    - **A copy first** (`CopiesBeforeAgents`): as specified, without the photos' images, which the server never deletes.
+    - **MCP, two generations:** the stateless one of 2026-07-28 and the older `initialize`, on one endpoint without
+      sessions. Text answers only (plus the image of `get_photo`), as clients differ in what else they show.
+    - **The page** connects an agent (the token is shown once, with what to paste into Claude Code or Hermes, and it says
+      when the agent has come by), lists what agents changed with Undo and Redo, and disconnects them.
+    - **Found on the way: a deadlock** that could hang a sync, on a phone's very first change too: the clock and the
+      device's id waited for the database while holding a lock that whoever had the database was waiting for. Neither
+      holds one there any more. On the server, the database also runs one query at a time (`oneQueryAtATime`).
+    - **Tried** on the installed server with made-up data: the page, and the real Claude Code connecting.
+    - **Not tried yet** (TODO.md): a conversation with a model against it, and Hermes.
 - **Roadmap reordered (2026-10-09, on request):** programs and progression, the widget and Wear OS move up to
   Phase 4; the self-hosted server and the web GUI move back to Phase 5, as they're not a priority now. AI
   stays Phase 6, since it runs on the server.

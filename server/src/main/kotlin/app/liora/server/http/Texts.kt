@@ -56,6 +56,7 @@ internal class Texts(
     val scannedTitle: String,
     val scannedBody: String,
     val problems: Map<Problem, String>,
+    val agents: AgentTexts,
 ) {
     companion object {
         /** The first language of the browser's that Liora speaks. */
@@ -148,6 +149,7 @@ internal class Texts(
                         Problem.PasswordsDiffer to "The two passwords aren’t the same.",
                         Problem.TooManyTries to "Too many wrong tries. Wait ten minutes and try again.",
                     ),
+                agents = AgentTexts.English,
             )
 
         @Suppress("LongMethod") // one entry per text
@@ -225,6 +227,7 @@ internal class Texts(
                         Problem.TooManyTries to
                             "Zu viele falsche Versuche. Warte zehn Minuten und versuch es noch einmal.",
                     ),
+                agents = AgentTexts.German,
             )
     }
 }

@@ -56,10 +56,12 @@ dependencies {
     implementation(libs.ktor.server.html.builder)
     implementation(libs.room.runtime)
     implementation(libs.sqlite.bundled)
+    implementation(libs.mcp.kotlin.server)
     implementation(libs.bouncycastle)
     implementation(libs.zxing.core)
     runtimeOnly(libs.logback.classic)
     ksp(libs.room.compiler)
 
     testImplementation(libs.ktor.server.test.host)
+    testImplementation(libs.room.testing)
 }

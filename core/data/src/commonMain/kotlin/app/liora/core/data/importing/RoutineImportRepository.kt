@@ -50,8 +50,17 @@ interface RoutineImportRepository {
     suspend fun import(
         preview: RoutineImportPreview,
         choices: Map<String, ExerciseChoice>,
+        into: RoutinePlaces = RoutinePlaces(),
     ): RoutineImportResult
 }
+
+/** Where a file's routines go, when not beside the others as new ones. */
+data class RoutinePlaces(
+    /** Routines to take the place of, by the index of the file's routine. They keep their id, folder and turn. */
+    val replacing: Map<Int, String> = emptyMap(),
+    /** A folder that's here already, for a file that doesn't bring its own. */
+    val folderId: String? = null,
+)
 
 /** A routine file read and matched: ready to import, or why it can't be. */
 sealed interface RoutineImportReading {
@@ -146,6 +155,7 @@ internal class OfflineRoutineImportRepository(
     override suspend fun import(
         preview: RoutineImportPreview,
         choices: Map<String, ExerciseChoice>,
+        into: RoutinePlaces,
     ): RoutineImportResult =
         withContext(NonCancellable) {
             val known = exercises.observeExercises(MATCHING_LANGUAGE).first().associateBy { it.id }
@@ -160,8 +170,13 @@ internal class OfflineRoutineImportRepository(
                         ids.newId().also { writeNewFolder(routineDao, stamper, it, folder.name, folder.rotation) }
                     }
                 val routineIds =
-                    preview.routines.map { plan ->
-                        val routine = routineOf(plan, folderId) { name -> targets.getValue(nameIn(preview, name)) }
+                    preview.routines.mapIndexed { index, plan ->
+                        val old =
+                            into.replacing[index]?.let {
+                                requireNotNull(routineDao.getRoutine(it)?.takeIf { row -> row.sync.deletedAt == null })
+                            }
+                        val place = Place(old?.id ?: ids.newId(), folderId ?: old?.folderId ?: into.folderId)
+                        val routine = routineOf(plan, place) { name -> targets.getValue(nameIn(preview, name)) }
                         writeRoutine(routineDao, stamper, routine)
                         routine.id
                     }
@@ -170,19 +185,19 @@ internal class OfflineRoutineImportRepository(
         }
 
     /**
-     * The routine [plan] plans, in [folderId], with each exercise where [targetOf] says. Targets an exercise
+     * The routine [plan] plans, in its [place], with each exercise where [targetOf] says. Targets an exercise
      * has no column for are left out, and so is progression where it doesn't fit.
      */
     private fun routineOf(
         plan: RoutinePlan,
-        folderId: String?,
+        place: Place,
         targetOf: (name: String) -> Target,
     ): Routine {
         val groups = supersetGroups(plan.exercises.map { it.superset })
         return Routine(
-            id = ids.newId(),
+            id = place.routineId,
             name = plan.name,
-            folderId = folderId,
+            folderId = place.folderId,
             notes = plan.notes,
             exercises =
                 plan.exercises.mapIndexed { index, planned ->
@@ -310,6 +325,11 @@ internal class OfflineRoutineImportRepository(
             byId[reference]?.id
                 ?: (matcher.suggest(reference, SetFields.None).choice as? ExerciseChoice.Existing)?.exerciseId
     }
+
+    private class Place(
+        val routineId: String,
+        val folderId: String?,
+    )
 
     private class Target(
         val exerciseId: String,

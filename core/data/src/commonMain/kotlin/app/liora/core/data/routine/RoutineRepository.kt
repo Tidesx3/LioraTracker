@@ -1,15 +1,15 @@
 package app.liora.core.data.routine
 
 import app.liora.core.common.IdGenerator
+import app.liora.core.data.sync.NO_SYNC
 import app.liora.core.data.sync.SyncStamper
+import app.liora.core.data.sync.stamped
 import app.liora.core.database.TransactionRunner
 import app.liora.core.database.dao.RoutineDao
 import app.liora.core.database.model.RoutineEntity
 import app.liora.core.database.model.RoutineExerciseEntity
 import app.liora.core.database.model.RoutineFolderEntity
 import app.liora.core.database.model.RoutineSetEntity
-import app.liora.core.database.model.SyncMetadata
-import app.liora.core.database.model.SyncedRow
 import app.liora.core.model.Mass
 import app.liora.core.model.ProgressionRule
 import app.liora.core.model.RepRange
@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.map
 import kotlin.time.Duration.Companion.seconds
 
 /** Routines and their folders. Unlimited: no caps on routines, folders, exercises or sets. */
+@Suppress("TooManyFunctions") // one per thing a routine or a folder can have done to it
 interface RoutineRepository {
     val folders: Flow<List<RoutineFolder>>
 
@@ -55,6 +56,9 @@ interface RoutineRepository {
         folderId: String?,
     )
 
+    /** Puts the routines in this order, wherever their folders are; ids not listed keep theirs, after them. */
+    suspend fun setOrder(routineIds: List<String>)
+
     suspend fun createFolder(name: String): String
 
     suspend fun renameFolder(
@@ -67,6 +71,9 @@ interface RoutineRepository {
         id: String,
         rotation: Boolean,
     )
+
+    /** Puts the folders in this order; ids not listed keep theirs, after them. */
+    suspend fun setFolderOrder(folderIds: List<String>)
 
     /** Deletes a folder. Its routines move out of it rather than disappearing with it. */
     suspend fun deleteFolder(id: String)
@@ -149,6 +156,26 @@ internal class OfflineRoutineRepository(
         }
     }
 
+    override suspend fun setOrder(routineIds: List<String>) =
+        transactions.inTransaction {
+            val rows = routineDao.observeRoutines().first()
+            inOrder(rows, routineIds) { it.id }.forEachIndexed { position, row ->
+                if (row.position != position) {
+                    routineDao.upsertRoutine(row.copy(position = position, sync = stamper.touch(row.sync)))
+                }
+            }
+        }
+
+    override suspend fun setFolderOrder(folderIds: List<String>) =
+        transactions.inTransaction {
+            val rows = routineDao.observeFolders().first()
+            inOrder(rows, folderIds) { it.id }.forEachIndexed { position, row ->
+                if (row.position != position) {
+                    routineDao.upsertFolder(row.copy(position = position, sync = stamper.touch(row.sync)))
+                }
+            }
+        }
+
     override suspend fun createFolder(name: String): String {
         require(name.isNotBlank()) { "A folder needs a name" }
         val id = ids.newId()
@@ -190,6 +217,16 @@ internal class OfflineRoutineRepository(
             routineDao.upsertFolder(folder.copy(sync = stamper.tombstone(folder.sync)))
         }
     }
+}
+
+/** [rows] with those in [ids] first, in that order; the rest follow as they were. */
+private fun <T> inOrder(
+    rows: List<T>,
+    ids: List<String>,
+    id: (T) -> String,
+): List<T> {
+    val rank = ids.withIndex().associate { (index, id) -> id to index }
+    return rows.sortedBy { rank[id(it)] ?: Int.MAX_VALUE }
 }
 
 /**
@@ -246,35 +283,6 @@ internal suspend fun writeNewFolder(
         ),
     )
 }
-
-/**
- * The writes that turn the [stored] rows into [rows]: new rows get a fresh sync stamp, changed ones
- * a touched stamp, and stored rows missing from [rows] become tombstones. Unchanged rows are left
- * out, so they are neither rewritten nor synced again.
- */
-private suspend inline fun <E : SyncedRow> stamped(
-    stamper: SyncStamper,
-    rows: List<E>,
-    stored: List<E>,
-    withSync: (E, SyncMetadata) -> E,
-): List<E> {
-    val storedById = stored.associateBy { it.id }
-    val keptIds = rows.map { it.id }.toSet()
-    val upserts =
-        rows.mapNotNull { row ->
-            val previous = storedById[row.id]
-            when {
-                previous == null -> withSync(row, stamper.newRow())
-                withSync(row, previous.sync) == previous -> null
-                else -> withSync(row, stamper.touch(previous.sync))
-            }
-        }
-    val tombstones = stored.filter { it.id !in keptIds }.map { withSync(it, stamper.tombstone(it.sync)) }
-    return upserts + tombstones
-}
-
-/** Placeholder until [OfflineRoutineRepository.stamped] assigns the real stamp. */
-private val NO_SYNC = SyncMetadata(createdAt = 0, hlc = "")
 
 private fun RoutineExercise.toEntity(
     routineId: String,

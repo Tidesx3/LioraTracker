@@ -6,6 +6,7 @@ import app.liora.core.common.IdGenerator
 import app.liora.core.data.backup.DatedCopies
 import app.liora.core.data.backup.ExportFiles
 import app.liora.core.data.backup.OfflineBackupRepository
+import app.liora.core.data.backup.OfflineChangeTracker
 import app.liora.core.data.backup.OfflineCopyRepository
 import app.liora.core.data.backup.SyncedTables
 import app.liora.core.data.body.ImportedPhoto
@@ -119,6 +120,7 @@ internal class TestPhone(
     val photos = OfflineProgressPhotoRepository(database.progressPhotoDao(), storage, ids, stamper, clock)
     val tables = SyncedTables(database.backupDao(), database.exerciseDao(), meta, stamper)
     val backups = OfflineBackupRepository(tables, files, storage, transactions, clock)
+    val changes = OfflineChangeTracker(tables, storage, transactions, stamper, clock)
     val sync =
         SyncEngine(
             tables,

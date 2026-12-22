@@ -41,7 +41,7 @@ class NightlyBackups(
     private val settings: ServerSettingDao,
     private val copyServer: (Path) -> Unit,
     private val clock: Clock,
-    private val zone: () -> TimeZone = TimeZone.Companion::currentSystemDefault,
+    private val zone: () -> TimeZone,
 ) {
     private val folder = BackupFolder(path, zone)
     private val mutex = Mutex()

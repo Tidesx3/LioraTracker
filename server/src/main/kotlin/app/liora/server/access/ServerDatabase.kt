@@ -1,5 +1,6 @@
 package app.liora.server.access
 
+import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
@@ -23,6 +24,9 @@ enum class AccessKind {
 
     /** A browser signed in with the password. */
     Browser,
+
+    /** An AI agent, over MCP or the API. */
+    Agent,
 }
 
 /** Someone who's let in, by a token of which only the hash is kept. */
@@ -34,7 +38,14 @@ class AccessEntity(
     @ColumnInfo(name = "token_hash") val tokenHash: ByteArray,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "last_seen_at") val lastSeenAt: Long,
-)
+    /** Whether it may change anything, or only read. Phones and browsers always may. */
+    @ColumnInfo(name = "may_write", defaultValue = "1") val mayWrite: Boolean = true,
+    /** The language tag of the page an agent was let in on, like "de-DE": for exercise names, and where weeks start. */
+    val language: String? = null,
+) {
+    /** Whether it has used its token since it got it. */
+    val hasBeenHere: Boolean get() = lastSeenAt > createdAt
+}
 
 /** What the server remembers about itself: its password's hash, what the last backup held. */
 @Entity(tableName = "setting")
@@ -95,11 +106,17 @@ interface ServerSettingDao {
 }
 
 /** What belongs to the server and not to anyone's training, apart from Liora's own database. */
-@Database(entities = [AccessEntity::class, ServerSettingEntity::class], version = 1)
+@Database(
+    entities = [AccessEntity::class, ServerSettingEntity::class, ChangeEntity::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class ServerDatabase : RoomDatabase() {
     abstract fun accessDao(): AccessDao
 
     abstract fun settingDao(): ServerSettingDao
+
+    abstract fun changeDao(): ChangeDao
 
     companion object {
         /** The database in [file], or in memory for tests. */

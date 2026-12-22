@@ -176,8 +176,14 @@ internal class OfflineCopyRepository(
         withContext(NonCancellable) {
             // Images first, so a photo that comes back never points at a file that isn't there yet.
             val toFetch = copy.backup.photosToFetch(everything())
-            val wanted = toFetch.mapNotNull { photo -> photo.file?.let { it to photo.id } }.toMap()
-            val images = mutableMapOf<String, String>()
+            val images =
+                tables
+                    .imagesOf(
+                        toFetch.map { it.id },
+                    ).filterValues { photoStorage.read(it) != null }
+                    .toMutableMap()
+            val wanted =
+                toFetch.filter { it.id !in images }.mapNotNull { photo -> photo.file?.let { it to photo.id } }.toMap()
             if (wanted.isNotEmpty()) {
                 copy.images(wanted) { id, bytes -> photoStorage.restore(id, bytes)?.let { images[id] = it } }
             }

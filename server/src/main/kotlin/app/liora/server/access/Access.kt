@@ -9,8 +9,8 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * Who may talk to the server: phones and signed-in browsers, each by a token of its own that can be taken back
- * without touching the others.
+ * Who may talk to the server: phones, signed-in browsers and AI agents, each by a token of its own that can be taken
+ * back without touching the others.
  */
 class Access(
     private val dao: AccessDao,
@@ -18,22 +18,26 @@ class Access(
     private val random: SecureRandom = SecureRandom(),
 ) {
     val devices: Flow<List<AccessEntity>> = dao.observe(AccessKind.Device)
+    val agents: Flow<List<AccessEntity>> = dao.observe(AccessKind.Agent)
 
     /**
      * Lets [name] in from now on, and returns its token, which nobody can read again. An [id] let in before gets a
-     * new one.
+     * new one. [mayWrite] and [language] are for agents.
      */
     suspend fun letIn(
         kind: AccessKind,
         id: String,
         name: String,
+        mayWrite: Boolean = true,
+        language: String? = null,
     ): String {
         val token =
             Base64.getUrlEncoder().withoutPadding().encodeToString(
                 ByteArray(TOKEN_BYTES).also(random::nextBytes),
             )
         val now = clock.now().toEpochMilliseconds()
-        dao.put(AccessEntity(id, kind, name, ServerProtocol.hash(token), createdAt = now, lastSeenAt = now))
+        val hash = ServerProtocol.hash(token)
+        dao.put(AccessEntity(id, kind, name, hash, createdAt = now, lastSeenAt = now, mayWrite, language))
         return token
     }
 
@@ -48,8 +52,9 @@ class Access(
             dao.remove(access.id, kind)
             return null
         }
-        // Once a minute is close enough, and spares the disk.
-        if (now - access.lastSeenAt > SEEN_AGAIN.inWholeMilliseconds) dao.seen(access.id, now)
+        // Once a minute is close enough, and spares the disk. The first time always counts: someone waits for it.
+        val isNew = !access.hasBeenHere && now > access.createdAt
+        if (isNew || now - access.lastSeenAt > SEEN_AGAIN.inWholeMilliseconds) dao.seen(access.id, now)
         return access
     }
 

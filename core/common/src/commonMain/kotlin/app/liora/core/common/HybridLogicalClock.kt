@@ -49,22 +49,33 @@ class HybridLogicalClock(
     private val nodeId: suspend () -> String,
 ) {
     private val mutex = Mutex()
-    private var last: Hlc? = null
-    private var started = false
 
-    /** The last timestamp issued or received, starting from [seen]. Call with [mutex] held. */
-    private suspend fun last(): Hlc? {
-        if (!started) {
-            started = true
-            last = seen()?.let { Hlc(it.millis, it.counter, nodeId()) }
+    /** This device's id; null until the clock has started. */
+    private var node: String? = null
+
+    /** The last timestamp issued or received, starting from [seen]. */
+    private var last: Hlc? = null
+
+    /**
+     * Reads what the clock starts from, the first time, and returns this device's id. Never with [mutex] held: that
+     * comes from the database, and whoever has the database may be waiting for a timestamp.
+     */
+    private suspend fun start(): String {
+        mutex.withLock { node }?.let { return it }
+        val id = nodeId()
+        val newest = seen()
+        return mutex.withLock {
+            node ?: id.also {
+                node = it
+                last = newest?.copy(node = it)
+            }
         }
-        return last
     }
 
-    suspend fun now(): Hlc =
-        mutex.withLock {
-            val previous = last()
-            val node = previous?.node ?: nodeId()
+    suspend fun now(): Hlc {
+        val node = start()
+        return mutex.withLock {
+            val previous = last
             val wall = clock.now().toEpochMilliseconds()
             val next =
                 when {
@@ -75,13 +86,13 @@ class HybridLogicalClock(
             last = next
             next
         }
+    }
 
     /** Advances past a timestamp received from another device. */
     suspend fun receive(remote: Hlc) {
+        val node = start()
         mutex.withLock {
-            val previous = last()
-            val node = previous?.node ?: nodeId()
-            val local = previous ?: Hlc(0, 0, node)
+            val local = last ?: Hlc(0, 0, node)
             val wall = clock.now().toEpochMilliseconds()
             val millis = maxOf(wall, local.millis, remote.millis)
             val counter =

@@ -1,11 +1,14 @@
 package app.liora.server
 
 import app.liora.server.access.Access
+import app.liora.server.access.NewTokens
 import app.liora.server.access.OneTimeCode
 import app.liora.server.access.Password
 import app.liora.server.access.ServerDatabase
 import app.liora.server.access.ShownCode
 import app.liora.server.access.Tries
+import app.liora.server.agents.Changes
+import app.liora.server.agents.CopiesBeforeAgents
 import app.liora.server.backup.NightlyBackups
 import app.liora.server.liora.ServerLiora
 import app.liora.server.store.BatchStore
@@ -16,6 +19,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
 import org.slf4j.LoggerFactory
 import kotlin.io.path.createDirectories
 import kotlin.time.Clock
@@ -27,6 +31,8 @@ class LioraServer(
     val config: ServerConfig,
     val clock: Clock = Clock.System,
     snapshotAfter: Int = BatchStore.SNAPSHOT_AFTER,
+    /** Where the days here begin and end: the container's time zone (docs/server.md). */
+    val zone: () -> TimeZone = TimeZone.Companion::currentSystemDefault,
 ) : AutoCloseable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -35,8 +41,9 @@ class LioraServer(
     private val database = ServerDatabase.open(config.serverDatabase)
 
     val store = BatchStore(folder.resolve("store"), snapshotAfter)
-    val liora = ServerLiora(config.database, store, clock)
+    val liora = ServerLiora(config.database, store, clock, zone)
     val access = Access(database.accessDao(), clock)
+    val newTokens = NewTokens(clock)
     val password = Password(database.settingDao())
     val tries = Tries(clock)
 
@@ -52,11 +59,24 @@ class LioraServer(
             settings = database.settingDao(),
             copyServer = { ServerDatabase.copy(config.serverDatabase, it) },
             clock = clock,
+            zone = zone,
+        )
+
+    val copiesBeforeAgents = CopiesBeforeAgents(config.copiesBeforeAgents, liora.backups, clock, zone)
+
+    /** What agents change. */
+    val changes =
+        Changes(
+            liora = liora,
+            log = database.changeDao(),
+            copies = copiesBeforeAgents,
+            clock = clock,
         )
 
     fun start() {
         liora.start(scope)
         scope.launch { backups.run() }
+        scope.launch { changes.keepTidy() }
         scope.launch {
             access.forgetOldBrowsers()
             if (!password.isSet()) showSetupCode()

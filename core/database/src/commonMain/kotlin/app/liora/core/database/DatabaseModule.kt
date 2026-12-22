@@ -2,6 +2,7 @@ package app.liora.core.database
 
 import androidx.room.RoomDatabase
 import androidx.sqlite.SQLiteDriver
+import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -11,7 +12,10 @@ import org.koin.dsl.module
  */
 fun databaseModule(): Module =
     module {
-        single { get<RoomDatabase.Builder<LioraDatabase>>().buildDatabase(get<SQLiteDriver>()) }
+        single {
+            get<RoomDatabase.Builder<LioraDatabase>>()
+                .buildDatabase(get<SQLiteDriver>(), getOrNull<QueryDispatcher>()?.dispatcher ?: Dispatchers.IO)
+        }
         single { TransactionRunner(get()) }
         single { get<LioraDatabase>().exerciseDao() }
         single { get<LioraDatabase>().workoutDao() }

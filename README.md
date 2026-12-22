@@ -1,8 +1,8 @@
 # Liora
 
 A workout tracker that is fast to log with, owned by its user, and built to grow into an ecosystem:
-an offline-first Android app that syncs to your own Google Drive and to a server of your own at home, which
-AI agents will be able to work with next.
+an offline-first Android app that syncs to your own Google Drive and to a server of your own at home, where
+AI agents can work with your training.
 
 **Status:** Phases 1 (the offline MVP) and 2 (design and motion) are done: the app has its look, a vivid
 violet with the Sora typeface, floating cards and pills, small drawn scenes on empty screens, and a
@@ -31,7 +31,8 @@ their own. Phase 3 is done: everything syncs through a hidden folder in your own
 › Your data), in the background, deletions and photos included, with what's still waiting and the space it
 takes in view. Copies from earlier days are kept there too (the last 7 days, 4 weeks and 12 months), and going
 back to one shows what it would change first and can be undone. Liora also syncs with a server of your own at home
-(see [Your own server](#your-own-server)), next to Drive or instead of it. Health Connect gets every finished workout and brings in weight and body fat from apps like
+(see [Your own server](#your-own-server)), next to Drive or instead of it, and AI agents such as Claude Code can read
+and change your training there: a weekly review, a new routine, with every change undoable. Health Connect gets every finished workout and brings in weight and body fat from apps like
 Samsung Health. On the first start, a short walkthrough shows how Liora works, asks kilograms or pounds,
 and offers sync. With Phase 4, a routine's exercises can use double progression, so the next workout
 starts a step heavier once the sets reach the top of their rep ranges, and says why (Settings › Progression
@@ -144,6 +145,10 @@ everything up every night (the last 7 days, 4 weeks and 12 months), and keeps yo
 QR code, and the phone connects by scanning it (Settings › Sync › Your server). No account, and nothing goes to
 anyone else. [docs/server.md](docs/server.md) shows how to set it up.
 
+AI agents connect to it over MCP (Claude Code, Hermes and others), and can do everything you can: look back on your
+week, make and change routines, correct workouts. You choose whether one may only read; every change is listed on the
+server's page and can be undone, and a copy of everything is made before the first. Scripts get the same as a REST API.
+
 ```sh
 ./gradlew :server:run --args=reset-password   # any of its commands; without --args it starts the server, in server/data
 ./gradlew :server:installDist                 # what goes into the Docker image
@@ -178,7 +183,7 @@ core/ui            Composables that know the domain: units, labels, records, the
 feature/*          One module per app area: train, logger, history, exercises, progress, body, settings
 sync/gdrive        Sync through the user's Google Drive
 sync/server        Sync with the user's own server: the protocol, and the phone's side of it
-server             The home server: the store, its own Liora, its pages, backups, Docker image
+server             The home server: the store, its own Liora, agents (MCP and REST), its pages, backups, Docker image
 integration/*      Health Connect, and Liora's releases on GitHub
 tools/             Exercise catalog, icons, rest sounds, publishing releases, benchmark results, and the routine
                    tool for AIs
@@ -198,6 +203,5 @@ build-logic        Gradle convention plugins (liora.kmp.library, liora.cmp.featu
 4. Double progression, rotations, a home-screen widget, the workout on the lock screen, and updates from
    GitHub
 5. A server at home (Docker) that the phone syncs with next to Google Drive, open to AI agents over MCP, with a
-   web app and dated backups. In progress: the server is there and phones sync with it; agents are next, then
-   the web app
-6. AI inside Liora, to be decided once agents work with the server
+   web app and dated backups. In progress: the server, syncing with it and agents are done; the web app is next
+6. AI inside Liora, to be decided after the web app

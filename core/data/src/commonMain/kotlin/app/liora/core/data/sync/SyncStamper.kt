@@ -7,8 +7,7 @@ import app.liora.core.database.dao.LocalMetaDao
 import app.liora.core.database.model.EVERY_STORE
 import app.liora.core.database.model.LocalMetaEntity
 import app.liora.core.database.model.SyncMetadata
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlin.concurrent.Volatile
 import kotlin.time.Clock
 
 /** Stamps every local write so it can later sync: HLC for ordering, dirty for the stores that need it. */
@@ -56,14 +55,16 @@ class DeviceIdentity(
     private val meta: LocalMetaDao,
     private val ids: IdGenerator,
 ) {
-    private val mutex = Mutex()
+    @Volatile
     private var cached: String? = null
 
-    suspend fun deviceId(): String =
-        cached ?: mutex.withLock {
-            cached ?: (meta.get(KEY) ?: ids.newId().also { meta.put(LocalMetaEntity(KEY, it)) })
-                .also { cached = it }
-        }
+    /** The database settles who's first, not a lock: whoever has the database may be asking for the id too. */
+    suspend fun deviceId(): String = cached ?: (meta.get(KEY) ?: create()).also { cached = it }
+
+    private suspend fun create(): String {
+        meta.putIfAbsent(LocalMetaEntity(KEY, ids.newId()))
+        return checkNotNull(meta.get(KEY)) { "No device id" }
+    }
 
     private companion object {
         const val KEY = "device_id"

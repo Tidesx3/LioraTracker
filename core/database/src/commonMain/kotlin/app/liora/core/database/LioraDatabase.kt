@@ -35,6 +35,7 @@ import app.liora.core.database.model.RoutineSetEntity
 import app.liora.core.database.model.WorkoutEntity
 import app.liora.core.database.model.WorkoutExerciseEntity
 import app.liora.core.database.model.WorkoutSetEntity
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
@@ -101,10 +102,18 @@ expect object LioraDatabaseConstructor : RoomDatabaseConstructor<LioraDatabase> 
  * Shared configuration for every platform's builder. The bundled driver ships the same modern SQLite
  * on every device, instead of whatever version the OS happens to have.
  */
-fun RoomDatabase.Builder<LioraDatabase>.buildDatabase(driver: SQLiteDriver = BundledSQLiteDriver()): LioraDatabase =
+fun RoomDatabase.Builder<LioraDatabase>.buildDatabase(
+    driver: SQLiteDriver = BundledSQLiteDriver(),
+    queries: CoroutineDispatcher = Dispatchers.IO,
+): LioraDatabase =
     setDriver(driver)
-        .setQueryCoroutineContext(Dispatchers.IO)
+        .setQueryCoroutineContext(queries)
         .build()
+
+/** Where a database runs its queries, for a platform that wants another than `Dispatchers.IO`. */
+class QueryDispatcher(
+    val dispatcher: CoroutineDispatcher,
+)
 
 /** Runs [block] in one write transaction; DAO calls inside it share the transaction. */
 class TransactionRunner(

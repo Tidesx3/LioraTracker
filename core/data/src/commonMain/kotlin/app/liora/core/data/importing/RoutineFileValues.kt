@@ -5,23 +5,24 @@ import app.liora.core.model.RepRange
 import app.liora.core.model.WeightUnit
 import kotlin.math.roundToInt
 
-// The values of a routine file in the forms people and AIs write them. Each reader takes the text as the
-// file has it (a JSON number's too) and returns null for anything it can't read.
+// The values of a routine file in the forms people and AIs write them, which the server's tools for agents take
+// too. Each reader takes the text as the file has it (a JSON number's too) and returns null for anything it can't
+// read.
 
 /** A number and the unit written after it, if any: "80 kg", "1.5 min", "5km", "82,5". */
-internal data class Quantity(
+data class Quantity(
     val value: Double,
     val unit: String?,
 )
 
-internal fun quantity(text: String): Quantity? {
+fun quantity(text: String): Quantity? {
     val match = QUANTITY.matchEntire(text.trim()) ?: return null
     val value = match.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return null
     return Quantity(value, match.groupValues[2].lowercase().ifEmpty { null })
 }
 
 /** The unit a weight is written in, by its abbreviation or name. */
-internal fun weightUnit(name: String?): WeightUnit? =
+fun weightUnit(name: String?): WeightUnit? =
     when (name?.trim()?.lowercase()) {
         "kg", "kgs", "kilo", "kilos", "kilogram", "kilograms" -> WeightUnit.Kilogram
         "lb", "lbs", "pound", "pounds" -> WeightUnit.Pound
@@ -29,7 +30,7 @@ internal fun weightUnit(name: String?): WeightUnit? =
     }
 
 /** Reps: a number such as "8", or a range such as "8-12", "8–12" or "8 to 12". */
-internal fun repRange(text: String): RepRange? {
+fun repRange(text: String): RepRange? {
     val trimmed = text.trim()
     trimmed.toIntOrNull()?.let { reps -> return reps.takeIf { it in REPS }?.let(::RepRange) }
     val match = REP_RANGE.matchEntire(trimmed) ?: return null
@@ -41,7 +42,7 @@ internal fun repRange(text: String): RepRange? {
  * A time in whole seconds: seconds as a number, a clock time ("1:30", "1:00:00"), or with its unit ("90s",
  * "2 min").
  */
-internal fun seconds(text: String): Int? {
+fun seconds(text: String): Int? {
     val trimmed = text.trim()
     val clock = CLOCK.matchEntire(trimmed)
     return if (clock != null) clockSeconds(clock) else quantitySeconds(trimmed)
@@ -64,14 +65,14 @@ private fun quantitySeconds(text: String): Int? {
 }
 
 /** A distance in metres: metres as a number, or with its unit ("400 m", "5 km", "1 mi", "50 yd"). */
-internal fun meters(text: String): Double? {
+fun meters(text: String): Double? {
     val (value, unit) = quantity(text) ?: return null
     val length = LENGTHS[unit ?: "m"] ?: return null
     return length.toMeters(value)
 }
 
 /** An RPE from 1 to 10 in half points. */
-internal fun rpe(text: String): Double? {
+fun rpe(text: String): Double? {
     val value = text.trim().replace(',', '.').toDoubleOrNull() ?: return null
     val halves = value * 2
     return value.takeIf { it in RPE && halves == halves.roundToInt().toDouble() }

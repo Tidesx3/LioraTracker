@@ -78,7 +78,7 @@ fun withServer(
     snapshotAfter: Int = 100,
     test: suspend ApplicationTestBuilder.(LioraServer) -> Unit,
 ) = inFolder { folder ->
-    LioraServer(ServerConfig(folder), clock, snapshotAfter).use { server ->
+    LioraServer(ServerConfig(folder), clock, snapshotAfter, zone = { TimeZone.UTC }).use { server ->
         testApplication {
             application { liora(server) }
             server.start()

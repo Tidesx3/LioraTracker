@@ -63,9 +63,10 @@ internal class BackupFolder(
         return BackupFiles(now, phones = path.resolve("$PHONES$stamp.zip"), server = path.resolve("$SERVER$stamp.db"))
     }
 
-    /** Deletes the ones that are neither recent nor the one kept for their week or month. */
-    fun thinOut() {
-        val kept = copiesToKeep(all(), zone()) { it.madeAt }.map { it.name.stamp() }.toSet()
+    /** Deletes the ones not worth [keeping]: neither recent nor the one kept for their week or month. */
+    fun thinOut(keeping: (List<BackupFile>) -> List<BackupFile> = { all -> copiesToKeep(all, zone()) { it.madeAt } }) {
+        if (!path.exists()) return
+        val kept = keeping(all()).map { it.name.stamp() }.toSet()
         for (file in path.listDirectoryEntries()) {
             val stamp = file.name.stamp() ?: continue
             if (stamp !in kept) file.deleteIfExists()

@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
+@Suppress("TooManyFunctions") // one per thing an exercise can have done to it
 interface ExerciseRepository {
     /** All non-deleted exercises with names resolved for [language] (ISO 639-1, e.g. `de`). */
     fun observeExercises(language: String): Flow<List<Exercise>>
@@ -58,6 +59,13 @@ interface ExerciseRepository {
         step: Mass?,
     )
 
+    /** The exercise's own rests in seconds, after a working set and a warm-up: null is Settings', 0 is off. */
+    suspend fun setRests(
+        id: String,
+        workingSeconds: Int?,
+        warmupSeconds: Int?,
+    )
+
     /** Hides an exercise from pickers and the library; its history stays intact. */
     suspend fun setArchived(
         id: String,
@@ -77,6 +85,7 @@ class TrackingTypeLockedException : IllegalStateException("Tracking type can't c
 
 class ExerciseInUseException : IllegalStateException("Exercise is used by a workout or routine")
 
+@Suppress("TooManyFunctions") // one per thing an exercise can have done to it
 internal class OfflineExerciseRepository(
     private val exerciseDao: ExerciseDao,
     private val transactions: TransactionRunner,
@@ -154,6 +163,18 @@ internal class OfflineExerciseRepository(
                 return@inTransaction
             }
             editSettings(exerciseDao, stamper, id) { copy(loadStepKg = kilograms) }
+        }
+    }
+
+    override suspend fun setRests(
+        id: String,
+        workingSeconds: Int?,
+        warmupSeconds: Int?,
+    ) {
+        transactions.inTransaction {
+            editSettings(exerciseDao, stamper, id) {
+                copy(restWorkingSeconds = workingSeconds, restWarmupSeconds = warmupSeconds)
+            }
         }
     }
 

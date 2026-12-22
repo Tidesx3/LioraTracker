@@ -32,8 +32,8 @@ internal fun Route.assetRoutes() =
     }
 
 /**
- * The server's own pages: setting its password, signing in, and then connecting phones, seeing which are, and the
- * backups. The web app will take their place.
+ * The server's own pages: setting its password, signing in, and then connecting phones and agents, seeing which are,
+ * what agents changed, and the backups. The web app will take their place.
  */
 internal fun Route.pageRoutes(server: LioraServer) {
     get("/") {
@@ -56,6 +56,7 @@ internal fun Route.pageRoutes(server: LioraServer) {
     // What the QR code opens when it's scanned with the camera instead of with Liora.
     get("/pair") { call.page { scannedPage(call.texts()) } }
     gettingIn(server)
+    agentPageRoutes(server)
     get("/state") {
         call.signedIn(server) ?: return@get call.respond(HttpStatusCode.Unauthorized)
         call.response.header(HttpHeaders.CacheControl, "no-store")
@@ -123,10 +124,13 @@ private fun Route.gettingIn(server: LioraServer) {
 /** What the home page shows. */
 private suspend fun LioraServer.home(call: RoutingCall): Home {
     val code = pairingCode.show()
+    val language = call.texts().locale.language
     return Home(
         address = config.url ?: call.address(),
         code = code.text,
         devices = access.devices.first(),
+        agents = access.agents.first(),
+        changes = changes.last(CHANGES_SHOWN).first().map { it.copy(things = liora.named(it.things, language)) },
         backups = backups.all(),
         backupFailed = backups.failed,
         newerPhone =
@@ -144,3 +148,4 @@ private suspend fun LioraServer.home(call: RoutingCall): Home {
 }
 
 private const val ASSET_SECONDS = 3_600
+private const val CHANGES_SHOWN = 20

@@ -78,14 +78,5 @@ internal suspend fun RoutingCall.changing(
 /** A form sent from the server's own page; null when another site sent it. */
 internal suspend fun RoutingCall.form(): Parameters? = if (isFromOurPage()) receiveParameters() else null
 
-/**
- * Whether a form comes from this server. The session cookie doesn't travel from other sites, but to a browser,
- * everything on one address is the same site, and a home server often has several things running.
- */
-private fun RoutingCall.isFromOurPage(): Boolean {
-    val origin = request.header(HttpHeaders.Origin) ?: return true
-    return origin.substringAfter("://") == address().substringAfter("://")
-}
-
 private const val SESSION = "liora_session"
 private const val MAX_BROWSER_NAME = 200

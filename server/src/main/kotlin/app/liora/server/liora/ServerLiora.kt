@@ -1,16 +1,30 @@
 package app.liora.server.liora
 
+import app.liora.core.common.IdGenerator
 import app.liora.core.data.backup.BackupRepository
+import app.liora.core.data.backup.ChangeTracker
+import app.liora.core.data.backup.ChangedThing
+import app.liora.core.data.backup.CopyPart
+import app.liora.core.data.backup.CopyRepository
 import app.liora.core.data.backup.ExportFiles
+import app.liora.core.data.body.BodyRepository
 import app.liora.core.data.body.PhotoStorage
+import app.liora.core.data.body.ProgressPhotoRepository
 import app.liora.core.data.dataModule
+import app.liora.core.data.exercise.ExerciseRepository
+import app.liora.core.data.gym.GymProfileRepository
+import app.liora.core.data.importing.ImportRepository
+import app.liora.core.data.importing.RoutineImportRepository
+import app.liora.core.data.progression.ProgressionRepository
 import app.liora.core.data.routine.RoutineRepository
 import app.liora.core.data.seed.ExerciseCatalogSeeder
 import app.liora.core.data.seed.ExerciseSeedSource
+import app.liora.core.data.settings.SettingsRepository
 import app.liora.core.data.sync.SyncOutcome
 import app.liora.core.data.sync.SyncRepository
 import app.liora.core.data.sync.SyncScheduler
 import app.liora.core.data.sync.SyncStoreAccess
+import app.liora.core.data.workout.WeekProgressRepository
 import app.liora.core.data.workout.WorkoutHistoryRepository
 import app.liora.core.database.LioraDatabase
 import app.liora.core.database.jvmDatabaseModule
@@ -24,8 +38,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
 import org.koin.core.Koin
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -37,12 +53,13 @@ import kotlin.time.Duration.Companion.minutes
 /**
  * Liora itself, on the server: the app's own data layer over a database of its own, in [database] (null: in
  * memory). It keeps in step with [batches] like any device, so everything the phones know is here to read, back up
- * and, later, change.
+ * and change.
  */
 class ServerLiora(
     database: Path?,
     private val batches: BatchStore,
     clock: Clock,
+    zone: () -> TimeZone,
 ) : AutoCloseable {
     private val queue = SyncQueue()
     private val koin: Koin =
@@ -54,7 +71,7 @@ class ServerLiora(
                 module {
                     single<Clock> { clock }
                     single<ExerciseSeedSource> { ExerciseSeedSource { resource("/seed/exercises.json") } }
-                    single<PhotoStorage> { StorePhotos(batches) }
+                    single<PhotoStorage> { StorePhotos(batches, zone) }
                     single<ExportFiles> { JvmExportFiles() }
                     single<SyncScheduler> { queue }
                     single<SyncStoreAccess> { StoreAccess(batches) }
@@ -64,8 +81,21 @@ class ServerLiora(
 
     val sync: SyncRepository = koin.get()
     val backups: BackupRepository = koin.get()
+    val copies: CopyRepository = koin.get()
+    val changes: ChangeTracker = koin.get()
     val history: WorkoutHistoryRepository = koin.get()
     val routines: RoutineRepository = koin.get()
+    val routineImports: RoutineImportRepository = koin.get()
+    val imports: ImportRepository = koin.get()
+    val exercises: ExerciseRepository = koin.get()
+    val progression: ProgressionRepository = koin.get()
+    val week: WeekProgressRepository = koin.get()
+    val body: BodyRepository = koin.get()
+    val photos: ProgressPhotoRepository = koin.get()
+    val images: PhotoStorage = koin.get()
+    val gyms: GymProfileRepository = koin.get()
+    val settings: SettingsRepository = koin.get()
+    val ids: IdGenerator = koin.get()
 
     /** Fills the exercise catalog and starts keeping in step with the store, for as long as [scope] lives. */
     fun start(scope: CoroutineScope) =
@@ -78,6 +108,16 @@ class ServerLiora(
 
     /** Reads what's new in the store, now that a device added to it. */
     suspend fun somethingNew() = queue.syncNow(SyncStore.HomeServer)
+
+    /** [things] with every exercise's name: a change of its note or rest only knows which one it was. */
+    suspend fun named(
+        things: List<ChangedThing>,
+        language: String,
+    ): List<ChangedThing> {
+        if (things.none { it.part == CopyPart.Exercises && it.name == null }) return things
+        val names = exercises.observeExercises(language).first().associate { it.id to it.name }
+        return things.map { if (it.part == CopyPart.Exercises) it.copy(name = it.name ?: names[it.id]) else it }
+    }
 
     /** One sync. Whatever goes wrong with it, the next batch gets its chance. */
     private suspend fun catchUp() {

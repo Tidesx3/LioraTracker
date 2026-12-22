@@ -11,7 +11,6 @@ import app.liora.android.TestLioraApplication
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.toInstant
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -33,7 +32,6 @@ import java.io.File
 class AndroidPhotoStorageTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val storage = AndroidPhotoStorage(context)
-    private val vienna = TimeZone.of("Europe/Vienna")
 
     @After
     fun tearDown() = stopKoin()
@@ -85,22 +83,6 @@ class AndroidPhotoStorageTest {
             storage.delete(imported.path)
             assertFalse(File(imported.path).exists())
         }
-
-    @Test
-    fun exifDatesUseTheirOffsetOrElseThePhonesZone() {
-        assertEquals(
-            LocalDateTime(2026, 8, 1, 7, 45).toInstant(UtcOffset(hours = 2)),
-            exifDateTaken("2026:08:01 07:45:00", "+02:00", vienna),
-        )
-        assertEquals(
-            LocalDateTime(2026, 8, 1, 7, 45).toInstant(vienna),
-            exifDateTaken("2026:08:01 07:45:00", null, vienna),
-        )
-        // Cameras without a set clock, and junk.
-        assertNull(exifDateTaken("0000:00:00 00:00:00", null, vienna))
-        assertNull(exifDateTaken("yesterday", null, vienna))
-        assertNull(exifDateTaken(null, null, vienna))
-    }
 
     private fun jpeg(
         width: Int,

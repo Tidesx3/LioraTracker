@@ -4,7 +4,8 @@ complexity:
     functionThreshold: 8
     constructorThreshold: 8
     ignoreDefaultParameters: true
-    ignoreAnnotated: ['Composable']
+    # Serializable: what's in a file or an answer, one parameter per field.
+    ignoreAnnotated: ['Composable', 'Serializable']
   LongMethod:
     ignoreAnnotated: ['Composable']
   TooManyFunctions:

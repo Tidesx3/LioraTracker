@@ -4,12 +4,18 @@ import app.liora.core.common.gunzip
 import app.liora.core.common.gzip
 import app.liora.core.data.body.ImportedPhoto
 import app.liora.core.data.body.PhotoStorage
+import app.liora.core.data.body.exifDateTaken
 import app.liora.core.data.sync.PulledBatches
 import app.liora.core.data.sync.SyncBackend
 import app.liora.core.data.sync.SyncStoreAccess
 import app.liora.core.data.sync.SyncUnreachableException
 import app.liora.core.model.SyncStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
 import java.io.IOException
+import kotlin.io.path.Path
+import kotlin.io.path.readBytes
 
 /**
  * The server's own way into its store. It's a device like the phones, with a Liora database of its own that syncs
@@ -74,12 +80,20 @@ private class StoreBackend(
  */
 class StorePhotos(
     private val store: BatchStore,
+    private val zone: () -> TimeZone,
 ) : PhotoStorage {
-    /** Photos come in through the phones; the web app will bring its own way. */
+    /** Takes in the image file at [source], sized as the phones do it. */
     override suspend fun import(
         source: String,
         id: String,
-    ): ImportedPhoto? = null
+    ): ImportedPhoto? =
+        withContext(Dispatchers.IO) {
+            val bytes = Path(source).readBytes()
+            val image = scaledJpeg(bytes, LONG_EDGE) ?: return@withContext null
+            store.images.put(id, image)
+            val exif = Exif.of(bytes)
+            ImportedPhoto(path = id, takenAt = exifDateTaken(exif.takenAt, exif.offset, zone()))
+        }
 
     override suspend fun delete(path: String) = Unit
 
@@ -92,5 +106,10 @@ class StorePhotos(
         // It was just read from there.
         if (store.images.get(id) == null) store.images.put(id, bytes)
         return id
+    }
+
+    private companion object {
+        /** Sharp on any phone, like the ones added there. */
+        const val LONG_EDGE = 2_048
     }
 }

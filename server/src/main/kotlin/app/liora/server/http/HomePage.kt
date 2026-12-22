@@ -2,6 +2,7 @@ package app.liora.server.http
 
 import app.liora.core.model.FinishedWorkout
 import app.liora.server.access.AccessEntity
+import app.liora.server.agents.LoggedChange
 import app.liora.server.backup.BackupFile
 import app.liora.server.version
 import app.liora.sync.server.ServerProtocol
@@ -44,6 +45,9 @@ internal class Home(
     val address: String,
     val code: String,
     val devices: List<AccessEntity>,
+    val agents: List<AccessEntity>,
+    /** What agents changed, newest first. */
+    val changes: List<LoggedChange>,
     val backups: List<BackupFile>,
     val backupFailed: Boolean,
     val newerPhone: Boolean,
@@ -53,16 +57,23 @@ internal class Home(
 ) {
     /** Changes when the page should show something else: a phone connected, the code was used, workouts came in. */
     fun state(): String =
-        listOf(code, devices.map { it.id }, backups.size, backupFailed, newerPhone, workouts.size, routines)
-            .hashCode()
-            .toString()
+        listOf(
+            code,
+            devices.map { it.id },
+            agents.map { it.id to it.hasBeenHere },
+            changes.map { it.id to it.undone?.at },
+            backups.size,
+            backupFailed,
+            newerPhone,
+            workouts.size,
+            routines,
+        ).hashCode().toString()
+}
 
-    /** A page opened on the server's own machine doesn't know where phones find it. */
-    val isLocal: Boolean
-        get() {
-            val host = address.substringAfter("://")
-            return host.startsWith("localhost") || host.startsWith("127.")
-        }
+/** A page opened on the server's own machine doesn't know where others find it. */
+internal fun isLocal(address: String): Boolean {
+    val host = address.substringAfter("://")
+    return host.startsWith("localhost") || host.startsWith("127.")
 }
 
 internal fun HTML.homePage(
@@ -83,6 +94,8 @@ internal fun HTML.homePage(
         div("column") {
             here(texts, home)
             devices(texts, home)
+            agents(texts, home)
+            changes(texts, home)
             backups(texts, home)
         }
     }
@@ -94,7 +107,7 @@ private fun FlowContent.connect(
     home: Home,
 ) = section("pane connect") {
     h2 { +texts.connectTitle }
-    if (home.isLocal) {
+    if (isLocal(home.address)) {
         p { +texts.connectLocal }
     } else {
         val qr = QrCode.of("${home.address}${ServerProtocol.PAIR_PAGE}#${home.code}")
@@ -148,7 +161,7 @@ private fun FlowContent.devices(
                             span("headline") { +device.name }
                             small { +texts.deviceSeen(texts.moment(Instant.fromEpochMilliseconds(device.lastSeenAt))) }
                         }
-                        span("chevron") { attributes["aria-hidden"] = "true" }
+                        chevron()
                     }
                     p { +texts.deviceDisconnectBody }
                     post("/devices/${device.id}/disconnect") {
@@ -175,7 +188,7 @@ private fun FlowContent.backups(
             details("more") {
                 summary {
                     span { +texts.backupsAll(home.backups.size) }
-                    span("chevron") { attributes["aria-hidden"] = "true" }
+                    chevron()
                 }
                 ul("rows") { home.backups.drop(1).forEach { backup(texts, it) } }
             }

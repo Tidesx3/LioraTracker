@@ -16,6 +16,9 @@ data class ServerConfig(
     val store: Path get() = data.resolve("store")
     val backups: Path get() = data.resolve("backups")
 
+    /** Copies from before an agent changed something. */
+    val copiesBeforeAgents: Path get() = backups.resolve("before-agents")
+
     companion object {
         /** LIOR on a phone's keys. */
         const val DEFAULT_PORT = 5467
