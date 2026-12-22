@@ -68,7 +68,7 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
   - Never hard-delete synced rows.
   - Synced tables have no foreign-key constraints. Repositories keep references consistent and cascade tombstones.
   - A database belongs to one user, on the server too (a file per person), so rows have no `ownerId`.
-- **Local-only tables:** `local_meta` (device id, seed version, the running rest timer, the gym in use) and `exercise_name` (search index, rebuilt from the seed).
+- **Local-only tables:** `local_meta` (device id, seed version, the running rest timer, the gym in use, how to undo going back to a copy) and `exercise_name` (search index, rebuilt from the seed).
 - **Photos:** progress photos are files in app-private `files/photos` (never the shared gallery), written only through `PhotoStorage`. Their rows sync; the images will sync as blobs (Phase 3).
 - **Notes:** an exercise has its own note (`exercise_settings.sticky_note`, written through `ExerciseRepository.setNote`), shown wherever it appears; each workout has its own per exercise (`workout_exercise.notes`). Never copy one into the other. Routine exercise notes and custom exercise `notes` are legacy: `LegacyNotes` moves them onto the exercise's note at startup.
 - **Settings:** read them from `SettingsRepository` (`settings` Flow, or `current()` inside a transaction), never hard-coded defaults: the e1RM formula, stall window and rest defaults all come from there. One `preference` row per choice; add a key in `SettingsCodec` for a new one.
@@ -78,7 +78,17 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
   merging row by row on HLC, like sync. The JSON format (`BackupFormat.kt`) is public and versioned: new fields
   are optional, and only a breaking change bumps `BackupJson.VERSION`. A new synced table also goes into the
   backup, which is how it syncs too: `BackupDao`, `BackupFormat.kt`, `BackupRows.kt`, the snapshot and merge in
-  `SyncedTables`, and a `stored…` query in `SyncDao`, called from `SyncEngine.markStored`.
+  `SyncedTables`, a `stored…` query in `SyncDao`, called from `SyncEngine.markStored`, and a `Table` in
+  `GoingBack.kt`.
+- **Dated copies and going back:** restoring keeps the newer version of everything, so it can't undo a change.
+  `CopyRepository` (`core/data/backup`) goes back to a copy instead: `goingBack` (pure, on `Backup`s) works out
+  the rows that return to how they were, with new HLCs, so they win on every device. A routine or workout goes
+  back whole; what the copy doesn't know stays. What that replaced is kept in `local_meta` (`went_back`,
+  `went_back_before`) for 30 days, and undoing is going back to it.
+  - `DatedCopies` puts a copy (every row, deletions too) into a store's `CopyStore` with the day's first sync, if
+    anything changed, and thins them out with `copiesToKeep` (`core/domain`: 7 days, 4 weeks, 12 months). In Drive
+    they're `copy-….json.gz` files, which syncing ignores.
+  - The screens share `GoBackFlow` and `GoBackHost` (`feature/settings/copies`): always show what changes first.
 - **Sync:** `SyncEngine` (`core/data/sync`) pulls other devices' batches through a `SyncBackend`, then pushes
   this device's. A batch is a backup of the rows changed since the last push (`RowSelection.Changed`), deletions
   included, and merging one is restoring it, except that pulled rows aren't dirty. The workout in progress

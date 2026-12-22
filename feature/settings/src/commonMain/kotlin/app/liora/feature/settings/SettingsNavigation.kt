@@ -2,6 +2,7 @@ package app.liora.feature.settings
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import app.liora.core.navigation.CopiesRoute
 import app.liora.core.navigation.ExercisePickerRoute
 import app.liora.core.navigation.GymEditorRoute
 import app.liora.core.navigation.GymsRoute
@@ -15,6 +16,8 @@ import app.liora.core.navigation.SettingsRoute
 import app.liora.core.navigation.SyncRoute
 import app.liora.core.navigation.TrainRoute
 import app.liora.core.ui.currentLanguage
+import app.liora.feature.settings.copies.CopiesScreen
+import app.liora.feature.settings.copies.CopiesViewModel
 import app.liora.feature.settings.data.DataViewModel
 import app.liora.feature.settings.gym.GymEditorScreen
 import app.liora.feature.settings.gym.GymEditorViewModel
@@ -53,7 +56,14 @@ fun EntryProviderScope<NavKey>.settingsEntries(navigator: Navigator) {
         HealthScreen(viewModel = koinViewModel(), onBack = navigator::goBack)
     }
     entry<SyncRoute> {
-        SyncScreen(viewModel = koinViewModel(), onBack = navigator::goBack)
+        SyncScreen(
+            viewModel = koinViewModel(),
+            onBack = navigator::goBack,
+            onOpenCopies = { navigator.navigate(CopiesRoute) },
+        )
+    }
+    entry<CopiesRoute> {
+        CopiesScreen(viewModel = koinViewModel(), onBack = navigator::goBack)
     }
     entry<GymsRoute> {
         GymsScreen(
@@ -118,6 +128,7 @@ val settingsModule =
         viewModelOf(::UpdatesViewModel)
         viewModelOf(::GymsViewModel)
         viewModelOf(::SyncViewModel)
+        viewModelOf(::CopiesViewModel)
         viewModelOf(::HealthViewModel)
         viewModelOf(::GymEditorViewModel)
         viewModel { (route: ImportRoute, language: String) -> ImportViewModel(route, language, get(), get()) }

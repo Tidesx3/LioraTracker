@@ -67,6 +67,10 @@ data object SettingsRoute : NavKey
 @Serializable
 data object SyncRoute : NavKey
 
+/** The dated copies in the user's Google Drive, and going back to one. */
+@Serializable
+data object CopiesRoute : NavKey
+
 /** Health Connect: what Liora shares with it and takes from it, and the way to its permissions. */
 @Serializable
 data object HealthConnectRoute : NavKey

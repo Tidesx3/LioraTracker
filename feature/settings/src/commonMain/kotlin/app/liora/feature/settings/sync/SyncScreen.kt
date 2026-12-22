@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -35,11 +36,14 @@ import app.liora.core.designsystem.component.LioraCardDefaults
 import app.liora.core.designsystem.component.LioraScaffold
 import app.liora.core.designsystem.component.LioraSnackbarHost
 import app.liora.core.designsystem.component.LioraTopAppBar
+import app.liora.core.designsystem.icon.LioraIcons
 import app.liora.core.designsystem.illustration.Illustration
 import app.liora.core.designsystem.layout.readableWidth
 import app.liora.core.ui.CloudConnection
 import app.liora.core.ui.LocalCloudConsent
 import app.liora.feature.settings.resources.Res
+import app.liora.feature.settings.resources.copies_row_body
+import app.liora.feature.settings.resources.copies_title
 import app.liora.feature.settings.resources.dialog_cancel
 import app.liora.feature.settings.resources.sync_account
 import app.liora.feature.settings.resources.sync_all_in
@@ -63,6 +67,7 @@ import app.liora.feature.settings.resources.sync_when
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -70,6 +75,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SyncScreen(
     viewModel: SyncViewModel,
     onBack: () -> Unit,
+    onOpenCopies: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -97,6 +103,7 @@ internal fun SyncScreen(
         },
         onSyncNow = viewModel::syncNow,
         onDisconnect = viewModel::disconnect,
+        onOpenCopies = onOpenCopies,
         modifier = modifier,
     )
 }
@@ -112,6 +119,7 @@ private fun SyncContent(
     onConnect: () -> Unit,
     onSyncNow: () -> Unit,
     onDisconnect: () -> Unit,
+    onOpenCopies: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var confirmingDisconnect by rememberSaveable { mutableStateOf(false) }
@@ -148,6 +156,7 @@ private fun SyncContent(
                 onConnect = onConnect,
                 onSyncNow = onSyncNow,
                 onDisconnect = { confirmingDisconnect = true },
+                onOpenCopies = onOpenCopies,
                 modifier =
                     Modifier
                         .padding(padding)
@@ -187,6 +196,7 @@ private fun Connected(
     onConnect: () -> Unit,
     onSyncNow: () -> Unit,
     onDisconnect: () -> Unit,
+    onOpenCopies: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -230,6 +240,14 @@ private fun Connected(
         }
         sync.problem?.let { problem ->
             Problem(problem, connecting = connecting, onSignIn = onConnect)
+        }
+        LioraCard(Modifier.fillMaxWidth(), onClick = onOpenCopies) {
+            ListItem(
+                headlineContent = { Text(stringResource(Res.string.copies_title)) },
+                supportingContent = { Text(stringResource(Res.string.copies_row_body)) },
+                trailingContent = { Icon(painterResource(LioraIcons.ChevronRight), contentDescription = null) },
+                colors = LioraCardDefaults.listItemColors(),
+            )
         }
         Text(
             text = stringResource(Res.string.sync_when),

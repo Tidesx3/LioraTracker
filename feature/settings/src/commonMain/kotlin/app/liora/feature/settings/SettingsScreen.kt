@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.liora.core.data.backup.WentBack
 import app.liora.core.data.health.HealthAccess
 import app.liora.core.data.sync.SyncState
 import app.liora.core.designsystem.component.BackButton
@@ -63,6 +64,7 @@ import app.liora.core.ui.rememberAppLanguage
 import app.liora.core.ui.rememberFileOpener
 import app.liora.core.ui.rememberFileSaver
 import app.liora.core.ui.weeklyGoalLabel
+import app.liora.feature.settings.copies.GoBackHost
 import app.liora.feature.settings.data.DataActions
 import app.liora.feature.settings.data.DataSection
 import app.liora.feature.settings.data.DataUiState
@@ -131,6 +133,9 @@ internal fun SettingsScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val sync by dataViewModel.sync.collectAsStateWithLifecycle()
     val health by dataViewModel.healthAccess.collectAsStateWithLifecycle()
+    val wentBack by dataViewModel.wentBack.collectAsStateWithLifecycle()
+    val goBack by dataViewModel.goingBack.state.collectAsStateWithLifecycle()
+    val messages = remember { SnackbarHostState() }
     LifecycleResumeEffect(Unit) {
         dataViewModel.refreshHealth()
         onPauseOrDispose {}
@@ -161,6 +166,8 @@ internal fun SettingsScreen(
         data = data,
         sync = sync,
         health = health,
+        wentBack = wentBack,
+        snackbar = messages,
         today = dataViewModel.today(),
         onBack = onBack,
         onOpenSync = onOpenSync,
@@ -188,11 +195,20 @@ internal fun SettingsScreen(
                     csvSaver.save(csvNames.getValue(content))
                 },
                 onConfirmRestore = dataViewModel::restore,
+                onGoBackInstead = dataViewModel::goBackInstead,
+                onUndoGoingBack = dataViewModel.goingBack::lookBefore,
                 onCancelRestore = dataViewModel::cancelRestore,
                 onMessageShown = dataViewModel::messageShown,
             ),
         language = rememberAppLanguage(),
         modifier = modifier,
+    )
+    GoBackHost(
+        state = goBack,
+        snackbar = messages,
+        onGoBack = dataViewModel.goingBack::goBack,
+        onDismiss = dataViewModel.goingBack::dismiss,
+        onClearMessage = dataViewModel.goingBack::messageShown,
     )
 }
 
@@ -233,6 +249,8 @@ private fun SettingsContent(
     data: DataUiState,
     sync: SyncState?,
     health: HealthAccess?,
+    wentBack: WentBack?,
+    snackbar: SnackbarHostState,
     today: LocalDate,
     onBack: () -> Unit,
     onOpenSync: () -> Unit,
@@ -248,7 +266,6 @@ private fun SettingsContent(
     modifier: Modifier = Modifier,
 ) {
     var open by rememberSaveable { mutableStateOf<Choice?>(null) }
-    val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(data.message) {
         val message = data.message ?: return@LaunchedEffect
         snackbar.showSnackbar(getString(message.text()))
@@ -396,6 +413,7 @@ private fun SettingsContent(
                     working = data.working,
                     sync = sync,
                     health = health,
+                    wentBack = wentBack,
                     today = today,
                     onOpenSync = onOpenSync,
                     onOpenHealth = onOpenHealth,
@@ -428,7 +446,12 @@ private fun SettingsContent(
         ChoiceDialogs(open, settings, thisWeek, onChange, onPreviewSound, language, onClose = { open = null })
     }
     data.pending?.let { summary ->
-        RestoreDialog(summary, onRestore = dataActions.onConfirmRestore, onDismiss = dataActions.onCancelRestore)
+        RestoreDialog(
+            summary,
+            onRestore = dataActions.onConfirmRestore,
+            onGoBack = dataActions.onGoBackInstead,
+            onDismiss = dataActions.onCancelRestore,
+        )
     }
 }
 

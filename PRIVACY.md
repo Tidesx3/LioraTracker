@@ -1,6 +1,6 @@
 # Liora privacy policy
 
-Last updated: October 8, 2026
+Last updated: December 22, 2026
 
 Liora is a workout tracker made for personal use. It has no accounts, servers, ads or analytics of its own,
 and it doesn't send your data to its developer or to anyone else.
@@ -15,6 +15,10 @@ in Liora's private storage. Progress photos never go to the phone's shared galle
 Liora asks for access to its own app data folder in your Google Drive (the `drive.appdata` scope) and uses it
 only to keep your Liora data and progress photos in sync between your devices. The folder is hidden in Drive
 and counts against your own storage. Liora can't see or change any other file in your Drive.
+
+It also keeps copies from earlier days there, so you can go back to one: from the last 7 days, 4 weeks and 12
+months in which something changed. Something you delete in Liora can still be in those copies, and the image of a
+deleted photo stays in the folder.
 
 You can disconnect in Liora's settings. To remove Liora's data from Drive, open Google Drive on the web, go to
 Settings › Manage apps, and delete Liora's hidden app data.

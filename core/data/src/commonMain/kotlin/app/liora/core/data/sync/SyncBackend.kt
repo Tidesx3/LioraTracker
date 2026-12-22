@@ -1,5 +1,7 @@
 package app.liora.core.data.sync
 
+import app.liora.core.data.backup.CopyStore
+
 /**
  * Where devices leave their changes for each other: the user's Google Drive, or their own Liora server.
  * It stores sync batches (see `SyncEngine`) and photos' images, and knows nothing of what's in them.
@@ -43,6 +45,9 @@ interface SyncBackend {
         deviceId: String,
         snapshot: ByteArray,
     ) = Unit
+
+    /** Where the devices keep dated copies here; null when the store has none for them to make. */
+    val copies: CopyStore? get() = null
 }
 
 /** The store couldn't be reached (no network, or it's busy); trying again later may work. */

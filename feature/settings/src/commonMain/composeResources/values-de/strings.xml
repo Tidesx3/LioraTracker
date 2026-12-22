@@ -340,7 +340,7 @@
   <string name="sync_space_mb">%1$s MB</string>
   <string name="sync_space_gb">%1$s GB</string>
   <string name="sync_last">Zuletzt synchronisiert</string>
-  <string name="sync_when">Synchronisiert nach jedem Training, wenn du Liora verlässt, und zweimal am Tag.</string>
+  <string name="sync_when">Synchronisiert nach jedem Training, wenn du Liora öffnest oder verlässt, und zweimal am Tag.</string>
   <string name="sync_now">Jetzt synchronisieren</string>
   <string name="sync_disconnect">Trennen</string>
   <string name="sync_disconnect_question">Synchronisierung beenden?</string>
@@ -376,4 +376,55 @@
   <string name="health_turn_off">Ausschalten</string>
   <string name="health_turn_off_question">Health Connect ausschalten?</string>
   <string name="health_turn_off_body">Liora trägt dann keine Trainings mehr dort ein und übernimmt keine Werte mehr. Was schon in Health Connect und in Liora ist, bleibt.</string>
+  <string name="copies_title">Frühere Stände</string>
+  <string name="copies_row_body">Zurück zu einem früheren Tag</string>
+  <string name="copies_intro">Je eine Kopie von allem für die letzten 7 Tage, 4 Wochen und 12 Monate, in denen sich etwas geändert hat. Tippe auf eine, um zu sehen, was sich beim Zurückgehen ändert.</string>
+  <string name="copies_empty_title">Noch keine Zeitreise möglich</string>
+  <string name="copies_empty_body">Die erste Kopie kommt mit der nächsten Synchronisierung, danach eine an jedem Tag, an dem sich etwas ändert.</string>
+  <string name="copies_failed_title">Gerade kein Zugriff auf die Kopien</string>
+  <string name="copies_retry">Noch einmal versuchen</string>
+  <string name="copies_today">Heute</string>
+  <string name="copies_yesterday">Gestern</string>
+  <string name="copy_problem_unreachable">Google Drive war nicht erreichbar. Prüfe die Verbindung und versuche es noch einmal.</string>
+  <string name="copy_problem_gone">Diese Kopie gibt es nicht mehr.</string>
+  <string name="copy_problem_damaged">Diese Kopie ist beschädigt und lässt sich nicht lesen.</string>
+  <string name="goback_title">Zurück zum Stand vom %1$s?</string>
+  <string name="goback_changes">Was sich ändert</string>
+  <plurals name="goback_changed">
+    <item quantity="one">%1$d wird wie damals</item>
+    <item quantity="other">%1$d werden wie damals</item>
+  </plurals>
+  <plurals name="goback_back">
+    <item quantity="one">%1$d kommt zurück</item>
+    <item quantity="other">%1$d kommen zurück</item>
+  </plurals>
+  <plurals name="goback_deleted">
+    <item quantity="one">%1$d wird gelöscht</item>
+    <item quantity="other">%1$d werden gelöscht</item>
+  </plurals>
+  <string name="goback_same">Darin hat sich nichts geändert</string>
+  <string name="goback_stays">Trainings, Routinen und alles andere, was du seitdem neu angelegt hast, bleiben. Du kannst das 30 Tage lang rückgängig machen.</string>
+  <string name="goback_confirm">Zurückgehen</string>
+  <string name="goback_close">Schließen</string>
+  <string name="goback_undo_title">Zurückgehen rückgängig machen?</string>
+  <string name="goback_undo_body">Was sich dabei geändert hat, wird wieder so, wie es am %1$s um %2$s war.</string>
+  <string name="goback_undo_confirm">Rückgängig</string>
+  <string name="part_workouts">Trainings</string>
+  <string name="part_routines">Routinen</string>
+  <string name="part_folders">Ordner</string>
+  <string name="part_exercises">Übungen</string>
+  <string name="part_measurements">Messungen</string>
+  <string name="part_photos">Fotos</string>
+  <string name="part_gyms">Studios</string>
+  <string name="part_settings">Einstellungen</string>
+  <string name="wentback_title">Zurück auf dem Stand vom %1$s</string>
+  <string name="wentback_at">Am %1$s um %2$s</string>
+  <string name="wentback_row">Zurückgehen rückgängig machen</string>
+  <string name="message_went_back">Wieder auf dem Stand vom %1$s</string>
+  <string name="message_undone">Rückgängig gemacht</string>
+  <plurals name="message_photos_missing">
+    <item quantity="one">Fertig, bis auf %1$d Foto: Das Bild dazu gibt es nicht mehr</item>
+    <item quantity="other">Fertig, bis auf %1$d Fotos: Die Bilder dazu gibt es nicht mehr</item>
+  </plurals>
+  <string name="restore_or_go_back">Oder geh zu ihr zurück: Dann wird alles darin wieder wie damals, auch was du seitdem geändert oder gelöscht hast.</string>
 </resources>

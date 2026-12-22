@@ -29,7 +29,8 @@ and workouts and body measurements export as CSV for spreadsheets, apart or in o
 exports, with a review of which exercise each name becomes; gym-specific machines become variations of
 their own. Phase 3 is done: everything syncs through a hidden folder in your own Google Drive (Settings
 › Your data), in the background, deletions and photos included, with what's still waiting and the space it
-takes in view. Health Connect gets every finished workout and brings in weight and body fat from apps like
+takes in view. Copies from earlier days are kept there too (the last 7 days, 4 weeks and 12 months), and going
+back to one shows what it would change first and can be undone. Health Connect gets every finished workout and brings in weight and body fat from apps like
 Samsung Health. On the first start, a short walkthrough shows how Liora works, asks kilograms or pounds,
 and offers sync. With Phase 4, a routine's exercises can use double progression, so the next workout
 starts a step heavier once the sets reach the top of their rep ranges, and says why (Settings › Progression
@@ -182,5 +183,6 @@ build-logic        Gradle convention plugins (liora.kmp.library, liora.cmp.featu
 4. Double progression, rotations, a home-screen widget, the workout on the lock screen, and updates from
    GitHub
 5. A server at home (Docker) that the phone syncs with next to Google Drive, open to AI agents over MCP, with a
-   web app and dated backups. In progress: the phone can keep more than one store in step
+   web app and dated backups. In progress: the phone can keep more than one store in step, and go back to
+   an earlier day's copy
 6. AI inside Liora, to be decided once agents work with the server

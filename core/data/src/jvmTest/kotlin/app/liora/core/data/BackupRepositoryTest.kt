@@ -67,7 +67,7 @@ import kotlin.time.Instant
  */
 class BackupRepositoryTest {
     /** Where backups are saved: shared by the phones, like a folder in the cloud. */
-    private val files = FakeFiles()
+    private val files = InMemoryFiles()
     private val phone = TestPhone("phone", files = files)
     private val newPhone = TestPhone("new-phone", files = files)
 
@@ -305,42 +305,6 @@ class BackupRepositoryTest {
         """{"format": "liora-backup", "version": 1, "exportedAt": "2026-10-02T10:00:00Z", $fields}"""
 
     /** Archives as lists of entries, in the order they were written. */
-    private class FakeFiles : ExportFiles {
-        val archives = mutableMapOf<String, List<Pair<String, ByteArray>>>()
-
-        fun save(
-            name: String,
-            json: String,
-        ) {
-            archives[name] = listOf("liora.json" to json.encodeToByteArray())
-        }
-
-        override suspend fun writeText(
-            destination: String,
-            text: String,
-        ) = error("Backups are archives")
-
-        override suspend fun readText(source: String) = error("Backups are archives")
-
-        override suspend fun writeArchive(
-            destination: String,
-            entries: suspend ArchiveWriter.() -> Unit,
-        ) {
-            val written = mutableListOf<Pair<String, ByteArray>>()
-            ArchiveWriter { name, bytes -> written += name to bytes }.entries()
-            archives[destination] = written
-        }
-
-        override suspend fun readArchive(
-            source: String,
-            names: Set<String>,
-            onEntry: suspend (name: String, bytes: ByteArray) -> Unit,
-        ) {
-            val archive = archives[source] ?: throw ExportFileException(IllegalStateException("No file at $source"))
-            archive.filter { it.first in names }.forEach { (name, bytes) -> onEntry(name, bytes) }
-        }
-    }
-
     private companion object {
         const val BACKUP = "content://backup.zip"
         const val SECOND_BACKUP = "content://backup-2.zip"

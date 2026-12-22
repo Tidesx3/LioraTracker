@@ -4,16 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.liora.core.data.backup.BackupContents
 import app.liora.core.data.backup.BackupRepository
+import app.liora.core.data.backup.CopyRepository
 import app.liora.core.data.backup.CsvExport
 import app.liora.core.data.backup.ExportFileException
 import app.liora.core.data.backup.InvalidBackupException
 import app.liora.core.data.backup.NewerBackupException
+import app.liora.core.data.backup.WentBack
 import app.liora.core.data.health.HealthAccess
 import app.liora.core.data.health.HealthRepository
 import app.liora.core.data.sync.SyncRepository
 import app.liora.core.data.sync.SyncState
 import app.liora.core.domain.CsvContent
 import app.liora.core.model.SyncStore
+import app.liora.feature.settings.copies.GoBackFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -67,6 +70,7 @@ data class DataUiState(
  */
 class DataViewModel(
     private val backups: BackupRepository,
+    copies: CopyRepository,
     private val csv: CsvExport,
     sync: SyncRepository,
     private val health: HealthRepository,
@@ -80,6 +84,13 @@ class DataViewModel(
         sync
             .state(SyncStore.GoogleDrive)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SYNC_STOP_TIMEOUT_MS), null)
+
+    /** The last time going back to a copy, while it can be undone. */
+    val wentBack: StateFlow<WentBack?> =
+        copies.wentBack.stateIn(viewModelScope, SharingStarted.WhileSubscribed(SYNC_STOP_TIMEOUT_MS), null)
+
+    /** Going back to a backup file, or undoing the last time. */
+    internal val goingBack = GoBackFlow(copies, viewModelScope)
 
     /** What Health Connect lets Liora do, for its row; null until it's been asked. */
     val healthAccess: StateFlow<HealthAccess?> = health.access
@@ -116,6 +127,13 @@ class DataViewModel(
         run(DataWork.Restoring) {
             if (backups.restore(contents) > 0) DataMessage.Restored else DataMessage.NothingNew
         }
+    }
+
+    /** Goes back to the backup that was read instead of restoring it: first a look at what that changes. */
+    fun goBackInstead() {
+        val contents = pending ?: return
+        cancelRestore()
+        goingBack.look(contents.exportedAt.toString()) { look(contents) }
     }
 
     fun cancelRestore() {

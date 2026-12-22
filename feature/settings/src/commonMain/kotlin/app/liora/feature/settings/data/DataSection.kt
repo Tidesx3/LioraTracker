@@ -16,10 +16,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.liora.core.data.backup.WentBack
 import app.liora.core.data.health.HealthAccess
 import app.liora.core.data.sync.SyncState
 import app.liora.core.designsystem.component.LioraAlertDialog
 import app.liora.core.designsystem.component.LioraCardDefaults
+import app.liora.core.designsystem.component.LioraTonalButton
 import app.liora.core.designsystem.util.rememberDateFormatter
 import app.liora.core.domain.CsvContent
 import app.liora.feature.settings.ChoiceDialog
@@ -43,6 +45,7 @@ import app.liora.feature.settings.resources.csv_title
 import app.liora.feature.settings.resources.csv_workouts
 import app.liora.feature.settings.resources.csv_workouts_body
 import app.liora.feature.settings.resources.dialog_cancel
+import app.liora.feature.settings.resources.goback_confirm
 import app.liora.feature.settings.resources.health_title
 import app.liora.feature.settings.resources.import_row_body
 import app.liora.feature.settings.resources.import_row_title
@@ -61,12 +64,15 @@ import app.liora.feature.settings.resources.restore_confirm
 import app.liora.feature.settings.resources.restore_empty
 import app.liora.feature.settings.resources.restore_keeps
 import app.liora.feature.settings.resources.restore_made
+import app.liora.feature.settings.resources.restore_or_go_back
 import app.liora.feature.settings.resources.restore_question
 import app.liora.feature.settings.resources.restore_title
 import app.liora.feature.settings.resources.routine_import_row_body
 import app.liora.feature.settings.resources.routine_import_row_title
 import app.liora.feature.settings.resources.section_data
 import app.liora.feature.settings.resources.sync_row_title
+import app.liora.feature.settings.resources.wentback_row
+import app.liora.feature.settings.resources.wentback_title
 import app.liora.feature.settings.resources.working_backup
 import app.liora.feature.settings.resources.working_csv
 import app.liora.feature.settings.resources.working_read
@@ -89,6 +95,8 @@ internal class DataActions(
     val onImportRoutines: () -> Unit,
     val onExportCsv: (CsvContent) -> Unit,
     val onConfirmRestore: () -> Unit,
+    val onGoBackInstead: () -> Unit,
+    val onUndoGoingBack: () -> Unit,
     val onCancelRestore: () -> Unit,
     val onMessageShown: () -> Unit,
 )
@@ -102,6 +110,7 @@ internal fun DataSection(
     working: DataWork?,
     sync: SyncState?,
     health: HealthAccess?,
+    wentBack: WentBack?,
     today: LocalDate,
     onOpenSync: () -> Unit,
     onOpenHealth: () -> Unit,
@@ -159,6 +168,17 @@ internal fun DataSection(
             enabled = working == null,
             onClick = actions.onRestore,
         )
+        wentBack?.let {
+            val to = it.to.toLocalDateTime(TimeZone.currentSystemDefault()).date
+            DataRow(
+                title = stringResource(Res.string.wentback_row),
+                body = stringResource(Res.string.wentback_title, rememberDateFormatter().mediumDate(to)),
+                busy = false,
+                busyText = "",
+                enabled = working == null,
+                onClick = actions.onUndoGoingBack,
+            )
+        }
         DataRow(
             title = stringResource(Res.string.import_row_title),
             body = stringResource(Res.string.import_row_body),
@@ -246,6 +266,7 @@ private fun DataRow(
 internal fun RestoreDialog(
     summary: BackupSummary,
     onRestore: () -> Unit,
+    onGoBack: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val dates = rememberDateFormatter()
@@ -269,6 +290,8 @@ internal fun RestoreDialog(
                     counts.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
                 }
                 Text(stringResource(Res.string.restore_keeps))
+                Text(stringResource(Res.string.restore_or_go_back))
+                LioraTonalButton(onClick = onGoBack) { Text(stringResource(Res.string.goback_confirm)) }
             }
         },
         confirmButton = { TextButton(onClick = onRestore) { Text(stringResource(Res.string.restore_confirm)) } },

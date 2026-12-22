@@ -342,7 +342,7 @@
   <string name="sync_space_mb">%1$s MB</string>
   <string name="sync_space_gb">%1$s GB</string>
   <string name="sync_last">Last synced</string>
-  <string name="sync_when">Syncs after each workout, when you leave Liora, and twice a day.</string>
+  <string name="sync_when">Syncs after each workout, when you open or leave Liora, and twice a day.</string>
   <string name="sync_now">Sync now</string>
   <string name="sync_disconnect">Disconnect</string>
   <string name="sync_disconnect_question">Stop syncing?</string>
@@ -378,4 +378,55 @@
   <string name="health_turn_off">Turn off</string>
   <string name="health_turn_off_question">Turn off Health Connect?</string>
   <string name="health_turn_off_body">Liora stops saving workouts there and bringing in readings. What’s already in Health Connect and in Liora stays.</string>
+  <string name="copies_title">Earlier copies</string>
+  <string name="copies_row_body">Go back to an earlier day</string>
+  <string name="copies_intro">A copy of everything from each of the last 7 days, 4 weeks and 12 months in which something changed. Tap one to see what going back to it would do.</string>
+  <string name="copies_empty_title">No time travel yet</string>
+  <string name="copies_empty_body">The first copy comes with the next sync, then one on every day something changes.</string>
+  <string name="copies_failed_title">The copies are out of reach</string>
+  <string name="copies_retry">Try again</string>
+  <string name="copies_today">Today</string>
+  <string name="copies_yesterday">Yesterday</string>
+  <string name="copy_problem_unreachable">Google Drive couldn’t be reached. Check the connection and try again.</string>
+  <string name="copy_problem_gone">That copy isn’t there any more.</string>
+  <string name="copy_problem_damaged">That copy is damaged and can’t be read.</string>
+  <string name="goback_title">Go back to %1$s?</string>
+  <string name="goback_changes">What changes</string>
+  <plurals name="goback_changed">
+    <item quantity="one">%1$d changes back</item>
+    <item quantity="other">%1$d change back</item>
+  </plurals>
+  <plurals name="goback_back">
+    <item quantity="one">%1$d returns</item>
+    <item quantity="other">%1$d return</item>
+  </plurals>
+  <plurals name="goback_deleted">
+    <item quantity="one">%1$d is deleted</item>
+    <item quantity="other">%1$d are deleted</item>
+  </plurals>
+  <string name="goback_same">Nothing in it has changed</string>
+  <string name="goback_stays">Workouts, routines and the like you’ve added since stay. You can undo this for 30 days.</string>
+  <string name="goback_confirm">Go back</string>
+  <string name="goback_close">Close</string>
+  <string name="goback_undo_title">Undo going back?</string>
+  <string name="goback_undo_body">What going back changed returns to how it was on %1$s at %2$s.</string>
+  <string name="goback_undo_confirm">Undo</string>
+  <string name="part_workouts">Workouts</string>
+  <string name="part_routines">Routines</string>
+  <string name="part_folders">Folders</string>
+  <string name="part_exercises">Exercises</string>
+  <string name="part_measurements">Measurements</string>
+  <string name="part_photos">Photos</string>
+  <string name="part_gyms">Gyms</string>
+  <string name="part_settings">Settings</string>
+  <string name="wentback_title">You went back to %1$s</string>
+  <string name="wentback_at">On %1$s at %2$s</string>
+  <string name="wentback_row">Undo going back</string>
+  <string name="message_went_back">Back to %1$s</string>
+  <string name="message_undone">Undone</string>
+  <plurals name="message_photos_missing">
+    <item quantity="one">Done, but for %1$d photo: its image is gone</item>
+    <item quantity="other">Done, but for %1$d photos: their images are gone</item>
+  </plurals>
+  <string name="restore_or_go_back">Or go back to it: what’s in it returns to how it was then, even if you’ve changed or deleted it since.</string>
 </resources>

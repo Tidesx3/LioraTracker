@@ -1,5 +1,6 @@
 package app.liora.core.data
 
+import app.liora.core.data.backup.DatedCopies
 import app.liora.core.data.sync.OfflineSyncRepository
 import app.liora.core.data.sync.PulledBatches
 import app.liora.core.data.sync.SyncBackend
@@ -37,15 +38,7 @@ class SyncRepositoryTest {
     private val driveAccess = FakeAccess(DRIVE, drive)
     private val homeAccess = FakeAccess(HOME, home)
     private val scheduler = FakeScheduler()
-    private val repository =
-        OfflineSyncRepository(
-            phone.sync,
-            listOf(driveAccess, homeAccess),
-            scheduler,
-            phone.database.localMetaDao(),
-            phone.database.syncDao(),
-            phone.clock,
-        )
+    private val repository = phone.syncing(listOf(driveAccess, homeAccess), scheduler)
 
     @AfterTest
     fun tearDown() = phone.database.close()
@@ -296,47 +289,6 @@ class SyncRepositoryTest {
         takenAt = 0,
         sync = SyncMetadata(createdAt = 0, hlc = "0000000000001:0000:phone", dirty = dirty),
     )
-
-    private class FakeAccess(
-        override val store: SyncStore,
-        private val backend: InMemoryStore,
-    ) : SyncStoreAccess {
-        var failure: Exception? = null
-        val forgotten = mutableListOf<String>()
-
-        override fun open(account: String): SyncBackend =
-            failure?.let { error ->
-                object : SyncBackend by backend {
-                    override suspend fun pull(
-                        deviceId: String,
-                        cursor: String?,
-                    ): PulledBatches = throw error
-                }
-            } ?: backend
-
-        override suspend fun forget(account: String) {
-            forgotten += account
-        }
-    }
-
-    private class FakeScheduler : SyncScheduler {
-        val started = mutableSetOf<SyncStore>()
-        val asked = mutableListOf<SyncStore>()
-
-        override fun running(store: SyncStore) = MutableStateFlow(false)
-
-        override fun start(store: SyncStore) {
-            started += store
-        }
-
-        override suspend fun syncNow(store: SyncStore) {
-            asked += store
-        }
-
-        override fun stop(store: SyncStore) {
-            started -= store
-        }
-    }
 
     private companion object {
         const val ACCOUNT = "lifter@example.com"

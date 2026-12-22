@@ -1,5 +1,6 @@
 package app.liora.core.data.sync
 
+import app.liora.core.data.backup.DatedCopies
 import app.liora.core.data.backup.NewerBackupException
 import app.liora.core.database.dao.LocalMetaDao
 import app.liora.core.database.dao.SyncDao
@@ -122,6 +123,7 @@ interface SyncRepository {
 
 internal class OfflineSyncRepository(
     private val engine: SyncEngine,
+    private val copies: DatedCopies,
     stores: List<SyncStoreAccess>,
     private val scheduler: SyncScheduler,
     private val meta: LocalMetaDao,
@@ -155,7 +157,10 @@ internal class OfflineSyncRepository(
         store: SyncStore,
         account: String,
     ) {
-        if (meta.get(store.key(ACCOUNT)) != account) engine.startOver(store)
+        if (meta.connectedAccount(store) != account) {
+            engine.startOver(store)
+            copies.startOver(store)
+        }
         meta.put(LocalMetaEntity(store.key(ACCOUNT), account))
         meta.delete(store.key(PROBLEM))
         scheduler.start(store)
@@ -163,7 +168,7 @@ internal class OfflineSyncRepository(
     }
 
     override suspend fun disconnect(store: SyncStore) {
-        val account = meta.get(store.key(ACCOUNT)) ?: return
+        val account = meta.connectedAccount(store) ?: return
         scheduler.stop(store)
         meta.delete(store.key(ACCOUNT))
         meta.delete(store.key(PROBLEM))
@@ -185,12 +190,13 @@ internal class OfflineSyncRepository(
     }
 
     override suspend fun sync(store: SyncStore): SyncOutcome {
-        val account = meta.get(store.key(ACCOUNT)) ?: return SyncOutcome.Done
+        val account = meta.connectedAccount(store) ?: return SyncOutcome.Done
         val backend = stores.getValue(store).open(account)
         var pulled = 0
         val problem =
             try {
                 pulled = engine.sync(store, backend).pulled
+                backend.copies?.let { copies.makeIfDue(store, it) }
                 null
             } catch (_: SyncUnreachableException) {
                 SyncProblem.Unreachable
@@ -204,7 +210,7 @@ internal class OfflineSyncRepository(
         // What came in goes on to the other stores. Theirs bring nothing new back, so this ends there.
         if (pulled > 0) connected().filter { it != store }.forEach { scheduler.syncNow(it) }
         // Disconnected while it ran: there's nothing to report to.
-        if (meta.get(store.key(ACCOUNT)) != account) return SyncOutcome.Done
+        if (meta.connectedAccount(store) != account) return SyncOutcome.Done
         if (problem == null) {
             meta.delete(store.key(PROBLEM))
             rememberUsedBytes(store, backend)
@@ -219,7 +225,7 @@ internal class OfflineSyncRepository(
     }
 
     /** The stores this device syncs with. */
-    private suspend fun connected(): List<SyncStore> = stores.keys.filter { meta.get(it.key(ACCOUNT)) != null }
+    private suspend fun connected(): List<SyncStore> = stores.keys.filter { meta.connectedAccount(it) != null }
 
     /** Asks the store how much space it takes now; a store that can't say right now keeps the last answer. */
     private suspend fun rememberUsedBytes(
@@ -236,8 +242,7 @@ internal class OfflineSyncRepository(
     }
 
     private companion object {
-        // Kept in local_meta for each store: each device chooses for itself whether and where it syncs.
-        const val ACCOUNT = "account"
+        // Kept in local_meta for each store: how the last sync went.
         const val PROBLEM = "problem"
         const val USED_BYTES = "used_bytes"
 
@@ -245,3 +250,9 @@ internal class OfflineSyncRepository(
         val JUST_NOW = 1.minutes
     }
 }
+
+/** Kept in local_meta for each store: each device chooses for itself whether and where it syncs. */
+private const val ACCOUNT = "account"
+
+/** The account this device syncs with in [store]; null while it doesn't. */
+internal suspend fun LocalMetaDao.connectedAccount(store: SyncStore): String? = get(store.key(ACCOUNT))

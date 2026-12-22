@@ -3,8 +3,10 @@ package app.liora.core.data
 import app.liora.core.common.Hlc
 import app.liora.core.common.HybridLogicalClock
 import app.liora.core.common.IdGenerator
+import app.liora.core.data.backup.DatedCopies
 import app.liora.core.data.backup.ExportFiles
 import app.liora.core.data.backup.OfflineBackupRepository
+import app.liora.core.data.backup.OfflineCopyRepository
 import app.liora.core.data.backup.SyncedTables
 import app.liora.core.data.body.ImportedPhoto
 import app.liora.core.data.body.OfflineBodyRepository
@@ -17,10 +19,13 @@ import app.liora.core.data.routine.OfflineRoutineRepository
 import app.liora.core.data.settings.OfflineSettingsRepository
 import app.liora.core.data.sync.DeviceIdentity
 import app.liora.core.data.sync.NEWEST_MERGED_HLC
+import app.liora.core.data.sync.OfflineSyncRepository
 import app.liora.core.data.sync.PulledBatches
 import app.liora.core.data.sync.SyncBackend
 import app.liora.core.data.sync.SyncEngine
+import app.liora.core.data.sync.SyncScheduler
 import app.liora.core.data.sync.SyncStamper
+import app.liora.core.data.sync.SyncStoreAccess
 import app.liora.core.data.workout.LocalRestTimerRepository
 import app.liora.core.data.workout.OfflineActiveWorkoutRepository
 import app.liora.core.data.workout.OfflineWorkoutHistoryRepository
@@ -71,10 +76,10 @@ internal class TestPhone(
     val database: LioraDatabase = inMemoryLioraDatabase(),
     val storage: FakePhotos = FakePhotos(),
 ) {
-    private val transactions = TransactionRunner(database)
+    val transactions = TransactionRunner(database)
     private val ids = IdGenerator(clock)
-    private val meta = database.localMetaDao()
-    private val stamper =
+    val meta = database.localMetaDao()
+    val stamper =
         SyncStamper(HybridLogicalClock(clock, seen = { meta.get(NEWEST_MERGED_HLC)?.let(Hlc::parse) }) { name }, clock)
     val exercises = OfflineExerciseRepository(database.exerciseDao(), transactions, ids, stamper)
     val routines = OfflineRoutineRepository(database.routineDao(), transactions, ids, stamper)
@@ -112,7 +117,7 @@ internal class TestPhone(
         )
     val body = OfflineBodyRepository(database.measurementDao(), transactions, ids, stamper, clock)
     val photos = OfflineProgressPhotoRepository(database.progressPhotoDao(), storage, ids, stamper, clock)
-    private val tables = SyncedTables(database.backupDao(), database.exerciseDao(), meta, stamper)
+    val tables = SyncedTables(database.backupDao(), database.exerciseDao(), meta, stamper)
     val backups = OfflineBackupRepository(tables, files, storage, transactions, clock)
     val sync =
         SyncEngine(
@@ -121,6 +126,28 @@ internal class TestPhone(
             meta,
             DeviceIdentity(meta, ids),
             storage,
+            transactions,
+            clock,
+        )
+
+    val dated = DatedCopies(tables, meta, transactions, clock) { ZONE }
+
+    /** Syncing with [stores], as the app does it. */
+    fun syncing(
+        stores: List<SyncStoreAccess>,
+        scheduler: SyncScheduler = FakeScheduler(),
+    ) = OfflineSyncRepository(sync, dated, stores, scheduler, meta, database.syncDao(), clock)
+
+    /** Going back to earlier copies, in [stores] or files. */
+    fun copies(stores: List<SyncStoreAccess> = emptyList()) =
+        OfflineCopyRepository(
+            stores,
+            syncing(stores),
+            tables,
+            files,
+            storage,
+            meta,
+            stamper,
             transactions,
             clock,
         )
@@ -358,8 +385,10 @@ internal suspend fun SyncEngine.sync(backend: SyncBackend) = sync(SyncStore.Goog
 /** A store in memory: batches in the order they came, the cursor counting them. */
 internal class InMemoryStore : SyncBackend {
     val batches = mutableListOf<Pair<String, ByteArray>>()
+    override val copies = InMemoryCopies()
     val blobs = mutableMapOf<String, ByteArray>()
     var beforePush: suspend () -> Unit = {}
+    var beforeGetBlob: () -> Unit = {}
 
     /** Snapshots handed over, when [wantsSnapshots] asks for them. */
     val snapshots = mutableListOf<Pair<String, ByteArray>>()
@@ -389,7 +418,10 @@ internal class InMemoryStore : SyncBackend {
         blobs[name] = bytes
     }
 
-    override suspend fun getBlob(name: String): ByteArray? = blobs[name]
+    override suspend fun getBlob(name: String): ByteArray? {
+        beforeGetBlob()
+        return blobs[name]
+    }
 
     override suspend fun usedBytes(): Long =
         batches.sumOf { it.second.size.toLong() } + blobs.values.sumOf { it.size.toLong() }

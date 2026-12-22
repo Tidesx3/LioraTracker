@@ -7,6 +7,14 @@ this file's history.
 
 ## Bugs and polish
 
+- **Device checks for the dated copies (Phase 5b)** (added 2026-12-22). Tests cover all of it against a Drive in
+  memory; these need the real one:
+  - After a sync, Settings › Sync › Earlier copies lists today's. Delete a routine, go back to that copy, and the
+    routine is there again; Undo takes it away again.
+  - The next day, after a workout, there's a second copy.
+  - Offline, the list says Drive can't be reached, and undoing still works.
+  - The sheet's rim light sits on the sheet, also while dragging it and swiping back.
+
 - **Device checks for the quality pass** (added 2026-12-21). Tests cover the logic, and the emulator showed the
   screen staying on in a workout and the keyboard on a new routine's name; these need the phone:
   - The screen stays on through a long rest with the logger open (Settings › Workout › Keep the screen on, off,
@@ -25,6 +33,10 @@ this file's history.
 - **Strong exports from a German phone are untested.** The parser reads Strong's English column names in
   both layouts, with decimal commas. If Strong localizes its headers, the file is reported as "not from Hevy
   or Strong"; a sample would tell which names to add (`StrongCsv`).
+- **`LoggerFlowTest.poundsAndTheRpeColumn` failed once** (2026-12-22, in a full `check`): RPE 8.5 was logged as 8,
+  so the last key of the pad didn't count. It passed in the runs before and in six after. The logger writes in the
+  order of the keys, so it's likelier a tap the test missed than a lost digit; if it comes back, look at the pad
+  still moving when the test taps it.
 - **Robolectric: a text field in a dialog never lets Compose go idle.** Find the cause, so the rename
   and save-as-routine dialogs can get UI tests. Narrowed down on 2026-10-08:
   - It isn't idling that's stuck but a layout loop: with the logger's rename dialog open, every

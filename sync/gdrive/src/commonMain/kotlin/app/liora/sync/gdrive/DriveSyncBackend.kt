@@ -13,6 +13,7 @@ import kotlinx.serialization.json.Json
  * - `snapshot-<device>-<seq>.json.gz`: everything it had once its batches piled up, in place of its files
  *   up to `seq`, which it then deletes.
  * - `blob-<name>`: photos' images.
+ * - `copy-<when>.json.gz`: dated copies of everything (see [DriveCopyStore]), which any device may thin out.
  *
  * The cursor is how far this device has read each other device's files.
  */
@@ -20,6 +21,8 @@ internal class DriveSyncBackend(
     private val folder: AppDataFolder,
     private val snapshotAfter: Int = SNAPSHOT_AFTER,
 ) : SyncBackend {
+    override val copies = DriveCopyStore(folder)
+
     override suspend fun push(
         deviceId: String,
         batch: ByteArray,
@@ -134,7 +137,7 @@ private val cursorSerializer = MapSerializer(String.serializer(), Int.serializer
 /** Some weeks of training; a device new to the store then reads one file instead of a hundred. */
 private const val SNAPSHOT_AFTER = 100
 
-private const val KIND = "kind"
+internal const val KIND = "kind"
 private const val DEVICE = "device"
 private const val SEQ = "seq"
 private const val CHANGES = "changes"
@@ -157,7 +160,7 @@ private fun properties(
 ) = mapOf(KIND to kind, DEVICE to deviceId, SEQ to seq.toString())
 
 /** A Drive search for files whose property [key] is [value]. */
-private fun has(
+internal fun has(
     key: String,
     value: String,
 ) = "appProperties has { key='$key' and value='${value.replace("\\", "\\\\").replace("'", "\\'")}' }"

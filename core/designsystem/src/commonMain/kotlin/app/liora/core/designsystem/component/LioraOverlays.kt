@@ -22,7 +22,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.unit.dp
 import app.liora.core.designsystem.glass.GlassDefaults
 import app.liora.core.designsystem.glass.LocalGlassBackdrop
@@ -69,13 +75,33 @@ fun LioraBottomSheet(
     val shape = BottomSheetDefaults.ExpandedShape
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = if (glass.enabled) modifier.border(1.dp, glassRimBrush(glass.rim), shape) else modifier,
+        modifier = if (glass.enabled) modifier.sheetRim(sheetState, shape, glassRimBrush(glass.rim)) else modifier,
         sheetState = sheetState,
         shape = shape,
         containerColor = if (glass.enabled) glass.panel else BottomSheetDefaults.ContainerColor,
         content = content,
     )
 }
+
+/**
+ * The rim light of a sheet. Material moves the sheet down to where it stands beneath the modifiers it's given,
+ * so a border would stay behind at the top of the screen: this one follows the sheet.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+private fun Modifier.sheetRim(
+    state: SheetState,
+    shape: Shape,
+    light: Brush,
+): Modifier =
+    drawWithContent {
+        drawContent()
+        val line = 1.dp.toPx()
+        val top = state.requireOffset() + line / 2
+        // The bottom edge stays off the screen.
+        inset(left = line / 2, top = top, right = line / 2, bottom = -top - line) {
+            drawOutline(shape.createOutline(size, layoutDirection, this), light, style = Stroke(line))
+        }
+    }
 
 @Composable
 fun LioraDropdownMenu(

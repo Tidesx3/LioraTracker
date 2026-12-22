@@ -6,6 +6,9 @@ import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.liora.android.health.HealthConnectScreensFactory
 import app.liora.android.sync.CloudConsentFactory
+import app.liora.core.data.backup.CopyCounts
+import app.liora.core.data.backup.CopyStore
+import app.liora.core.data.backup.DatedCopy
 import app.liora.core.data.body.BodyReading
 import app.liora.core.data.health.HealthAccess
 import app.liora.core.data.health.HealthAvailability
@@ -43,6 +46,7 @@ import org.koin.dsl.module
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.time.Instant
 
 /**
  * The real app with an in-memory database on the framework SQLite driver: Robolectric provides
@@ -175,12 +179,15 @@ class TestSyncStore : SyncStoreAccess {
     override val store = SyncStore.GoogleDrive
     val batches: MutableList<ByteArray> = CopyOnWriteArrayList()
     val forgotten: MutableList<String> = CopyOnWriteArrayList()
+    val copies = TestCopies()
 
     @Volatile
     var failure: Exception? = null
 
     override fun open(account: String): SyncBackend =
         object : SyncBackend {
+            override val copies = this@TestSyncStore.copies
+
             override suspend fun push(
                 deviceId: String,
                 batch: ByteArray,
@@ -208,6 +215,34 @@ class TestSyncStore : SyncStoreAccess {
 
     override suspend fun forget(account: String) {
         forgotten += account
+    }
+}
+
+/** Dated copies in memory; [failure] is thrown by looking at them while it's set. */
+class TestCopies : CopyStore {
+    val all: MutableList<Pair<DatedCopy, ByteArray>> = CopyOnWriteArrayList()
+
+    @Volatile
+    var failure: Exception? = null
+
+    override suspend fun copies(): List<DatedCopy> {
+        failure?.let { throw it }
+        return all.map { (copy, _) -> copy }
+    }
+
+    override suspend fun read(id: String): ByteArray? = all.firstOrNull { (copy, _) -> copy.id == id }?.second
+
+    override suspend fun add(
+        madeAt: Instant,
+        fingerprint: String,
+        counts: CopyCounts,
+        content: ByteArray,
+    ) {
+        all += DatedCopy("copy-$madeAt", madeAt, fingerprint, counts) to content
+    }
+
+    override suspend fun delete(id: String) {
+        all.removeAll { (copy, _) -> copy.id == id }
     }
 }
 

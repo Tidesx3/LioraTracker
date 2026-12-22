@@ -1,12 +1,18 @@
 package app.liora.sync.gdrive
 
+import app.liora.core.data.backup.CopyCounts
+import app.liora.core.data.backup.DatedCopy
+import app.liora.core.data.sync.SyncUnreachableException
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 
 /** The app data folder's layout: each device's batches in order, snapshots in their place, and blobs. */
 class DriveSyncBackendTest {
@@ -100,6 +106,48 @@ class DriveSyncBackendTest {
 
             assertEquals(folder.contents.values.sumOf { it.size.toLong() }, drive.usedBytes())
             assertTrue(drive.usedBytes() > 2_500)
+        }
+
+    @Test
+    fun datedCopiesSayWhatsInThemAndLeaveSyncingAlone() =
+        runTest {
+            val copies = drive.copies
+            val at = Instant.parse("2026-12-22T07:15:00.250Z")
+            val counts = CopyCounts(workouts = 214, routines = 12, customExercises = 3, measurements = 90, photos = 4)
+            repeat(4) { drive.push(PHONE, "batch ${it + 1}".encodeToByteArray()) }
+            copies.add(at, "f1", counts, "everything".encodeToByteArray())
+            copies.add(at + 1.days, "f2", CopyCounts(), "more".encodeToByteArray())
+
+            val (first, second) = copies.copies()
+            assertEquals(DatedCopy(first.id, at, "f1", counts), first)
+            assertEquals("everything", copies.read(first.id)?.decodeToString())
+            assertEquals("copy-2026-12-22T07-15-00Z.json.gz", folder.files.getValue(first.id).name)
+            // Drive takes at most 124 bytes for each.
+            assertTrue(
+                folder.files.getValue(first.id).properties.all { (key, value) ->
+                    key.length + value.length < 124
+                },
+            )
+
+            // Devices never pull them, and a snapshot folds batches only.
+            assertEquals(4, drive.pull(TABLET, null).batches.size)
+            drive.putSnapshot(PHONE, "snapshot".encodeToByteArray())
+            assertEquals(listOf("snapshot"), drive.pull(TABLET, null).texts())
+            copies.delete(second.id)
+            assertEquals(listOf(first), copies.copies())
+        }
+
+    @Test
+    fun aCopyDriveDoesntHaveAnyMoreIsNull() =
+        runTest {
+            var status = 404
+            val refusing =
+                object : AppDataFolder by folder {
+                    override suspend fun download(id: String): ByteArray = throw DriveException(status, "")
+                }
+            assertNull(DriveCopyStore(refusing).read("gone"))
+            status = 400
+            assertFailsWith<SyncUnreachableException> { DriveCopyStore(refusing).read("refused") }
         }
 
     private fun app.liora.core.data.sync.PulledBatches.texts() = batches.map { gunzipped(it) }

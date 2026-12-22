@@ -489,7 +489,7 @@ As of 2026-12-22:
     `benchmark/results/` and compares against one.
   - **Not run on the phone yet** (TODO.md): the first profile and the first numbers.
 - **Phase 5 is planned** (2026-12-22, with the user) in parts 5a–5f (spec under the Phase 5 roadmap): the home
-  server, AI agents over MCP and the web app. **Next: 5b**, dated copies and going back to one.
+  server, AI agents over MCP and the web app. **Next: 5c**, the server.
   - **5a (done, checked on the phone 2026-12-22): syncing with more than one store.** No schema change: `dirty`
     holds a bit per `SyncStore`, and an old 1 is Drive's. `SyncEngine` syncs with one store at a time, each with its
     own cursor, and marks what a store has by the version it has (`markStored`), pulled batches included, so two
@@ -500,6 +500,24 @@ As of 2026-12-22:
     - `SyncStoresTest` runs a server, two phones and a tablet on two stores, also editing and syncing in random
       order until they agree; `SyncRepositoryTest` covers one store out of reach and a phone updating from 0.4.12;
       `WorkSyncSchedulerTest` covers the work (WorkManager's test driver).
+  - **5b (done 2026-12-22; its device checks are in TODO.md): dated copies, and going back to one.** No schema
+    change, and an older Liora on another device ignores the copies.
+    - **Which are kept:** `copiesToKeep` (`core/domain`). **Making them:** `DatedCopies`, with the day's first sync,
+      only when something changed since the newest copy, whichever device made that (a fingerprint of all rows'
+      versions tells). An old one goes only after the new one is stored. Drive keeps them as `copy-….json.gz` with
+      what's in them as file properties, so listing them downloads nothing (`DriveCopyStore`).
+    - **Going back:** `goingBack` and `CopyRepository`. Copies hold deletions too, so what was deleted by then is
+      deleted again. A photo returns with its image from Drive, which keeps those of deleted photos.
+    - **Undoing it** differs from the spec: instead of a full copy of now, the phone keeps exactly what going back
+      replaced, written together with the change. So it works offline and without Drive, for 30 days, and leaves
+      alone what was made after going back.
+    - **Screens:** Settings › Sync › Earlier copies lists them by month; a tap reads one and shows what would
+      change, part by part, before anything does. Restoring a backup file offers going back to it, and Settings ›
+      Your data undoes the last time.
+    - Along the way: a sheet's rim light sat at the top of the screen instead of on the sheet
+      (`LioraBottomSheet`), in every sheet since Liquid Glass.
+    - **Tests:** `CopyRepositoryTest` (30 rounds of random edits: going back and undoing are exact, and reach a second
+      device), `CopiesToKeepTest`, `DriveSyncBackendTest`, `CopiesFlowTest` and `BackupFlowTest` (the screens).
 - **Roadmap reordered (2026-10-09, on request):** programs and progression, the widget and Wear OS move up to
   Phase 4; the self-hosted server and the web GUI move back to Phase 5, as they're not a priority now. AI
   stays Phase 6, since it runs on the server.
@@ -1200,12 +1218,12 @@ a local disk, as SQLite doesn't belong on a network share):
 - Restoring a backup keeps the newer version of every row, so it can't undo a change that's newer. **Going back**
   is a second way to restore: what's in the copy returns to how it was, stamped as a new change so it wins
   everywhere. A routine or workout goes back whole, sets added since included; whatever was made after the copy
-  stays. It says what will change before it does it, and saves a copy of now first, so it can be undone.
+  stays. It says what will change before it does it, and keeps what it replaced, so it can be undone.
 - **Which copies are kept** is one rule in `core/domain`, for the phone and the server: the newest of each of the
   last 7 days, 4 weeks and 12 months that have one. One copy can count as several (Sunday's is also the week's).
 - The phone puts a dated copy into Drive with the day's first sync, on days when something changed, and thins the
   old ones out. The folder is hidden in Drive, so Settings › Sync lists them, with the date and what's in them.
-  Photos' images are in the store already, and a copy only names them; one deleted since can't come back.
+  Photos' images are in the store already, and a copy only names them.
 - A backup file can be gone back to as well, from Settings › Your data.
 
 **5c, the server.**

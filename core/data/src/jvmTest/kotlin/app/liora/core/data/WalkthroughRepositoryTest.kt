@@ -40,6 +40,7 @@ class WalkthroughRepositoryTest {
                     transactions,
                     SyncStamper(HybridLogicalClock { "test-device" }, Clock.System),
                 ),
+            copies = TestPhone("test-device", database = database).copies(),
         )
 
     @AfterTest

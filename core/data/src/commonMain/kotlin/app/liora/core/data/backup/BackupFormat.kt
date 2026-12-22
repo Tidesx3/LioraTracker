@@ -34,7 +34,7 @@ import kotlin.time.Instant
 
 /** A whole backup. */
 @Serializable
-class Backup(
+data class Backup(
     val format: String,
     val version: Int,
     @Serializable(with = IsoMillis::class) val exportedAt: Long,
@@ -51,7 +51,7 @@ class Backup(
 
 /** A custom exercise. */
 @Serializable
-class BackupExercise(
+data class BackupExercise(
     val id: String,
     val name: String,
     val trackingType: String,
@@ -72,7 +72,7 @@ class BackupExercise(
 
 /** The user's own settings for an exercise, built-in or custom. */
 @Serializable
-class BackupExerciseSettings(
+data class BackupExerciseSettings(
     val exerciseId: String,
     val stickyNote: String? = null,
     val restWorkingSec: Int? = null,
@@ -87,7 +87,7 @@ class BackupExerciseSettings(
 )
 
 @Serializable
-class BackupRoutineFolder(
+data class BackupRoutineFolder(
     val id: String,
     val name: String,
     val position: Int,
@@ -100,7 +100,7 @@ class BackupRoutineFolder(
 )
 
 @Serializable
-class BackupRoutine(
+data class BackupRoutine(
     val id: String,
     val folderId: String? = null,
     val name: String,
@@ -114,7 +114,7 @@ class BackupRoutine(
 )
 
 @Serializable
-class BackupRoutineExercise(
+data class BackupRoutineExercise(
     val id: String,
     val exerciseId: String,
     val position: Int,
@@ -131,7 +131,7 @@ class BackupRoutineExercise(
 )
 
 @Serializable
-class BackupRoutineSet(
+data class BackupRoutineSet(
     val id: String,
     val position: Int,
     val setType: String,
@@ -149,7 +149,7 @@ class BackupRoutineSet(
 
 /** A finished workout. */
 @Serializable
-class BackupWorkout(
+data class BackupWorkout(
     val id: String,
     val name: String? = null,
     @Serializable(with = IsoMillis::class) val startedAt: Long,
@@ -165,7 +165,7 @@ class BackupWorkout(
 )
 
 @Serializable
-class BackupWorkoutExercise(
+data class BackupWorkoutExercise(
     val id: String,
     val exerciseId: String,
     val position: Int,
@@ -180,7 +180,7 @@ class BackupWorkoutExercise(
 )
 
 @Serializable
-class BackupWorkoutSet(
+data class BackupWorkoutSet(
     val id: String,
     val position: Int,
     val setType: String,
@@ -203,7 +203,7 @@ class BackupWorkoutSet(
 
 /** A body measurement: kg for bodyweight, percent for body fat, metres for circumferences. */
 @Serializable
-class BackupMeasurement(
+data class BackupMeasurement(
     val id: String,
     @Serializable(with = IsoMillis::class) val takenAt: Long,
     val type: String,
@@ -216,7 +216,7 @@ class BackupMeasurement(
 
 /** A progress photo; [file] is its image in the backup archive, if it's there. */
 @Serializable
-class BackupPhoto(
+data class BackupPhoto(
     val id: String,
     @Serializable(with = IsoMillis::class) val takenAt: Long,
     val pose: String? = null,
@@ -232,7 +232,7 @@ class BackupPhoto(
 /** A gym's equipment, in kilograms; [unit] is what its plates are labelled in. */
 @Serializable
 @Suppress("LongParameterList") // one per field of the file format
-class BackupGym(
+data class BackupGym(
     val id: String,
     val name: String,
     val unit: String,
@@ -251,7 +251,7 @@ class BackupGym(
 
 /** One setting, as `SettingsRepository` stores it. */
 @Serializable
-class BackupPreference(
+data class BackupPreference(
     val key: String,
     val value: String,
     @Serializable(with = IsoMillis::class) val createdAt: Long,

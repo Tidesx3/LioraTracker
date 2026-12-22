@@ -135,6 +135,46 @@ class BackupFlowTest {
 
     @Test
     @Config(qualifiers = COVER)
+    fun goingBackToABackupInsteadOfRestoringIt() {
+        val history = koin.get<WorkoutHistoryRepository>()
+        openData()
+        val backup = file("backup.zip")
+        composeRule.onNodeWithText("Back up everything").performClick()
+        pick(backup)
+        waitForText("Backup saved")
+        runBlocking {
+            history.delete(
+                history.workouts
+                    .first()
+                    .single()
+                    .id,
+            )
+        }
+
+        // Restoring leaves it deleted: that's newer than the backup.
+        composeRule.onNodeWithText("Restore a backup").performClick()
+        pick(backup)
+        waitForText("Restore this backup?")
+        composeRule.onNodeWithText("Go back").performClick()
+        waitForText("Go back to Oct 2, 2026?")
+        composeRule.onNodeWithText("1 returns").assertIsDisplayed()
+        composeRule.onNodeWithText("Go back").performClick()
+        waitForText("You went back to Oct 2, 2026")
+        assertEquals(1, runBlocking { history.workouts.first() }.size)
+
+        // Its row undoes it.
+        composeRule.onNodeWithText("Undo going back").performClick()
+        waitForText("Undo going back?")
+        composeRule.onNodeWithText("1 is deleted").assertIsDisplayed()
+        composeRule.onNodeWithText("Undo").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("Undo going back").fetchSemanticsNodes().isEmpty()
+        }
+        assertEquals(0, runBlocking { history.workouts.first() }.size)
+    }
+
+    @Test
+    @Config(qualifiers = COVER)
     fun restoringFromTheWalkthrough() {
         val backup = file("backup.zip")
         runBlocking {

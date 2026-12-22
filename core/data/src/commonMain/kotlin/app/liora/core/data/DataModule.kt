@@ -4,8 +4,11 @@ import app.liora.core.common.Hlc
 import app.liora.core.common.HybridLogicalClock
 import app.liora.core.common.IdGenerator
 import app.liora.core.data.backup.BackupRepository
+import app.liora.core.data.backup.CopyRepository
 import app.liora.core.data.backup.CsvExport
+import app.liora.core.data.backup.DatedCopies
 import app.liora.core.data.backup.OfflineBackupRepository
+import app.liora.core.data.backup.OfflineCopyRepository
 import app.liora.core.data.backup.OfflineCsvExport
 import app.liora.core.data.backup.SyncedTables
 import app.liora.core.data.body.BodyRepository
@@ -113,7 +116,11 @@ val dataModule =
         singleOf(::SyncedTables)
         singleOf(::OfflineBackupRepository) bind BackupRepository::class
         singleOf(::SyncEngine)
-        single<SyncRepository> { OfflineSyncRepository(get(), getAll(), get(), get(), get(), get()) }
+        single { DatedCopies(get(), get(), get(), get()) }
+        single<SyncRepository> { OfflineSyncRepository(get(), get(), getAll(), get(), get(), get(), get()) }
+        single<CopyRepository> {
+            OfflineCopyRepository(getAll(), get(), get(), get(), get(), get(), get(), get(), get())
+        }
         singleOf(::OfflineHealthRepository) bind HealthRepository::class
         singleOf(::OfflineCsvExport) bind CsvExport::class
         singleOf(::OfflineImportRepository) bind ImportRepository::class
@@ -131,11 +138,13 @@ class AppStartup(
     private val walkthrough: WalkthroughRepository,
     private val seeder: ExerciseCatalogSeeder,
     private val legacyNotes: LegacyNotes,
+    private val copies: CopyRepository,
 ) {
     suspend fun run() {
         // Before the first seed, which is how it tells a new install from one that ran an earlier Liora.
         walkthrough.settle()
         seeder.seedIfNeeded()
         legacyNotes.move()
+        copies.forgetOldUndo()
     }
 }

@@ -27,6 +27,9 @@ class SyncStamper(
     suspend fun tombstone(existing: SyncMetadata): SyncMetadata =
         existing.copy(deletedAt = nowMillis(), hlc = hlc.now().encoded, dirty = EVERY_STORE)
 
+    /** A version newer than any seen, for a row put back to how it was. */
+    suspend fun version(): String = hlc.now().encoded
+
     /**
      * A row from a backup or another device. It keeps the [hlc] it was written with, so it merges like any
      * other version of the row, and the clock moves past it, so edits made here afterwards still win. No
