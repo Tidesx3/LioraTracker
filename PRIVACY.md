@@ -38,8 +38,8 @@ your local network; Liora uses that only for your server.
 
 You can let AI agents work with the server, each with a token of its own that you make on the server's page. No agent
 gets in without one. What an agent reads there goes to the AI service it runs on, under that service's terms, and one
-you let change things can change your data. The server keeps a list of what agents changed for a year, and copies from
-before those changes for 30 days, on its own disk. You can disconnect an agent on the same page.
+you let change things can change your data. The server keeps a list of what they and you changed there for a year, and
+copies from before those changes for 30 days, on its own disk. You can disconnect an agent on the same page.
 
 You can disconnect in Liora's settings or on the server's page. To remove the data from the server, delete its folder
 or Docker volume.

@@ -202,6 +202,7 @@ div:not([class]) > .page-head {
   font-weight: 500;
 }
 
+.area-next h2 a:hover,
 .plan a:hover {
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -380,7 +381,7 @@ div:not([class]) > .page-head {
   margin-bottom: 0.375rem;
 }
 
-.detail .page-head .round {
+.detail .page-head .only-narrow {
   margin-bottom: 0.5rem;
 }
 
@@ -682,11 +683,16 @@ div:not([class]) > .page-head {
 /* Exercises */
 .filters {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
 }
 
 .filters .search {
+  grid-column: 1 / -1;
+}
+
+/* With exercises of one's own there are three to choose from, which need more than half. */
+.filters:has(.segments label:nth-of-type(3)) > * {
   grid-column: 1 / -1;
 }
 

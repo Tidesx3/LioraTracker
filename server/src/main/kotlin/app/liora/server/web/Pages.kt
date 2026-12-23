@@ -29,8 +29,8 @@ internal suspend fun Desk.statusForWeb(): Status {
         weekStartsOn = firstDayOfWeek().isoDayNumber,
         phone = phone?.let { PhoneSeen(it.name, clockTime(Instant.fromEpochMilliseconds(it.lastSeenAt))) },
         needsYou = server.backups.failed || sync.problem == SyncProblem.NewerApp,
-        // Whatever changes here, a phone or an agent did it, and the server's own copy catches up with it by a sync.
-        state = "$today ${sync.lastSynced?.toEpochMilliseconds() ?: 0}",
+        // What a phone changed comes with a sync, and what was changed here is in the log.
+        state = "$today ${sync.lastSynced?.toEpochMilliseconds() ?: 0} ${server.changes.state()}",
     )
 }
 

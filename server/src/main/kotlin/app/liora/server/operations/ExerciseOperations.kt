@@ -235,7 +235,7 @@ internal val createExercise =
         val book = exercises()
         val name = named(input.name, "name")
         book.all.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let {
-            cantDo("name: there’s an exercise called that already (${it.id})")
+            cantDo("name: there’s an exercise called that already (${it.id})", Refusal.NameTaken)
         }
         val base = input.variationOf?.let { book.find(it, "variationOf") }
         val draft = base?.let { ExerciseDraft.variationOf(it, name) } ?: ExerciseDraft(name)
@@ -306,6 +306,7 @@ private suspend fun Desk.define(
         cantDo(
             "tracking: sets of ${exercise.name} are logged already, so it can’t be measured differently now. Make " +
                 "another exercise with create_exercise.",
+            Refusal.SetsLogged,
         )
     }
 }
@@ -346,7 +347,10 @@ private suspend fun Desk.remove(exercise: Exercise) {
     try {
         liora.exercises.deleteCustom(exercise.id)
     } catch (_: ExerciseInUseException) {
-        cantDo("${exercise.name} is in a workout or a routine. Replace it there first, or hide it with edit_exercise.")
+        cantDo(
+            "${exercise.name} is in a workout or a routine. Replace it there first, or hide it with edit_exercise.",
+            Refusal.InUse,
+        )
     }
 }
 

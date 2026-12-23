@@ -106,7 +106,7 @@ class WebAppTest {
 
     @Test
     fun theOverviewShowsTheWeekWhatsNextAndWhatMoved() =
-        withTraining { server, browser ->
+        withTraining(clock) { server, browser ->
             server.liora.settings.update { it.copy(weeklyGoals = WeeklyGoals().withGoal(3, LocalDate(2026, 11, 2))) }
             val overview = browser.ask("overview")
             assertEquals("2026-12-21", overview.text("week.from"))
@@ -145,7 +145,7 @@ class WebAppTest {
 
     @Test
     fun whatProgressionEarnedIsInWhatsNext() =
-        withTraining { server, browser ->
+        withTraining(clock) { server, browser ->
             // After the pull day it's push again, and the bench's target comes from its rule.
             server.liora.history.save(
                 assertNotNull(
@@ -165,7 +165,7 @@ class WebAppTest {
 
     @Test
     fun aWorkoutIsSetAgainstTheOneBefore() =
-        withTraining { _, browser ->
+        withTraining(clock) { _, browser ->
             val push = browser.ask("workouts/push-3")
             assertEquals("Push", push.text("brief.name"))
             assertEquals("2385", push.text("volumeBefore"))
@@ -185,7 +185,7 @@ class WebAppTest {
 
     @Test
     fun everyKindOfSetArrivesWhole() =
-        withTraining { server, browser ->
+        withTraining(clock) { server, browser ->
             VariedTraining.fill(server)
             val exercises = browser.ask("workouts/varied-1").at("exercises") as JsonArray
             val byId = exercises.associateBy { it.text("id") }
@@ -224,7 +224,7 @@ class WebAppTest {
 
     @Test
     fun progressGoesBackAYearAndListsEveryBest() =
-        withTraining { _, browser ->
+        withTraining(clock) { _, browser ->
             val progress = browser.ask("progress")
             val weeks = progress.at("weeks") as JsonArray
             assertEquals(53, weeks.size)
@@ -247,7 +247,7 @@ class WebAppTest {
 
     @Test
     fun exercisesAreNamedInTheLanguageAskedFor() =
-        withTraining { server, browser ->
+        withTraining(clock) { server, browser ->
             assertEquals("Barbell Bench Press", browser.ask("exercises").find(BENCH).text("name"))
             val german = browser.ask("exercises?language=de").find(BENCH)
             assertEquals("Bankdrücken (Langhantel)", german.text("name"))
@@ -258,16 +258,15 @@ class WebAppTest {
                 browser.ask("workouts/push-0?language=de").text("exercises.0.name"),
             )
 
-            // Hidden and never trained is gone; what was trained stays with its history.
+            // A hidden one says so: the page keeps it out of the way.
+            assertEquals("false", german.text("hidden"))
             server.liora.exercises.setArchived(BENCH, true)
-            server.liora.exercises.setArchived(VariedTraining.PINCH, true)
-            val left = browser.ask("exercises").each("id")
-            assertTrue(BENCH in left && VariedTraining.PINCH !in left)
+            assertEquals("true", browser.ask("exercises").find(BENCH).text("hidden"))
         }
 
     @Test
     fun anExerciseHasItsCurvesRecordsAndSessions() =
-        withTraining { _, browser ->
+        withTraining(clock) { _, browser ->
             val bench = browser.ask("exercises/$BENCH")
             assertEquals("barbell", bench.text("equipment"))
             assertEquals("estimated_1rm", bench.text("metrics.0.metric"))
@@ -287,7 +286,7 @@ class WebAppTest {
 
     @Test
     fun valuesTravelAsStoredAndTheUnitsBesideThem() =
-        withTraining { server, browser ->
+        withTraining(clock) { server, browser ->
             server.liora.settings.update {
                 it.copy(units = Units(WeightUnit.Pound, DistanceUnit.Mile, LengthUnit.Inch))
             }
@@ -352,32 +351,6 @@ class WebAppTest {
             }
         }
 
-    private fun withTraining(test: suspend ApplicationTestBuilder.(LioraServer, HttpClient) -> Unit) =
-        withServer(clock) { server ->
-            eventually {
-                server.liora.exercises
-                    .observeExercises("en")
-                    .first()
-                    .isNotEmpty()
-            }
-            SampleTraining.fill(server)
-            test(server, signedIn(server))
-        }
-
-    private suspend fun HttpClient.ask(path: String): JsonElement {
-        val answer = get("/app/$path")
-        val body = answer.bodyAsText()
-        assertEquals(HttpStatusCode.OK, answer.status, "$path: $body")
-        assertEquals("no-store", answer.headers[HttpHeaders.CacheControl], path)
-        return Json.parseToJsonElement(body)
-    }
-
-    private fun JsonElement?.size(path: String? = null): Int = ((path?.let { at(it) } ?: this) as JsonArray).size
-
-    private fun JsonElement?.values(): List<String?> = (this as JsonArray).map { it.text() }
-
-    private fun JsonElement.find(id: String): JsonElement = (this as JsonArray).single { it.text("id") == id }
-
     private fun picture(
         width: Int,
         height: Int,
@@ -397,6 +370,10 @@ class WebAppTest {
                 "exercises/x",
                 "body",
                 "photos/x",
+                "routines",
+                "routines/x",
+                "new-workout",
+                "server",
             )
     }
 }

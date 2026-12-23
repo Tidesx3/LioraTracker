@@ -17,6 +17,12 @@ internal fun ApplicationCall.address(): String {
     return "${if (secure()) "https" else "http"}://$host"
 }
 
+/** A page opened on the server's own machine doesn't know where others find it. */
+internal fun isLocal(address: String): Boolean {
+    val host = address.substringAfter("://")
+    return host.startsWith("localhost") || host.startsWith("127.")
+}
+
 /** Whether the browser's side of the connection is encrypted, by a proxy in front such as Tailscale's. */
 internal fun ApplicationCall.secure(): Boolean = request.header(HttpHeaders.XForwardedProto) == "https"
 

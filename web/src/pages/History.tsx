@@ -1,47 +1,64 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { monthOf, plusDays, plusMonths, weekStart } from '../data/days'
 import type { Api, ExerciseLogged, SetDone, SetLogged, Tracking, Workout, WorkoutBrief } from '../data/types'
-import { link } from '../router'
+import { editLink, goTo, link, moveOn, newLink, type Route } from '../router'
 import { useWords } from '../texts'
 import { BodyFigure } from '../ui/BodyFigure'
+import { Dialog } from '../ui/Dialog'
+import { Field } from '../ui/fields'
+import { useHands } from '../ui/Hands'
 import { Icon } from '../ui/Icon'
+import { Menu } from '../ui/Menu'
 import { MuscleBars } from '../ui/MuscleBars'
 import { Chip, Empty, LetterTile, Pane, RoundButton, Stat, useAnswer } from '../ui/parts'
 import { WorkoutRow } from './Overview'
+import { WorkoutForm } from './WorkoutForm'
 
-export function History({ api, id }: { api: Api; id?: string }) {
+export function History({ api, route }: { api: Api; route: Route }) {
   const { t, today } = useWords()
+  const { id, isNew } = route
   const workouts = useAnswer(api, (api) => api.history())?.answer
   // Beside its list, a page is never empty: the latest workout stands open.
-  const openId = id ?? workouts?.[0]?.id
+  const openId = isNew ? undefined : (id ?? workouts?.[0]?.id)
   const workout = useAnswer(api, async (api) => (openId ? api.workout(openId) : undefined), openId)
   const openDay = workouts?.find((one) => one.id === openId)?.start
   const [month, setMonth] = useState<string>()
   useEffect(() => setMonth(undefined), [openId])
   if (!workouts) return null
-  if (workouts.length === 0) {
+  if (workouts.length === 0 && !isNew) {
     return (
       <div>
         <header className="page-head">
           <h1>{t.history.title}</h1>
         </header>
         <Pane className="pane-roomy">
-          <Empty icon="history" title={t.history.none} body={t.history.noneBody} />
+          <Empty icon="history" title={t.history.none} body={t.history.noneBody}>
+            <a className="tonal" href={newLink('history')}>
+              {t.history.add}
+            </a>
+          </Empty>
         </Pane>
       </div>
     )
   }
   const shown = month ?? monthOf(openDay ?? today)
   return (
-    <div className={`two-panes ${id ? 'has-detail' : ''}`}>
+    <div className={`two-panes ${id || isNew ? 'has-detail' : ''}`}>
       <div className="list-pane">
-        <header className="page-head">
+        <header className="page-head with-actions">
           <h1>{t.history.title}</h1>
+          <a className="round is-main" href={newLink('history')} title={t.history.add} aria-label={t.history.add}>
+            <Icon name="add" />
+          </a>
         </header>
         <Month workouts={workouts} month={shown} openId={openId} onMonth={setMonth} />
       </div>
       <div className="detail-pane">
-        {workout?.answer ? (
+        {isNew ? (
+          <WorkoutForm key={`new ${route.from}`} api={api} routine={route.from} />
+        ) : route.isEditing && id ? (
+          <WorkoutForm key={id} api={api} id={id} />
+        ) : workout?.answer ? (
           <WorkoutPage workout={workout.answer} />
         ) : (
           workout && (
@@ -142,15 +159,32 @@ function Month(props: { workouts: WorkoutBrief[]; month: string; openId?: string
 function WorkoutPage({ workout }: { workout: Workout }) {
   const words = useWords()
   const { t } = words
+  const hands = useHands()
+  const [isNaming, setNaming] = useState(false)
   const { brief } = workout
+  const remove = async () => {
+    const done = await hands.change('delete_workout', { workouts: [brief.id] }, t.deleted(brief.name ?? t.workout))
+    if (done) moveOn(link('history'))
+  }
   const change = workout.volumeBefore ? brief.volume / workout.volumeBefore - 1 : undefined
   return (
     <article className="detail" key={brief.id}>
-      <header className="page-head">
+      <header className="page-head with-actions">
         <a className="round only-narrow" href={link('history')} aria-label={t.back}>
           <Icon name="arrow_back" />
         </a>
         <h1>{brief.name ?? t.workout}</h1>
+        <a className="tonal" href={editLink('history', brief.id)}>
+          <Icon name="edit" size={18} />
+          {t.edit.edit}
+        </a>
+        <Menu
+          label={t.more}
+          items={[
+            { icon: 'fitness_center', label: t.history.asRoutine, onPick: () => setNaming(true) },
+            { icon: 'delete', label: t.history.delete, isDangerous: true, onPick: () => void remove() },
+          ]}
+        />
         <p>
           {words.fullDay(brief.start)} · {words.time(brief.start)}
         </p>
@@ -189,7 +223,53 @@ function WorkoutPage({ workout }: { workout: Workout }) {
           </div>
         </Pane>
       )}
+      {isNaming && <AsRoutine workout={brief} onClose={() => setNaming(false)} />}
     </article>
+  )
+}
+
+/** Makes a routine of what was done. */
+function AsRoutine({ workout, onClose }: { workout: WorkoutBrief; onClose: () => void }) {
+  const { t } = useWords()
+  const hands = useHands()
+  const [name, setName] = useState(workout.name ?? '')
+  const save = async () => {
+    const done = await hands.change(
+      'save_workout_as_routine',
+      { workout: workout.id, name },
+      t.routines.made(name.trim()),
+    )
+    if (!done) return
+    onClose()
+    if (done.routineId) goTo(link('routines', done.routineId))
+  }
+  return (
+    <Dialog
+      title={t.history.asRoutine}
+      onClose={onClose}
+      onDone={() => void save()}
+      actions={
+        <>
+          <button type="button" className="plain" onClick={onClose}>
+            {t.cancel}
+          </button>
+          <button type="submit" className="main-action">
+            {t.create}
+          </button>
+        </>
+      }
+    >
+      <Field label={t.name} hint={t.history.asRoutineBody}>
+        <input
+          className="input"
+          required
+          data-first
+          maxLength={120}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </Field>
+    </Dialog>
   )
 }
 

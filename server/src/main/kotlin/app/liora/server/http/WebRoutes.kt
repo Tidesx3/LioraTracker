@@ -6,10 +6,18 @@ import app.liora.server.store.scaledJpeg
 import app.liora.server.web.bodyForWeb
 import app.liora.server.web.exerciseForWeb
 import app.liora.server.web.exercisesForWeb
+import app.liora.server.web.foundForWeb
 import app.liora.server.web.historyForWeb
+import app.liora.server.web.lastSetsForWeb
+import app.liora.server.web.newWorkoutForWeb
 import app.liora.server.web.overviewForWeb
 import app.liora.server.web.progressForWeb
+import app.liora.server.web.routineForWeb
+import app.liora.server.web.routinesForWeb
+import app.liora.server.web.serverForWeb
 import app.liora.server.web.statusForWeb
+import app.liora.server.web.warmupsForWeb
+import app.liora.server.web.workoutDraftForWeb
 import app.liora.server.web.workoutForWeb
 import io.ktor.http.CacheControl
 import io.ktor.http.ContentType
@@ -46,11 +54,22 @@ internal fun Route.webRoutes(server: LioraServer) {
         answers(server, "/status") { statusForWeb() }
         answers(server, "/overview") { overviewForWeb() }
         answers(server, "/workouts") { historyForWeb() }
-        answers(server, "/workouts/{id}") { workoutForWeb(it) }
+        answers(server, "/workouts/{id}") { workoutForWeb(it.id) }
+        answers(server, "/workouts/{id}/draft") { workoutDraftForWeb(it.id) }
+        answers(server, "/new-workout") { newWorkoutForWeb(it.parameters["routine"]) }
+        answers(server, "/routines") { routinesForWeb() }
+        answers(server, "/routines/{id}") { routineForWeb(it.id) }
         answers(server, "/progress") { progressForWeb() }
         answers(server, "/exercises") { exercisesForWeb() }
-        answers(server, "/exercises/{id}") { exerciseForWeb(it) }
+        answers(server, "/exercises/search") { foundForWeb(it.parameters["for"].orEmpty()) }
+        answers(server, "/exercises/{id}") { exerciseForWeb(it.id) }
+        answers(server, "/exercises/{id}/last-sets") { lastSetsForWeb(it.id, it.parameters["routine"]) }
+        answers(server, "/exercises/{id}/warmups") { call ->
+            call.parameters["weight"]?.toDoubleOrNull()?.let { warmupsForWeb(call.id, it) }
+        }
         answers(server, "/body") { bodyForWeb() }
+        answers(server, "/server") { serverForWeb(server.config.url ?: it.address()) }
+        webChangeRoutes(server)
         get("/photos/{id}") { call.photo(server) }
     }
 }
@@ -59,18 +78,22 @@ internal fun Route.webRoutes(server: LioraServer) {
 private inline fun <reified Answer> Route.answers(
     server: LioraServer,
     path: String,
-    crossinline answer: suspend Desk.(id: String) -> Answer?,
+    crossinline answer: suspend Desk.(RoutingCall) -> Answer?,
 ) = get(path) {
     call.response.header(HttpHeaders.CacheControl, "no-store")
     val browser = call.signedIn(server) ?: return@get call.respond(HttpStatusCode.Unauthorized)
-    val language = call.request.queryParameters["language"]?.let(Locale::forLanguageTag)
     // Going through every set ever logged is work for more than the thread that answers calls.
     val shown =
         withContext(Dispatchers.Default) {
-            Desk(server, browser, language).answer(call.parameters["id"].orEmpty())?.let { json.encodeToString(it) }
+            Desk(server, browser, call.language()).answer(call)?.let { json.encodeToString(it) }
         }
     if (shown == null) call.respond(HttpStatusCode.NotFound) else call.respondText(shown, ContentType.Application.Json)
 }
+
+private val RoutingCall.id: String get() = parameters["id"].orEmpty()
+
+/** The one the page is in, which isn't always the browser's. */
+internal fun RoutingCall.language(): Locale? = request.queryParameters["language"]?.let(Locale::forLanguageTag)
 
 /** A progress photo, private as it is: nothing keeps it, and only a signed-in browser gets it. */
 private suspend fun RoutingCall.photo(server: LioraServer) {

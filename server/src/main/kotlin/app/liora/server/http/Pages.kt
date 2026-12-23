@@ -3,7 +3,6 @@ package app.liora.server.http
 import kotlinx.html.BODY
 import kotlinx.html.FORM
 import kotlinx.html.FlowContent
-import kotlinx.html.FlowOrPhrasingContent
 import kotlinx.html.FormMethod
 import kotlinx.html.HTML
 import kotlinx.html.body
@@ -70,15 +69,6 @@ internal fun FlowContent.problem(
         +texts.problems.getValue(problem)
     }
 }
-
-internal fun FlowContent.notice(text: String) =
-    p("pane notice") {
-        role = "status"
-        +text
-    }
-
-/** Shows that a line opens. */
-internal fun FlowOrPhrasingContent.chevron() = span("chevron") { attributes["aria-hidden"] = "true" }
 
 internal fun FlowContent.logo() = span("logo") { img(src = "/web/logo.png", alt = "") }
 

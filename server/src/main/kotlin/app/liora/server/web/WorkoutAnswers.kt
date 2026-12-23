@@ -66,6 +66,10 @@ internal suspend fun Desk.workoutForWeb(id: String): Workout? {
     )
 }
 
+/** The workout with [id] to correct it. */
+internal suspend fun Desk.workoutDraftForWeb(id: String): WorkoutDraft? =
+    workouts().firstOrNull { it.id == id }?.let { workoutDraft(it, exercises()) }
+
 internal fun Desk.brief(
     workout: FinishedWorkout,
     reader: WorkoutReader,

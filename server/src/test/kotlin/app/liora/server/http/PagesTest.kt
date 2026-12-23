@@ -1,9 +1,6 @@
 package app.liora.server.http
 
-import app.liora.core.model.Routine
-import app.liora.server.LioraServer
 import app.liora.server.TestClock
-import app.liora.server.access.AccessKind
 import app.liora.server.withServer
 import io.ktor.client.HttpClient
 import io.ktor.client.request.forms.submitForm
@@ -11,11 +8,9 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
-import io.ktor.client.statement.readRawBytes
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.parameters
-import kotlinx.coroutines.flow.first
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -24,7 +19,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 
-/** The server's pages: setting the password, signing in, and what's on the home page. */
+/** The server's own pages: setting the password and signing in. */
 class PagesTest {
     private val clock = TestClock()
 
@@ -42,8 +37,10 @@ class PagesTest {
                 "aren’t the same" in browser.setUp(server.setupCode.show().text, repeat = "another one").bodyAsText(),
             )
 
-            assertEquals(HttpStatusCode.SeeOther, browser.setUp(server.setupCode.show().text).status)
-            assertTrue("Connect a phone" in browser.get("/server").bodyAsText())
+            // On to connecting a phone, the first thing to do here.
+            assertEquals("/#server", browser.setUp(server.setupCode.show().text).headers[HttpHeaders.Location])
+            assertTrue(browser.isIn())
+            assertEquals("/#server", browser.get("/server").headers[HttpHeaders.Location])
             // Set once: nobody else gets to.
             browser().setUp(server.setupCode.show().text, "someone else's")
             assertTrue(server.password.check(PASSWORD))
@@ -56,10 +53,13 @@ class PagesTest {
             val browser = browser()
             assertTrue("Good to see you" in browser.get("/").bodyAsText())
             assertTrue("That’s not the password." in browser.signIn("nope").bodyAsText())
-            assertFalse("Connect a phone" in browser.get("/").bodyAsText())
+            assertFalse(browser.isIn())
             browser.signIn()
-            assertTrue("Connect a phone" in browser.get("/server").bodyAsText())
+            assertTrue(browser.isIn())
 
+            val elsewhere = browser.submitForm("/sign-out") { header(HttpHeaders.Origin, "https://example.com") }
+            assertEquals(HttpStatusCode.Forbidden, elsewhere.status)
+            assertTrue(browser.isIn())
             browser.submitForm("/sign-out")
             assertTrue("Good to see you" in browser.get("/").bodyAsText())
         }
@@ -82,104 +82,9 @@ class PagesTest {
             val browser = browser()
             browser.signIn()
             clock.advance(20.days)
-            assertTrue("Connect a phone" in browser.get("/server").bodyAsText())
+            assertTrue(browser.isIn())
             clock.advance(31.days)
             assertTrue("Good to see you" in browser.get("/").bodyAsText())
-        }
-
-    @Test
-    fun theHomePageShowsWhereToConnectAndWhoIs() =
-        withServer(clock) { server ->
-            val browser = signedIn(server)
-            val home =
-                browser
-                    .get("/server") {
-                        header(HttpHeaders.XForwardedProto, "https")
-                        header(HttpHeaders.XForwardedHost, "liora.example.ts.net")
-                    }.bodyAsText()
-            assertTrue("https://liora.example.ts.net" in home)
-            assertTrue(server.pairingCode.show().text in home)
-            assertTrue("None yet" in home)
-            // Opened on the server itself, the address would lead a phone to itself.
-            assertTrue("can’t reach the server as “localhost”" in browser.get("/server").bodyAsText())
-
-            val before = browser.get("/state").bodyAsText()
-            assertEquals(before, browser.get("/state").bodyAsText())
-            server.access.letIn(AccessKind.Device, "phone", "<b>Fold</b>")
-            assertTrue(before != browser.get("/state").bodyAsText())
-            assertTrue("&lt;b&gt;Fold&lt;/b&gt;" in browser.get("/server").bodyAsText())
-
-            browser.submitForm("/devices/phone/disconnect")
-            assertTrue(
-                server.access.devices
-                    .first()
-                    .isEmpty(),
-            )
-        }
-
-    @Test
-    fun backupsAreMadeAndDownloaded() =
-        withServer(clock) { server ->
-            server.liora.routines.save(Routine(id = "push", name = "Push"))
-            val browser = signedIn(server)
-            browser.submitForm("/backups")
-            val name =
-                server.backups
-                    .all()
-                    .single()
-                    .name
-            assertTrue("/backups/$name" in browser.get("/server").bodyAsText())
-            val file = browser.get("/backups/$name")
-            assertTrue(name in assertNotNull(file.headers[HttpHeaders.ContentDisposition]))
-            assertEquals(
-                "PK",
-                file
-                    .readRawBytes()
-                    .take(2)
-                    .toByteArray()
-                    .decodeToString(),
-            )
-
-            assertEquals(HttpStatusCode.NotFound, browser.get("/backups/server.db").status)
-            // Not for just anyone.
-            assertFalse("PK" in browser().get("/backups/$name").bodyAsText())
-        }
-
-    @Test
-    fun otherSitesCantPressTheButtons() =
-        withServer(clock) { server ->
-            val browser = signedIn(server)
-            server.access.letIn(AccessKind.Device, "phone", "Fold")
-            val answer =
-                browser.submitForm(
-                    "/devices/phone/disconnect",
-                ) { header(HttpHeaders.Origin, "http://localhost:3000") }
-            assertEquals(HttpStatusCode.Forbidden, answer.status)
-            assertEquals(
-                1,
-                server.access.devices
-                    .first()
-                    .size,
-            )
-        }
-
-    @Test
-    fun strangersChangeNothing() =
-        withServer(clock) { server ->
-            server.password.set(PASSWORD)
-            server.liora.routines.save(Routine(id = "push", name = "Push"))
-            server.access.letIn(AccessKind.Device, "phone", "Fold")
-            val stranger = browser()
-            stranger.submitForm("/devices/phone/disconnect")
-            stranger.submitForm("/backups")
-            assertEquals(
-                1,
-                server.access.devices
-                    .first()
-                    .size,
-            )
-            assertTrue(server.backups.all().isEmpty())
-            assertEquals(HttpStatusCode.Unauthorized, stranger.get("/state").status)
         }
 
     @Test
@@ -197,7 +102,7 @@ class PagesTest {
     @Test
     fun theLookIsServedAndNothingElse() =
         withServer(clock) {
-            for (file in listOf("style.css", "home.js", "sora.ttf", "logo.png")) {
+            for (file in listOf("style.css", "sora.ttf", "logo.png")) {
                 assertEquals(HttpStatusCode.OK, client.get("/web/$file").status, file)
             }
             for (path in listOf("/web/../seed/exercises.json", "/web/..%2Fversion.txt", "/web/nothing")) {
@@ -206,6 +111,9 @@ class PagesTest {
             assertEquals("ok", client.get("/health").bodyAsText())
             assertNotNull(client.get("/").headers["Content-Security-Policy"])
         }
+
+    /** Whether it gets to see the training. */
+    private suspend fun HttpClient.isIn() = "id=\"root\"" in get("/").bodyAsText()
 
     private suspend fun HttpClient.setUp(
         code: String,

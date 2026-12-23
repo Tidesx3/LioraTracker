@@ -26,15 +26,23 @@ class WebTypesTest {
             Workout.serializer(),
             Progress.serializer(),
             ExerciseInList.serializer(),
+            Found.serializer(),
             ExercisePage.serializer(),
             Body.serializer(),
+            Routines.serializer(),
+            RoutinePage.serializer(),
+            WorkoutDraft.serializer(),
+            LastSets.serializer(),
+            ServerPage.serializer(),
+            AgentLetIn.serializer(),
+            Refused.serializer(),
         ).forEach { collect(it.descriptor) }
 
         val written = interfaces() + choices()
         val answered = seen.mapValues { (_, descriptor) -> descriptor.lines() }
         for ((name, lines) in answered) assertEquals(lines, written[name], "$name in types.ts")
-        // Api is what the pages ask, not an answer.
-        assertEquals(answered.keys, written.keys - "Api")
+        // Api is what the pages ask, not an answer, and what a change answers depends on what was changed.
+        assertEquals(answered.keys, written.keys - "Api" - "Changed")
     }
 
     /** The class or choice behind [descriptor], and all it's made of. */

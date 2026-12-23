@@ -137,12 +137,23 @@ interface State {
   earned: number
 }
 
-export interface NextUp {
-  routine: string
-  exercises: { id: string; sets: number; minReps: number; maxReps: number; weight?: number; step?: number }[]
+export interface PlannedUp {
+  id: string
+  sets: number
+  minReps: number
+  maxReps: number
+  weight?: number
+  step?: number
 }
 
-function train(): { workouts: DemoWorkout[]; next: NextUp } {
+/** A routine as its next start would have it. */
+export interface DemoRoutine {
+  id: string
+  name: string
+  exercises: PlannedUp[]
+}
+
+function train(): { workouts: DemoWorkout[]; routines: DemoRoutine[]; next: string } {
   const roll = dice(7)
   const states = new Map<string, State>()
   for (const plan of Object.values(PLANS).flat()) {
@@ -202,22 +213,25 @@ function train(): { workouts: DemoWorkout[]; next: NextUp } {
     }
   }
 
-  const routine = ROTATION[workouts.length % ROTATION.length]!
-  const exercises = PLANS[routine]!.map((plan) => {
-    const state = states.get(plan.name)!
-    return {
-      id: slug(plan.name),
-      sets: plan.sets,
-      minReps: plan.reps[0],
-      maxReps: plan.reps[1],
-      weight: state.weight,
-      step: state.earned || undefined,
-    }
-  })
-  return { workouts, next: { routine, exercises } }
+  const routines = ROTATION.map((name) => ({
+    id: slug(name),
+    name,
+    exercises: PLANS[name]!.map((plan) => {
+      const state = states.get(plan.name)!
+      return {
+        id: slug(plan.name),
+        sets: plan.sets,
+        minReps: plan.reps[0],
+        maxReps: plan.reps[1],
+        weight: state.weight,
+        step: state.earned || undefined,
+      }
+    }),
+  }))
+  return { workouts, routines, next: slug(ROTATION[workouts.length % ROTATION.length]!) }
 }
 
-export const { workouts, next } = train()
+export const { workouts, routines, next } = train()
 export const noteOf = (exercise: string): Said | undefined => NOTES[exercise]
 
 const round = (value: number) => Math.round(value * 10) / 10

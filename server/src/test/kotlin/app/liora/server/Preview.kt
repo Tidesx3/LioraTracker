@@ -17,9 +17,11 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.math.sin
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 
 /**
  * A server with made-up training on this computer only, to look at the web app with what the real rules answer:
@@ -29,7 +31,13 @@ import kotlin.time.Instant
 fun main(args: Array<String>) =
     inFolder { folder ->
         val clock = TestClock()
-        LioraServer(ServerConfig(folder), clock, zone = { TimeZone.UTC }).use { server ->
+        val began = TimeSource.Monotonic.markNow()
+        // The day is always the same, but time goes on: what just happened is "just now", then a minute ago.
+        val running =
+            object : Clock {
+                override fun now() = clock.now + began.elapsedNow()
+            }
+        LioraServer(ServerConfig(folder), running, zone = { TimeZone.UTC }).use { server ->
             server.start()
             runBlocking {
                 server.password.set("preview preview")

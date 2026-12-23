@@ -4,7 +4,10 @@ import { plusDays } from '../data/days'
 import type { Api, DayValue, Measurement, Photo as PhotoTaken, Pose } from '../data/types'
 import { type Figured, useWords } from '../texts'
 import { Silhouette } from '../ui/BodyFigure'
+import { useHands } from '../ui/Hands'
+import { Menu } from '../ui/Menu'
 import { Empty, Figure, Pane, Segments, useAnswer } from '../ui/parts'
+import { MeasureForm, PhotoForm, PhotoPicker } from './BodyForms'
 import { averageOf } from './Overview'
 
 const RANGES = { quarter: 91, half: 182, all: Infinity }
@@ -12,13 +15,19 @@ const RANGES = { quarter: 91, half: 182, all: Infinity }
 export function Body({ api }: { api: Api }) {
   const { t } = useWords()
   const body = useAnswer(api, (api) => api.body())?.answer
+  const [isMeasuring, setMeasuring] = useState(false)
+  const [file, setFile] = useState<File>()
   if (!body) return null
   const weights = body.measurements.find((one) => one.what === 'bodyweight')?.days
   const measured = body.measurements.filter((one) => one.what !== 'bodyweight')
   return (
     <div className="body-page">
-      <header className="page-head">
+      <header className="page-head with-actions">
         <h1>{t.body.title}</h1>
+        <PhotoPicker label={t.body.addPhoto} onPicked={setFile} />
+        <button type="button" className="main-action" onClick={() => setMeasuring(true)}>
+          {t.body.measure}
+        </button>
       </header>
       {!weights && measured.length === 0 && body.photos.length === 0 && (
         <Pane className="pane-roomy">
@@ -36,6 +45,8 @@ export function Body({ api }: { api: Api }) {
         </Pane>
       )}
       {body.photos.length > 0 && <Photos photos={body.photos} imageOf={api.photo} />}
+      {isMeasuring && <MeasureForm body={body} onClose={() => setMeasuring(false)} />}
+      {file && <PhotoForm file={file} onClose={() => setFile(undefined)} />}
     </div>
   )
 }
@@ -177,6 +188,8 @@ function Photos({ photos, imageOf }: { photos: PhotoTaken[]; imageOf: Api['photo
 
 function Photo({ photo, image, name }: { photo: PhotoTaken; image?: string; name: string }) {
   const { t, shortDay, plain, weight } = useWords()
+  const hands = useHands()
+  const [isEditing, setEditing] = useState(false)
   // The photo itself follows its entry a moment later.
   const [isMissing, setMissing] = useState(false)
   return (
@@ -191,7 +204,20 @@ function Photo({ photo, image, name }: { photo: PhotoTaken; image?: string; name
       <figcaption>
         <b>{shortDay(photo.day)}</b>
         {photo.weight !== undefined && <span>{plain(weight(photo.weight))}</span>}
+        <Menu
+          label={t.more}
+          items={[
+            { icon: 'edit', label: t.body.changePhoto, onPick: () => setEditing(true) },
+            {
+              icon: 'delete',
+              label: t.body.deletePhoto,
+              isDangerous: true,
+              onPick: () => void hands.change('delete_photo', { photo: photo.id }, t.body.photoDeleted),
+            },
+          ]}
+        />
       </figcaption>
+      {isEditing && <PhotoForm photo={photo} onClose={() => setEditing(false)} />}
     </figure>
   )
 }

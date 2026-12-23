@@ -145,10 +145,10 @@ internal class Measures(
 
     companion object {
         const val REST_SECONDS = 3_600
-        private const val DAY_SECONDS = 86_400
+        const val DAY_SECONDS = 86_400
         private const val HOUR_SECONDS = 3_600
-        private const val MAX_KILOGRAMS = 1_000.0
-        private const val MAX_METERS = 1_000_000.0
+        const val MAX_KILOGRAMS = 1_000.0
+        const val MAX_METERS = 1_000_000.0
         private const val DISTANCE_DIGITS = 2
         private const val WEIGHT = "a weight like 80, \"80 kg\" or \"175 lb\""
         private const val LENGTH = "a length like 82.5, \"82.5 cm\" or \"32.5 in\""

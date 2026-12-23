@@ -282,7 +282,7 @@ internal val editRoutine =
         RoutinesChanged(ids.map { shown(routine(it)) }, warnings.distinct().ifEmpty { null })
     }
 
-private fun entryOf(exercise: RoutineExercise) =
+internal fun entryOf(exercise: RoutineExercise) =
     Entry(
         id = exercise.id,
         exerciseId = exercise.exerciseId,
@@ -293,7 +293,7 @@ private fun entryOf(exercise: RoutineExercise) =
         sets = exercise.sets.map(::EntrySet),
     )
 
-private fun Routine.with(
+internal fun Routine.with(
     entries: List<Entry>,
     newId: () -> String,
 ): Routine {

@@ -3,7 +3,6 @@ package app.liora.server.web
 import app.liora.core.data.progression.ExerciseProgression
 import app.liora.core.domain.BodyMeasurements
 import app.liora.core.domain.ExerciseProgress
-import app.liora.core.domain.LastTime
 import app.liora.core.domain.LoadRounding
 import app.liora.core.domain.PersonalRecords
 import app.liora.core.domain.ProgressionReason
@@ -13,9 +12,9 @@ import app.liora.core.domain.RecordsBoard
 import app.liora.core.domain.sessionsByExercise
 import app.liora.core.model.FinishedWorkout
 import app.liora.core.model.GymProfile
-import app.liora.core.model.LoggedSet
 import app.liora.core.model.Mass
 import app.liora.core.model.MeasurementType
+import app.liora.core.model.Routine
 import app.liora.core.model.RoutineExercise
 import app.liora.core.model.SetType
 import app.liora.core.model.TrackingType
@@ -84,22 +83,22 @@ private suspend fun Desk.next(
 ): NextUp? {
     val turn = turns(all).firstOrNull() ?: return null
     val routine = routines().firstOrNull { it.id == turn.nextRoutineId } ?: return null
+    return NextUp(routine.id, routine.name, lastDone(routine), planned(routine, all, book))
+}
+
+/** The exercises of [routine] as starting it now has them. */
+internal suspend fun Desk.planned(
+    routine: Routine,
+    all: List<FinishedWorkout>,
+    book: ExerciseBook,
+): List<Planned> {
     val targets = liora.progression.targets(routine, now)
     val gym = liora.gyms.active.first()
-    // "Last time" is the same routine's, unless Settings say wherever it was.
-    val scope = routine.id.takeIf { settings().progression.lastTime == LastTime.SameRoutine }
-    val lastDone =
-        liora.history.lastDoneByRoutine
-            .first()[routine.id]
-    return NextUp(
-        routine = routine.name,
-        lastDone = lastDone?.let(::dayOf)?.toString(),
-        exercises =
-            routine.exercises.map { exercise ->
-                val lastWeight = lastSets(all, exercise.exerciseId, scope).mapNotNull { it.weight }.maxOrNull()
-                planned(exercise, book, targets[exercise.id], lastWeight, gym)
-            },
-    )
+    val scope = scopeOf(routine)
+    return routine.exercises.map { exercise ->
+        val last = lastSets(all, exercise.exerciseId, scope).filter { it.isWorkingSet }
+        planned(exercise, book, targets[exercise.id], last.mapNotNull { it.weight }.maxOrNull(), gym)
+    }
 }
 
 private fun planned(
@@ -119,7 +118,7 @@ private fun planned(
     return Planned(
         id = exercise.exerciseId,
         name = book.nameOf(exercise.exerciseId),
-        tracking = known?.trackingType ?: TrackingType.WeightReps,
+        tracking = book.trackingOf(exercise.exerciseId),
         sets = working.size,
         minReps = reps.minOfOrNull { it.min },
         maxReps = reps.maxOfOrNull { it.max },
@@ -140,25 +139,6 @@ private fun ProgressionReason.step(): Double? =
         is ProgressionReason.FirstSetReached -> (to - from).exact()
         else -> null
     }
-
-/** The working sets of the exercise's last session, in the routine with [routineId] or else anywhere. */
-private fun lastSets(
-    all: List<FinishedWorkout>,
-    exerciseId: String,
-    routineId: String?,
-): List<LoggedSet> {
-    val sessions =
-        all.asSequence().mapNotNull { workout ->
-            workout.exercises
-                .filter { it.exerciseId == exerciseId }
-                .flatMap { it.sets }
-                .filter { it.isWorkingSet }
-                .takeIf { it.isNotEmpty() }
-                ?.let { workout.routineId to it }
-        }
-    val last = sessions.firstOrNull { it.first == routineId } ?: sessions.firstOrNull()
-    return last?.second.orEmpty()
-}
 
 /** For each exercise the most telling record it last broke, the newest first. */
 private fun Desk.latestRecords(

@@ -1,17 +1,20 @@
 import { daysBetween, plusDays, weekStart } from '../days'
-import type { Source } from '../source'
+import { Declined, type Source } from '../source'
 import type {
   Api,
   Best,
   Day,
   DayValue,
+  EntryDraft,
   ExerciseLogged,
   Metric,
   MuscleSets,
+  Planned,
   RecordKind,
   RecordSet,
   RepMax,
   SetDone,
+  SetDraft,
   Totals,
   Tracking,
   WeekSum,
@@ -22,11 +25,14 @@ import {
   catalog,
   type DemoSession,
   type DemoWorkout,
+  type DemoRoutine,
   GOAL,
   measurements,
   next,
   noteOf,
   photoDays,
+  type PlannedUp,
+  routines,
   TODAY,
   workouts,
 } from './training'
@@ -145,6 +151,8 @@ const totalsOf = (done: DemoWorkout[]): Totals => ({
 const during = (from: Day, days: number) =>
   workouts.filter((workout) => dayOf(workout) >= from && dayOf(workout) < plusDays(from, days))
 
+const upNext = routines.find((routine) => routine.id === next)!
+
 const YEAR = 53
 const weeks = Array.from({ length: YEAR }, (_, nth): WeekSum => {
   const from = plusDays(weekStart(TODAY), (nth - YEAR + 1) * 7)
@@ -183,6 +191,30 @@ function training(language: 'en' | 'de'): Api {
     records: workout.exercises.filter((session) => isRecordIn(workout.id, session.id)).length,
   })
   const latest = [...workouts].reverse()
+  const lastDone = (routine: DemoRoutine) =>
+    latest.find((workout) => workout.routine === routine.name)?.start.slice(0, 10)
+  const planned = (exercise: PlannedUp): Planned => ({
+    ...exercise,
+    name: nameOf(exercise.id),
+    tracking: trackingOf(exercise.id),
+    ...(byId.get(exercise.id)!.equipment === 'barbell' && {
+      plates: platesFor(exercise.weight),
+      plateUnit: 'kg',
+    }),
+  })
+  const entry = (id: string, sets: SetDraft[]): EntryDraft => ({
+    exerciseId: id,
+    name: nameOf(id),
+    tracking: trackingOf(id),
+    sets,
+  })
+  const draftOf = ({ type, weight, reps, seconds }: SetDone): SetDraft => ({
+    type,
+    weight,
+    minReps: reps,
+    maxReps: reps,
+    seconds,
+  })
 
   const best = (exercise: string): Best => {
     const metric = metricsOf(exercise)[0]!
@@ -221,19 +253,10 @@ function training(language: 'en' | 'de'): Api {
           muscles: musclesOf(done),
         },
         next: {
-          routine: next.routine,
-          lastDone: latest
-            .map((workout) => ({ workout, day: dayOf(workout) }))
-            .find(({ workout }) => workout.routine === next.routine)?.day,
-          exercises: next.exercises.map((exercise) => ({
-            ...exercise,
-            name: nameOf(exercise.id),
-            tracking: trackingOf(exercise.id),
-            ...(byId.get(exercise.id)!.equipment === 'barbell' && {
-              plates: platesFor(exercise.weight),
-              plateUnit: 'kg' as const,
-            }),
-          })),
+          routineId: upNext.id,
+          routine: upNext.name,
+          lastDone: lastDone(upNext),
+          exercises: upNext.exercises.map(planned),
         },
         // One for each exercise, its latest.
         records: [...records]
@@ -304,6 +327,103 @@ function training(language: 'en' | 'de'): Api {
       }
     },
 
+    async workoutDraft(id) {
+      const workout = workouts.find((one) => one.id === id)
+      if (!workout) return undefined
+      return {
+        id,
+        name: workout.routine,
+        notes: workout.notes?.[language],
+        start: workout.start,
+        minutes: workout.minutes,
+        exercises: workout.exercises.map((session, nth) => ({
+          ...entry(
+            session.id,
+            session.sets.map((set, at) => ({ id: `${nth}-${at}`, ...draftOf(set) })),
+          ),
+          id: String(nth),
+        })),
+      }
+    },
+
+    async newWorkout(from) {
+      const routine = routines.find((one) => one.id === from)
+      return {
+        name: routine?.name,
+        start: `${TODAY}T08:41`,
+        minutes: 60,
+        routine: from,
+        exercises:
+          routine?.exercises.map((exercise) =>
+            entry(exercise.id, hard(sessionsOf.get(exercise.id)?.at(-1)?.session.sets ?? []).map(draftOf)),
+          ) ?? [],
+      }
+    },
+
+    async routines() {
+      return {
+        folders: [{ id: 'split', name: language === 'de' ? 'Vierer-Split' : 'Four-day split', rotation: true, next }],
+        routines: routines.map((routine) => ({
+          id: routine.id,
+          name: routine.name,
+          folder: 'split',
+          exercises: routine.exercises.map((exercise) => nameOf(exercise.id)),
+          sets: sum(routine.exercises.map((exercise) => exercise.sets)),
+          lastDone: lastDone(routine),
+        })),
+      }
+    },
+
+    async routine(id) {
+      const routine = routines.find((one) => one.id === id)
+      if (!routine) return undefined
+      const done = workouts.filter((workout) => workout.routine === routine.name)
+      return {
+        routine: {
+          id,
+          name: routine.name,
+          folder: 'split',
+          exercises: routine.exercises.map(({ id, sets, minReps, maxReps, weight }, nth) => ({
+            ...entry(
+              id,
+              Array.from({ length: sets }, (_, at) => ({
+                id: `${nth}-${at}`,
+                type: 'normal',
+                weight,
+                ...(trackingOf(id) === 'duration' ? { seconds: minReps } : { minReps, maxReps }),
+              })),
+            ),
+            id: String(nth),
+            progression: weight ? 'double' : undefined,
+          })),
+        },
+        folder: language === 'de' ? 'Vierer-Split' : 'Four-day split',
+        planned: routine.exercises.map(planned),
+        notes: routine.exercises.map((exercise) => noteOf(exercise.id)?.[language] ?? ''),
+        lastDone: lastDone(routine),
+        times: done.length,
+        muscles: musclesOf(done.slice(-1)),
+      }
+    },
+
+    async lastSets(exercise) {
+      return { sets: (sessionsOf.get(exercise)?.at(-1)?.session.sets ?? []).map(draftOf) }
+    },
+
+    async warmups(_, weight) {
+      const step = (share: number) => Math.max(BAR, Math.round((weight * share) / 2.5) * 2.5)
+      const ramp = [
+        { weight: BAR, reps: 10 },
+        { weight: step(0.55), reps: 5 },
+        { weight: step(0.8), reps: 3 },
+      ]
+      return {
+        sets: ramp
+          .filter((set) => set.weight < weight)
+          .map((set): SetDraft => ({ type: 'warmup', weight: set.weight, minReps: set.reps, maxReps: set.reps })),
+      }
+    },
+
     async progress() {
       return {
         streak,
@@ -318,12 +438,25 @@ function training(language: 'en' | 'de'): Api {
       }
     },
 
+    // The server finds more: other names, typos.
+    async found(text) {
+      const plain = (one: string) => one.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+      const words = plain(text).split(/\s+/)
+      const names = (exercise: (typeof catalog)[number]) => plain(Object.values(exercise.names).join(' '))
+      return {
+        ids: catalog.filter((one) => words.every((word) => names(one).includes(word))).map((one) => one.id),
+      }
+    },
+
     async exercises() {
       return catalog.map((exercise) => ({
         id: exercise.id,
         name: exercise.names[language],
-        also: Object.values(exercise.names).filter((name) => name !== exercise.names[language]),
         primary: exercise.primary,
+        tracking: exercise.tracking,
+        equipment: exercise.equipment,
+        own: false,
+        hidden: false,
         sessions: sessionsOf.get(exercise.id)?.length ?? 0,
         lastDone: sessionsOf.get(exercise.id)?.at(-1)?.workout.start.slice(0, 10),
       }))
@@ -353,6 +486,13 @@ function training(language: 'en' | 'de'): Api {
         primary: exercise.primary,
         secondary: exercise.secondary,
         note: noteOf(id)?.[language],
+        own: false,
+        hidden: false,
+        usualRest: 120,
+        usualWarmupRest: 60,
+        routines: routines
+          .filter((routine) => routine.exercises.some((one) => one.id === id))
+          .map(({ id, name }) => ({ id, name })),
         stalledWeeks: done.length > 0 ? weeksSince(stalledSince(id)) : undefined,
         metrics: metrics.map((metric) => ({ metric, points: pointsOf(id, metric) })),
         records: metrics.flatMap((metric) => {
@@ -387,6 +527,40 @@ function training(language: 'en' | 'de'): Api {
     },
 
     photo: () => undefined,
+
+    async server() {
+      return {
+        address: 'http://192.168.178.20:5467',
+        code: '4F7K-29QX',
+        phones: [{ id: 'phone', name: language === 'de' ? 'Handy' : 'Phone', seen: `${TODAY}T09:36`, mayWrite: true }],
+        agents: [{ id: 'claude', name: 'Claude', seen: `${TODAY}T08:58`, mayWrite: true }],
+        changes: [
+          {
+            id: 'c2',
+            at: `${TODAY}T08:58`,
+            by: 'Claude',
+            things: [{ what: 'routines', did: 'changed', name: 'Legs', id: 'legs' }],
+            undone: false,
+            canTurn: true,
+          },
+          {
+            id: 'c1',
+            at: `${plusDays(TODAY, -2)}T19:20`,
+            things: [{ what: 'measurements', did: 'added', day: plusDays(TODAY, -2), id: 'm' }],
+            undone: false,
+            canTurn: true,
+          },
+        ],
+        backups: [0, 1, 2].map((ago) => ({
+          name: `liora-${plusDays(TODAY, -ago)}.zip`,
+          at: `${plusDays(TODAY, -ago)}T03:00`,
+          bytes: 3_400_000 - ago * 12_000,
+        })),
+        backupFailed: false,
+        newerPhone: false,
+        version: '0.4.12',
+      }
+    },
   }
 }
 
@@ -401,4 +575,5 @@ export const demo: Source = {
     state: '',
   }),
   training,
+  change: () => Promise.reject(new Declined('demo')),
 }

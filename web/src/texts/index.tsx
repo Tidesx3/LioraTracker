@@ -33,8 +33,25 @@ const MEASURED_IN: Record<Metric | RecordKind, 'weight' | 'reps' | 'time' | 'dis
   best_pace: 'pace',
 }
 
+/** How a value is written into a field, and read out of it again. */
+export interface Typing<Value> {
+  write: (value: Value) => string
+  read: (text: string) => { value: Value | undefined } | 'wrong'
+}
+export interface Range {
+  min: number
+  max: number
+}
+
+const MOST_REPS = 10_000
+const MOST_SECONDS = 24 * 3_600
+/** As long as anyone rests. */
+export const MOST_REST = 3_600
+
 /** A figure and its unit, apart: the unit is set smaller. */
 export type Figured = [figure: string, unit: string]
+
+const sent = (stored: number, unit: keyof typeof SIZE) => `${Number((stored / SIZE[unit]).toFixed(3))} ${unit}`
 
 /** Texts in one language, and numbers, units and dates the way that language writes them. */
 export class Words {
@@ -73,8 +90,6 @@ export class Words {
     const unit = this.distanceUnit(tracking)
     return [this.number(meters / SIZE[unit]), unit]
   }
-  private distanceUnit = (tracking: Tracking) =>
-    tracking === 'distance_duration' ? this.units.distance : this.units.distance === 'km' ? 'm' : 'yd'
 
   /** Seconds as a clock shows them: 0:45, 1:30, 1:05:00. */
   clock = (seconds: number) => {
@@ -148,6 +163,16 @@ export class Words {
   plain = (...figures: Figured[]) =>
     figures.map(([figure, unit]) => (unit ? `${figure}${NBSP}${unit}` : figure)).join(NBSP)
 
+  /** How big a file is. */
+  size = (bytes: number) => {
+    const [value, unit] = bytes < 1e6 ? [bytes / 1e3, 'kilobyte'] : [bytes / 1e6, 'megabyte']
+    return new Intl.NumberFormat(this.language, {
+      style: 'unit',
+      unit,
+      maximumFractionDigits: value < 10 ? 1 : 0,
+    }).format(value)
+  }
+
   /** What a set says, piece by piece, and what stands between them. */
   setParts = (set: SetDone, tracking: Tracking): { parts: Figured[]; between: '×' | '·' } => {
     const weight = set.weight === undefined ? undefined : this.weight(set.weight)
@@ -165,6 +190,75 @@ export class Words {
     const { parts, between } = this.setParts(set, tracking)
     return parts.map((part) => this.plain(part)).join(` ${between} `) || '–'
   }
+
+  /** A number as people type it, with a comma or a point; [size] is how much one of the shown ones is as it's stored. */
+  private typed = (digits: number, size: number, most: number, least = 0): Typing<number> => {
+    const format = new Intl.NumberFormat(this.language, { maximumFractionDigits: digits, useGrouping: false })
+    return {
+      write: (value) => format.format(value / size),
+      read: (text) => {
+        const plain = text.trim().replace(',', '.')
+        if (plain === '') return { value: undefined }
+        const value = Number(plain) * size
+        // Hundredths of a gram are only what counting in binary leaves behind.
+        return /^\d*\.?\d*$/.test(plain) && value >= least && value <= most
+          ? { value: Math.round(value * 1e6) / 1e6 }
+          : 'wrong'
+      },
+    }
+  }
+  typeWeight = () => this.typed(DIGITS[this.units.weight], SIZE[this.units.weight], 1_000)
+  typeLength = () => this.typed(1, SIZE[this.units.length], 5)
+  typeDistance = (tracking: Tracking) => this.typed(2, SIZE[this.distanceUnit(tracking)], 1_000_000)
+  typePercent = () => this.typed(1, 1, 99)
+  /** How hard it was, in halves from 1 to 10. */
+  typeEffort = (): Typing<number> => {
+    const { write, read } = this.typed(1, 1, 10, 1)
+    return {
+      write,
+      read: (text) => {
+        const it = read(text)
+        return it !== 'wrong' && it.value !== undefined && it.value % 0.5 !== 0 ? 'wrong' : it
+      },
+    }
+  }
+  /** A weight or a length as an operation takes it, in the unit it was typed in, so nothing is lost on the way. */
+  sentWeight = (kilograms: number) => sent(kilograms, this.units.weight)
+  sentLength = (meters: number) => sent(meters, this.units.length)
+
+  /** Reps, or a range of them: "8", "8-12", as it comes. */
+  typeReps = (canRange: boolean): Typing<Range> => ({
+    write: ({ min, max }) => (min === max ? String(min) : `${min}–${max}`),
+    read: (text) => {
+      if (text.trim() === '') return { value: undefined }
+      const [, low, top = low] = /^\s*(\d{1,5})(?:\s*(?:-|–|—|to|bis)\s*(\d{1,5}))?\s*$/i.exec(text) ?? []
+      const [min, max] = [Number(low), Number(top)]
+      if (low === undefined || max > MOST_REPS || (!canRange && min !== max)) return 'wrong'
+      return min <= max ? { value: { min, max } } : 'wrong'
+    },
+  })
+  /** A time in seconds: "1:30", "1,30" as a keypad for numbers has it, or "90". */
+  typeTime = (most = MOST_SECONDS): Typing<number> => ({
+    write: this.clock,
+    read: (text) => {
+      if (text.trim() === '') return { value: undefined }
+      if (!/^\s*\d{1,5}([:.,][0-5]?\d){0,2}\s*$/.test(text)) return 'wrong'
+      const value = text.split(/[:.,]/).reduce((sum, part) => sum * 60 + Number(part), 0)
+      return value <= most ? { value } : 'wrong'
+    },
+  })
+  /** How long a workout took, in minutes: "75", or "1:15". */
+  typeMinutes = (): Typing<number> => ({
+    write: String,
+    read: (text) => {
+      if (!/^\s*\d{1,4}([:.,][0-5]\d)?\s*$/.test(text)) return 'wrong'
+      const value = text.split(/[:.,]/).reduce((sum, part) => sum * 60 + Number(part), 0)
+      return value >= 1 && value * 60 <= MOST_SECONDS ? { value } : 'wrong'
+    },
+  })
+  /** What a set's distance is counted in. */
+  distanceUnit = (tracking: Tracking) =>
+    tracking === 'distance_duration' ? this.units.distance : this.units.distance === 'km' ? 'm' : 'yd'
 
   date = (day: Day, options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(this.language, { ...options, timeZone: 'UTC' }).format(toDate(day))

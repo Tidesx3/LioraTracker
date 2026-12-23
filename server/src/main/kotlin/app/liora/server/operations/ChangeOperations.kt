@@ -4,7 +4,6 @@ import app.liora.core.data.backup.CopyPart
 import app.liora.core.data.backup.ExportFileException
 import app.liora.core.data.backup.InvalidBackupException
 import app.liora.server.agents.CantUndoException
-import app.liora.server.agents.Changer
 import app.liora.server.backup.BackupFile
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
@@ -129,13 +128,21 @@ internal object UndoChange : Operation(
         val trial = arguments.isTrial()
         val asked = readArguments(input, JsonObject(arguments - TRIAL))
         try {
-            val by = Changer(desk.agent)
-            val made = desk.server.changes.undo(by, asked.change.trim(), asked.redo, asked.force, trial)
+            val made = desk.server.changes.undo(desk.changer, asked.change.trim(), asked.redo, asked.force, trial)
             return Answer(desk.changeAnswer(made, trial))
         } catch (e: CantUndoException) {
-            cantDo(words(e, asked.redo))
+            cantDo(words(e, asked.redo), e.refusal)
         }
     }
+
+    private val CantUndoException.refusal: Refusal
+        get() =
+            when (this) {
+                is CantUndoException.Unknown -> Refusal.Gone
+                is CantUndoException.Already -> Refusal.Already
+                is CantUndoException.TooLongAgo -> Refusal.TooLongAgo
+                is CantUndoException.ChangedSince -> Refusal.ChangedSince
+            }
 
     private fun words(
         problem: CantUndoException,
@@ -288,7 +295,7 @@ internal class MakeChanges(
         val wanted = readArguments(serializer<MakeChangesInput>(), JsonObject(arguments - TRIAL)).changes
         if (wanted.isEmpty()) cantDo("$CHANGES: at least one is needed")
         val made =
-            desk.server.changes.make(Changer(desk.agent), name, trial) {
+            desk.server.changes.make(desk.changer, name, trial) {
                 wanted.mapIndexed { index, change -> make(desk, change, index) }
             }
         return Answer(desk.changeAnswer(made, trial, buildJsonObject { put("results", JsonArray(made.result)) }))

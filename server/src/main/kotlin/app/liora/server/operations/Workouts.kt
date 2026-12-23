@@ -25,7 +25,7 @@ internal class WorkoutReader(
     /** The records each set broke when it was logged, by set id. */
     val records: Map<String, Set<RecordKey>> by lazy { HistoryRecords.of(all, formula, ::trackingOf) }
 
-    fun trackingOf(exerciseId: String): TrackingType = book[exerciseId]?.trackingType ?: TrackingType.WeightReps
+    fun trackingOf(exerciseId: String): TrackingType = book.trackingOf(exerciseId)
 
     fun volumeKg(workout: FinishedWorkout): Double = workout.exercises.sumOf(::volumeKg)
 

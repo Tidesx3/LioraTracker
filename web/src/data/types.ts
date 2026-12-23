@@ -178,6 +178,7 @@ export interface Week {
 }
 
 export interface NextUp {
+  routineId: string
   routine: string
   lastDone?: Day
   exercises: Planned[]
@@ -306,11 +307,20 @@ export interface Best {
 export interface ExerciseInList {
   id: string
   name: string
-  /** Its other names, which find it too. */
-  also: string[]
   primary: Muscle[]
+  tracking: Tracking
+  equipment: Equipment
+  /** One the user made, not one of the built-in ones. */
+  own: boolean
+  /** Out of the way: it isn't in the list, nor to pick. */
+  hidden: boolean
   sessions: number
   lastDone?: Day
+}
+
+/** What a search found, the best match first. */
+export interface Found {
+  ids: string[]
 }
 
 export interface ExercisePage {
@@ -322,6 +332,17 @@ export interface ExercisePage {
   secondary: Muscle[]
   /** The exercise's own note. */
   note?: string
+  own: boolean
+  hidden: boolean
+  /** Its own rests in seconds, 0 for none; the usual ones without. */
+  rest?: number
+  warmupRest?: number
+  usualRest: number
+  usualWarmupRest: number
+  /** What a step of its stack adds, when that isn't the gym's. */
+  loadStep?: number
+  /** The routines it's in. */
+  routines: RoutineNamed[]
   stalledWeeks?: number
   /** What can be charted, the one that tells its progress first. */
   metrics: Curve[]
@@ -329,6 +350,11 @@ export interface ExercisePage {
   repMaxes: RepMax[]
   /** Newest first. */
   sessions: Session[]
+}
+
+export interface RoutineNamed {
+  id: string
+  name: string
 }
 
 export interface Curve {
@@ -399,15 +425,234 @@ export interface Photo {
   weight?: number
 }
 
+export interface Routines {
+  folders: FolderInList[]
+  routines: RoutineInList[]
+}
+
+export interface FolderInList {
+  id: string
+  name: string
+  /** Its routines take turns, and then whose turn it is: a routine's id. */
+  rotation: boolean
+  next?: string
+}
+
+export interface RoutineInList {
+  id: string
+  name: string
+  /** The id of its folder. */
+  folder?: string
+  exercises: string[]
+  /** Its working sets. */
+  sets: number
+  lastDone?: Day
+}
+
+export interface RoutinePage {
+  routine: RoutineDraft
+  /** What its folder is called. */
+  folder?: string
+  /** Its exercises as the next start will have them, in the routine's order. */
+  planned: Planned[]
+  /** Each exercise's own note, empty for one without. */
+  notes: string[]
+  lastDone?: Day
+  /** How often it was done. */
+  times: number
+  muscles: MuscleSets
+}
+
+/** A routine as it's edited: it's sent back whole. */
+export interface RoutineDraft {
+  /** None for a new one. */
+  id?: string
+  /** Another one once the routine was changed. */
+  version?: string
+  name: string
+  notes?: string
+  /** The id of its folder. */
+  folder?: string
+  exercises: EntryDraft[]
+}
+
+export interface WorkoutDraft {
+  /** None for a new one. */
+  id?: string
+  /** Another one once the workout was changed. */
+  version?: string
+  name?: string
+  notes?: string
+  start: Moment
+  minutes: number
+  /** The id of the routine it followed. */
+  routine?: string
+  exercises: EntryDraft[]
+}
+
+export type Progression = 'double'
+
+/** An exercise in a routine or a workout. */
+export interface EntryDraft {
+  /** None for a new one. */
+  id?: string
+  exerciseId: string
+  name: string
+  tracking: Tracking
+  /** Those next to each other with the same letter are a superset. */
+  superset?: string
+  /** Seconds; the exercise's own rest, or the usual, without it. */
+  rest?: number
+  /** A workout's: what was written about it that day. */
+  note?: string
+  /** A routine's: how it moves on. */
+  progression?: Progression
+  sets: SetDraft[]
+}
+
+export interface SetDraft {
+  /** None for a new one. */
+  id?: string
+  type: SetType
+  weight?: number
+  minReps?: number
+  /** The same as the least, unless a routine gives a range. */
+  maxReps?: number
+  seconds?: number
+  meters?: number
+  rpe?: number
+}
+
+/** Sets to start from: last time's, or a ramp of warm-ups. */
+export interface LastSets {
+  sets: SetDraft[]
+}
+
+/** The page about the server itself. */
+export interface ServerPage {
+  /** Where phones and agents find the server. */
+  address: string
+  /** Lets a phone in, once. */
+  code: string
+  /** The two of them to scan; none on the server's own machine, whose address there is no use elsewhere. */
+  qr?: QrDrawing
+  phones: Connected[]
+  agents: Connected[]
+  /** What was changed here lately, by agents and on these pages, newest first. */
+  changes: ChangeMade[]
+  /** Newest first. */
+  backups: BackupKept[]
+  /** The last one couldn't be made. */
+  backupFailed: boolean
+  /** A phone runs a newer Liora than the server, which can't read what it sends then. */
+  newerPhone: boolean
+  version: string
+}
+
+export interface QrDrawing {
+  /** How many squares a side has. */
+  size: number
+  /** The dark ones, as an SVG path. */
+  path: string
+}
+
+/** A phone or an agent. */
+export interface Connected {
+  id: string
+  name: string
+  /** When it was last here; none before its first time. */
+  seen?: Moment
+  mayWrite: boolean
+}
+
+export interface ChangeMade {
+  id: string
+  at: Moment
+  /** The agent's name; none for the user, on these pages. */
+  by?: string
+  things: ThingChanged[]
+  undone: boolean
+  /** Whether it can still be undone, or made again. */
+  canTurn: boolean
+}
+
+export type Part = 'workouts' | 'routines' | 'folders' | 'exercises' | 'measurements' | 'photos' | 'gyms' | 'settings'
+export type Did = 'added' | 'changed' | 'deleted'
+
+export interface ThingChanged {
+  what: Part
+  did: Did
+  /** What it's called, as far as it has a name. */
+  name?: string
+  /** The day a workout, a measurement or a photo is from. */
+  day?: Day
+  id: string
+}
+
+export interface BackupKept {
+  /** What to download it by. */
+  name: string
+  at: Moment
+  bytes: number
+}
+
+/** An agent let in just now, and its token, which nobody can read again. */
+export interface AgentLetIn {
+  id: string
+  token: string
+}
+
+export type Refusal =
+  | 'gone'
+  | 'changed_since'
+  | 'already'
+  | 'too_long_ago'
+  | 'name_taken'
+  | 'in_use'
+  | 'sets_logged'
+  | 'not_yet'
+  | 'not_a_photo'
+  | 'no_copy'
+  | 'other'
+
+/** Something that couldn't be done, and in English why, for what the page has no words for. */
+export interface Refused {
+  why: Refusal
+  message: string
+}
+
+/** What a change answers: what to undo it by, unless nothing changed, and the ids of what it made. */
+export interface Changed {
+  changeId?: string
+  id?: string
+  routineId?: string
+  folderId?: string
+  photo?: string
+  token?: string
+}
+
 /** Everything the pages ask for; what's undefined isn't there (any more). */
 export interface Api {
   overview(): Promise<Overview>
   history(): Promise<WorkoutBrief[]>
   workout(id: string): Promise<Workout | undefined>
+  /** The workout to correct it. */
+  workoutDraft(id: string): Promise<WorkoutDraft | undefined>
+  /** One to fill in: empty, or as starting the routine fills it in. */
+  newWorkout(routine?: string): Promise<WorkoutDraft | undefined>
+  routines(): Promise<Routines>
+  routine(id: string): Promise<RoutinePage | undefined>
   progress(): Promise<Progress>
+  /** The most common ones first. */
   exercises(): Promise<ExerciseInList[]>
+  found(text: string): Promise<Found>
   exercise(id: string): Promise<ExercisePage | undefined>
+  /** The exercise's sets last time, in the routine if it was there. */
+  lastSets(exercise: string, routine?: string): Promise<LastSets | undefined>
+  /** A ramp of warm-ups up to a weight, as the gym in use can load it. */
+  warmups(exercise: string, weight: number): Promise<LastSets | undefined>
   body(): Promise<Body>
   /** Where a photo's image is; the made-up training has none. */
   photo(id: string): string | undefined
+  server(): Promise<ServerPage>
 }

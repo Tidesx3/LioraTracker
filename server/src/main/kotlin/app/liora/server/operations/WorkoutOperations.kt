@@ -253,7 +253,7 @@ internal fun named(
     field: String,
 ): String = name.trim().ifEmpty { cantDo("$field: missing") }
 
-private fun entryOf(exercise: WorkoutExercise) =
+internal fun entryOf(exercise: WorkoutExercise) =
     Entry(
         id = exercise.id,
         exerciseId = exercise.exerciseId,
@@ -267,7 +267,7 @@ private fun entryOf(exercise: WorkoutExercise) =
  * The workout with [entries] for its exercises. New sets were done right after the ones before them or, with
  * [spread], evenly over the workout, as nobody knows better.
  */
-private fun FinishedWorkout.with(
+internal fun FinishedWorkout.with(
     entries: List<Entry>,
     newId: () -> String,
     spread: Boolean = false,
@@ -304,7 +304,8 @@ private fun logged(
     return (set.logged ?: LoggedSet(newId())).copy(
         type = set.type,
         weight = set.weight,
-        reps = set.reps?.min,
+        // None at all is a number of reps too, though not one to aim for.
+        reps = set.reps?.min ?: set.logged?.reps?.takeIf { it == 0 },
         duration = set.duration,
         distanceMeters = set.distanceMeters,
         rpe = set.rpe,
@@ -314,4 +315,4 @@ private fun logged(
 
 private const val MOST_LISTED = 100
 private const val MINUTE = 60
-private val LONGEST = (24 * 60).minutes
+internal val LONGEST = (24 * 60).minutes

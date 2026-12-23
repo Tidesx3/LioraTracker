@@ -131,6 +131,7 @@ internal class Week(
 
 @Serializable
 internal class NextUp(
+    val routineId: String,
     val routine: String,
     val lastDone: String?,
     val exercises: List<Planned>,
@@ -267,11 +268,21 @@ internal class Best(
 internal class ExerciseInList(
     val id: String,
     val name: String,
-    /** Its other names, which find it too. */
-    val also: List<String>,
     val primary: List<MuscleName>,
+    val tracking: Tracking,
+    val equipment: EquipmentKind,
+    /** One the user made, not one of the built-in ones. */
+    val own: Boolean,
+    /** Out of the way: it isn't in the list, nor to pick. */
+    val hidden: Boolean,
     val sessions: Int,
     val lastDone: String?,
+)
+
+/** What a search found, the best match first. */
+@Serializable
+internal class Found(
+    val ids: List<String>,
 )
 
 @Serializable
@@ -284,6 +295,17 @@ internal class ExercisePage(
     val secondary: List<MuscleName>,
     /** The exercise's own note. */
     val note: String?,
+    val own: Boolean,
+    val hidden: Boolean,
+    /** Its own rests in seconds, 0 for none; the usual ones without. */
+    val rest: Int?,
+    val warmupRest: Int?,
+    val usualRest: Long,
+    val usualWarmupRest: Long,
+    /** What a step of its stack adds, when that isn't the gym's. */
+    val loadStep: Amount?,
+    /** The routines it's in. */
+    val routines: List<RoutineNamed>,
     val stalledWeeks: Int?,
     /** What can be charted, the one that tells its progress first. */
     val metrics: List<Curve>,
@@ -291,6 +313,12 @@ internal class ExercisePage(
     val repMaxes: List<RepMax>,
     /** Newest first. */
     val sessions: List<Session>,
+)
+
+@Serializable
+internal class RoutineNamed(
+    val id: String,
+    val name: String,
 )
 
 @Serializable
@@ -322,6 +350,54 @@ internal class Session(
     val day: String,
     val sets: List<SetDone>,
     val isRecord: Boolean,
+)
+
+@Serializable
+internal class Routines(
+    val folders: List<FolderInList>,
+    val routines: List<RoutineInList>,
+)
+
+@Serializable
+internal class FolderInList(
+    val id: String,
+    val name: String,
+    /** Its routines take turns, and then whose turn it is: a routine's id. */
+    val rotation: Boolean,
+    val next: String?,
+)
+
+@Serializable
+internal class RoutineInList(
+    val id: String,
+    val name: String,
+    /** The id of its folder. */
+    val folder: String?,
+    val exercises: List<String>,
+    /** Its working sets. */
+    val sets: Int,
+    val lastDone: String?,
+)
+
+@Serializable
+internal class RoutinePage(
+    val routine: RoutineDraft,
+    /** What its folder is called. */
+    val folder: String?,
+    /** Its exercises as the next start will have them, in the routine's order. */
+    val planned: List<Planned>,
+    /** Each exercise's own note, empty for one without. */
+    val notes: List<String>,
+    val lastDone: String?,
+    /** How often it was done. */
+    val times: Int,
+    val muscles: Map<MuscleName, Amount>,
+)
+
+/** Sets to start from: last time's, or a ramp of warm-ups. */
+@Serializable
+internal class LastSets(
+    val sets: List<SetDraft>,
 )
 
 @Serializable

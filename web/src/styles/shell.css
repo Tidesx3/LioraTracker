@@ -86,6 +86,11 @@ main {
   transition: transform 0.5s var(--spring);
 }
 
+/* Elsewhere, on the server's page, no tab is open. */
+.chrome > ul.is-elsewhere::before {
+  opacity: 0;
+}
+
 .chrome > ul a {
   position: relative;
   display: flex;
@@ -136,7 +141,8 @@ a.server {
   transition: background 0.2s;
 }
 
-a.server:hover {
+a.server:hover,
+a.server[aria-current] {
   background: var(--field);
 }
 
@@ -203,8 +209,8 @@ a.server .icon:last-child {
     bottom: calc(0.875rem + env(safe-area-inset-bottom));
     left: 50%;
     z-index: 10;
-    grid-template-columns: repeat(5, 1fr);
-    width: min(calc(100% - 1.5rem), 30rem);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: min(calc(100% - 1.5rem), 34rem);
     padding: 0.3125rem;
     border-radius: 2rem;
     background: var(--float);
@@ -219,7 +225,7 @@ a.server .icon:last-child {
 
   .chrome > ul::before {
     inset: 0.3125rem auto auto 0.3125rem;
-    width: calc((100% - 0.625rem) / 5);
+    width: calc((100% - 0.625rem) / 6);
     border-radius: 1.7rem;
     transform: translateX(calc(var(--at) * 100%));
   }
@@ -230,5 +236,29 @@ a.server .icon:last-child {
     gap: 0.125rem;
     padding: 0;
     font-size: 0.6875rem;
+  }
+
+  /* Six words in the width of a phone. */
+  @media (width < 440px) {
+    .chrome > ul a {
+      font-size: 0.625rem;
+      letter-spacing: -0.02em;
+    }
+  }
+
+  /* On the narrowest only the tab that's open says its name. */
+  @media (width < 375px) {
+    .chrome > ul a:not([aria-current]) span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  /* A form has its own bar down there. */
+  .is-editing .chrome > ul {
+    display: none;
   }
 }

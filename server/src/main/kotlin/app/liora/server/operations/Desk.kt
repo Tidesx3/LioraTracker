@@ -12,8 +12,11 @@ import app.liora.core.model.FinishedWorkout
 import app.liora.core.model.GymProfile
 import app.liora.core.model.Routine
 import app.liora.core.model.RoutineFolder
+import app.liora.core.model.TrackingType
 import app.liora.server.LioraServer
 import app.liora.server.access.AccessEntity
+import app.liora.server.access.AccessKind
+import app.liora.server.agents.Changer
 import app.liora.server.liora.ServerLiora
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
@@ -41,6 +44,9 @@ internal class Desk(
     val zone: TimeZone = server.zone()
     val now: Instant = server.clock.now()
     val today: LocalDate get() = dayOf(now)
+
+    /** Who changes something here, as the log names them. */
+    val changer: Changer get() = if (agent.kind == AccessKind.Browser) Changer.ThePage else Changer(agent)
 
     /** What exercises are called in the answer. */
     val language: String get() = locale?.language ?: "en"
@@ -104,6 +110,8 @@ internal class ExerciseBook(
 
     fun nameOf(id: String): String = byId[id]?.name ?: "an exercise that’s gone ($id)"
 
+    fun trackingOf(id: String): TrackingType = byId[id]?.trackingType ?: TrackingType.WeightReps
+
     /** The exercise meant by [reference], its id or a name; what it's most like is named when there's none. */
     fun find(
         reference: String,
@@ -117,7 +125,7 @@ internal class ExerciseBook(
             } else {
                 "Did you mean ${close.joinToString(" or ") { "“${it.name}” (${it.id})" }}?"
             }
-        cantDo("$field: there’s no exercise “$reference”. $hint create_exercise makes a new one.")
+        cantDo("$field: there’s no exercise “$reference”. $hint create_exercise makes a new one.", Refusal.Gone)
     }
 
     fun findOrNull(reference: String): Exercise? =
@@ -158,6 +166,7 @@ internal fun <T> pick(
             val names = these.take(MOST_NAMED).joinToString { "“${name(it) ?: id(it)}”" }
             cantDo(
                 "There’s no $what “$reference”. " + if (names.isEmpty()) "There are none yet." else "There’s $names.",
+                Refusal.Gone,
             )
         }
 
@@ -178,7 +187,7 @@ internal suspend fun Desk.gym(reference: String): GymProfile = pick(gyms(), refe
 /** A workout by its id: several can share a name, and a day. */
 internal suspend fun Desk.workout(id: String): FinishedWorkout =
     workouts().firstOrNull { it.id == id.trim() }
-        ?: cantDo("There’s no workout with the id “$id”. list_workouts gives the ids.")
+        ?: cantDo("There’s no workout with the id “$id”. list_workouts gives the ids.", Refusal.Gone)
 
 /** What a part is called to agents. */
 internal val CopyPart.word: String

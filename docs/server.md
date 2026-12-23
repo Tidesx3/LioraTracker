@@ -2,14 +2,12 @@
 
 Liora has a small server for a computer of your own. Your phones sync with it in the background, like with Google
 Drive, and it keeps all your training there: workouts, routines, exercises, measurements and progress photos. Open it
-in a browser to look at all of that on a big screen. It backs everything up every night, and has a page for connecting
-phones and downloading backups. AI agents such as Claude Code and Hermes can work with it: ask one for a weekly review, or for a new push day, and the
-routine turns up on your phone.
+in a browser to look at all of that on a big screen, and to change it. It backs everything up every night. AI agents
+such as Claude Code and Hermes can work with it: ask one for a weekly review, or for a new push day, and the routine
+turns up on your phone.
 
 It's yours alone: one server for one person, no account anywhere, nothing sent to anyone else. Google Drive can stay
 on next to it, as a second place with a copy.
-
-Still to come: editing your training in the browser. See [PLAN.md](PLAN.md), Phase 5.
 
 ## What you need
 
@@ -61,11 +59,23 @@ password: how the week is going and what's next, every workout with what you did
 and records, the exercises, and your measurements and photos. It's in the language of your browser (or the one you pick
 at the bottom), in the units you use on the phone, and keeps up with it by itself. You stay signed in for 30 days.
 
-It shows finished workouts, as of the phone's last sync. For now it's to look at: change things on the phone, or have an
-AI agent do it.
+You can also change things there, with a keyboard and room for a whole routine at once:
 
-**Home server**, at the bottom left, leads to the server's own page (`/server`): the phones, AI agents and what they
-changed, and backups. "The page" below is that one.
+- **Routines:** make and edit them, put them in folders, turn a folder into a rotation, and drag everything into the
+  order you like.
+- **Workouts:** correct one, add one you forgot to log, or make it a routine.
+- **Exercises:** your own ones, notes, rests and weight steps, and replacing one everywhere.
+- **Body:** measurements for any day, and photos.
+
+What you change reaches the phone with its next sync, at the latest when you open Liora. Every change can be undone,
+right after it or for 30 days on the server's page. If the phone or an agent changed the same routine or workout while
+you had it open, Liora asks before it saves over that.
+
+It shows finished workouts, as of the phone's last sync: logging one as you train is for the phone, and so are the
+settings.
+
+**Home server**, at the bottom left, leads to the server's own page: the phones, AI agents, what was changed, and
+backups. "The page" below is that one.
 
 ## Away from home
 
@@ -156,9 +166,9 @@ the model you gave it. Photos only go there when the agent opens one.
 
 ### When it got something wrong
 
-- **Undo it.** The page lists what agents changed, each with an Undo button, for 30 days. Or tell the agent to undo it.
-  If something was changed again since, you're asked first. An undone change can be made again.
-- **Go back to a copy.** Before an agent changes anything, the server makes a copy of everything; what it does within ten
+- **Undo it.** The page lists what agents and you changed here, each with an Undo button, for 30 days. Or tell the agent
+  to undo it. If something was changed again since, you're asked first. An undone change can be made again.
+- **Go back to a copy.** Before anything is changed here, the server makes a copy of everything; what's done within ten
   minutes shares one. If the copy can't be made, nothing is changed. They're kept for 30 days in
   `/data/backups/before-agents`, apart from the nightly ones, and an agent can go back to any of them for you.
 

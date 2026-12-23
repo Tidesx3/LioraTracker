@@ -1,7 +1,6 @@
 package app.liora.server
 
 import app.liora.server.access.Access
-import app.liora.server.access.NewTokens
 import app.liora.server.access.OneTimeCode
 import app.liora.server.access.Password
 import app.liora.server.access.ServerDatabase
@@ -43,7 +42,6 @@ class LioraServer(
     val store = BatchStore(folder.resolve("store"), snapshotAfter)
     val liora = ServerLiora(config.database, store, clock, zone)
     val access = Access(database.accessDao(), clock)
-    val newTokens = NewTokens(clock)
     val password = Password(database.settingDao())
     val tries = Tries(clock)
 

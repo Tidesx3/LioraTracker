@@ -61,7 +61,7 @@ function NothingYet({ hasPhone }: { hasPhone: boolean }) {
           body={hasPhone ? t.overview.noneBody : t.overview.noPhoneBody}
         >
           {!hasPhone && (
-            <a className="main-action" href="/server">
+            <a className="main-action" href={link('server')}>
               {t.overview.connect}
             </a>
           )}
@@ -183,7 +183,7 @@ function Next({ next }: { next: NextUp }) {
       title={
         <>
           <small>{t.overview.next}</small>
-          {next.routine}
+          <a href={link('routines', next.routineId)}>{next.routine}</a>
         </>
       }
       aside={next.lastDone && <span className="quiet">{t.overview.lastDone(recentDayInside(next.lastDone))}</span>}
@@ -201,7 +201,7 @@ function Next({ next }: { next: NextUp }) {
   )
 }
 
-function PlannedSets({ exercise }: { exercise: Planned }) {
+export function PlannedSets({ exercise }: { exercise: Planned }) {
   const { t, weight, weightMoved, plain, clock, distance, sets } = useWords()
   const { minReps, maxReps, seconds, meters, tracking } = exercise
   const each = [

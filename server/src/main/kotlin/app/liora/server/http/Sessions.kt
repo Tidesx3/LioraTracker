@@ -6,13 +6,11 @@ import app.liora.server.access.AccessEntity
 import app.liora.server.access.AccessKind
 import io.ktor.http.Cookie
 import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.plugins.origin
 import io.ktor.server.request.header
 import io.ktor.server.request.receiveParameters
 import io.ktor.server.response.header
-import io.ktor.server.response.respond
 import io.ktor.server.routing.RoutingCall
 import java.util.UUID
 
@@ -63,20 +61,6 @@ internal suspend fun RoutingCall.trying(
     val right = attempt()
     if (right) server.tries.succeeded(from) else server.tries.failed(from)
     return right
-}
-
-/** A change made with a button on the server's page, by someone signed in; then back to it, or on to [then]. */
-internal suspend fun RoutingCall.changing(
-    server: LioraServer,
-    then: String = SERVER_PAGE,
-    change: suspend (AccessEntity) -> Unit,
-) {
-    val browser = signedIn(server)
-    if (browser != null) {
-        if (!isFromOurPage()) return respond(HttpStatusCode.Forbidden)
-        change(browser)
-    }
-    seeOther(then)
 }
 
 /** A form sent from the server's own page; null when another site sent it. */

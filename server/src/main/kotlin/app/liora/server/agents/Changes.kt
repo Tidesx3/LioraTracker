@@ -96,6 +96,9 @@ class Changes(
     /** The last [limit] changes, newest first. */
     fun last(limit: Int): Flow<List<LoggedChange>> = log.observeLast(limit).map { it.map(ChangeLine::toLogged) }
 
+    /** Tells whether anything was changed, undone or made again since it last read the same. */
+    suspend fun state(): String = log.state()
+
     /**
      * Makes [change] for [by], who asked for [operation]. Throws [NoCopyException] when there's no copy to go back
      * to, and what [change] throws; nothing has changed then. A [trial] does it all and takes it back again.

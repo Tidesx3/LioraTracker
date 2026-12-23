@@ -488,8 +488,9 @@ As of 2026-12-23:
   - **Results:** `tools/benchmark/results.mjs` prints the medians and frame percentiles, saves a run to
     `benchmark/results/` and compares against one.
   - **Not run on the phone yet** (TODO.md): the first profile and the first numbers.
-- **Phase 5 is planned** (2026-12-22, with the user) in parts 5a–5f (spec under the Phase 5 roadmap): the home
-  server, AI agents over MCP and the web app. **Next: 5f**, editing in the web app.
+- **Phase 5 is built** (2026-12-22 to 2026-12-23, planned with the user) in parts 5a–5f (spec under the Phase 5
+  roadmap): the home server, AI agents over MCP and the web app. **Next:** setting it up at home and going through the
+  checks in TODO.md, which includes the first run of the server image on GitHub. Then decide on Phase 6.
   - **5a (done, checked on the phone 2026-12-22): syncing with more than one store.** No schema change: `dirty`
     holds a bit per `SyncStore`, and an old 1 is Drive's. `SyncEngine` syncs with one store at a time, each with its
     own cursor, and marks what a store has by the version it has (`markStored`), pulled batches included, so two
@@ -528,7 +529,7 @@ As of 2026-12-23:
       the same address gets nothing. Only Liora's own error answers count; anything else is "out of reach".
     - **Pages** (kotlinx.html, no framework, English and German): setup with the code from the log, sign-in, the QR code
       (`http://host:5467/pair#ABCD-EFGH`, 20 minutes, five wrong tries end it), devices to disconnect, backups to
-      download or make. Since 5e they're at `/server`; 5f replaces them.
+      download or make. Since 5f all but setup and sign-in are in the web app.
     - **Backups** at 3 at night when something changed: the app's ZIP and `VACUUM INTO` of `server.db`, thinned out by
       `copiesToKeep`. `liora-server reset-password` works while the server runs.
     - **The phone:** Settings › Sync lists both places (`SyncStores` works out what the one line in Settings says), with a
@@ -583,6 +584,23 @@ As of 2026-12-23:
     - **Tests:** `WebAppTest` (every kind of set, through the real server), `WebTypesTest` (the page's types are the
       server's), and `./gradlew :server:preview` to look at it.
     - **Not tried yet** (TODO.md): real training next to the phone, photos, Firefox and Safari, and the Docker image.
+  - **5f (done, 2026-12-23): the web app, to edit with.** Routines in folders and rotations, adding and correcting
+    workouts, exercises of one's own, notes, measurements and photos, and the server's own page (`#server`; the old
+    `/server` leads there): phones, agents, what was changed, backups.
+    - **Every change is an operation** an agent has too, sent to `/app/do/<operation>` by a signed-in browser from the
+      server's own page. So it gets the same copy first, is in the same log as the user's own, and can be undone. Two
+      operations are only the editors' (`DraftOperations`): `save_routine` and `save_workout` take the whole draft and
+      keep the rows, and the digits, of what stayed as it was.
+    - **Nothing is lost by accident:** a draft carries the version it was opened at, and saving over something changed
+      meanwhile (a phone, an agent, another tab) asks first; so does leaving with unsaved changes, and undoing
+      something that was changed again since. What the server can't do it says as a reason (`Refusal`), which the page
+      puts in its own language.
+    - **The editors** follow the phone's: a weight typed first fills the empty sets below it, supersets by linking with
+      the next, warm-up ramps from the gym's plates, drag or arrow keys to put in order (`web/src/data/editing.ts`, with
+      tests in `web/test`). Searching exercises is the phone's search, typos included, done by the server.
+    - **Tests:** `WebChangesTest`, `ServerPageTest`, and every page tried in Edge with real clicks and typing against
+      `:server:preview`, whose clock now runs.
+    - **Not in it:** settings and gyms, which the phone and agents change.
 - **Roadmap reordered (2026-10-09, on request):** programs and progression, the widget and Wear OS move up to
   Phase 4; the self-hosted server and the web GUI move back to Phase 5, as they're not a priority now. AI
   stays Phase 6, since it runs on the server.

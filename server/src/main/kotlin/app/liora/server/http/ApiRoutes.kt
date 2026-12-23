@@ -49,7 +49,7 @@ private fun notAllowed(operation: String) =
     if (Operations[operation] == null) HttpStatusCode.NotFound else HttpStatusCode.Forbidden
 
 /** The request's body as arguments, none for an empty one; null when it isn't a JSON object. */
-private suspend fun RoutingCall.arguments(): JsonObject? {
+internal suspend fun RoutingCall.arguments(): JsonObject? {
     val body = received(MAX_ARGUMENTS)?.decodeToString() ?: return null
     if (body.isBlank()) return JsonObject(emptyMap())
     return try {

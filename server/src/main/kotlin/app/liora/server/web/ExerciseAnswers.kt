@@ -9,24 +9,31 @@ import app.liora.core.domain.sessionsByExercise
 import app.liora.core.domain.tellingRepMaxes
 import app.liora.server.operations.Desk
 
-/** Every exercise there is, but the hidden ones that were never trained. */
+/** Every exercise there is, the hidden ones too. */
 internal suspend fun Desk.exercisesForWeb(): List<ExerciseInList> {
     val sessions = sessionsByExercise(workouts())
     return exercises()
-        .all
-        .filter { !it.settings.archived || it.id in sessions }
+        .search
+        .search("", includeArchived = true)
         .map { exercise ->
             val done = sessions[exercise.id].orEmpty()
             ExerciseInList(
                 id = exercise.id,
                 name = exercise.name,
-                also = exercise.searchTerms - exercise.name,
                 primary = exercise.primaryMuscles.toList(),
+                tracking = exercise.trackingType,
+                equipment = exercise.equipment,
+                own = exercise.isCustom,
+                hidden = exercise.settings.archived,
                 sessions = done.size,
                 lastDone = done.lastOrNull()?.let { dayOf(it.startedAt).toString() },
             )
         }
 }
+
+/** The exercises that go by [text], in any language and with a typo or two, as the phone finds them. */
+internal suspend fun Desk.foundForWeb(text: String): Found =
+    Found(exercises().search.search(text, includeArchived = true).map { it.id })
 
 /** The exercise with [id]: its curves, records and sessions; null when it isn't there (any more). */
 internal suspend fun Desk.exerciseForWeb(id: String): ExercisePage? {
@@ -46,6 +53,17 @@ internal suspend fun Desk.exerciseForWeb(id: String): ExercisePage? {
         primary = exercise.primaryMuscles.toList(),
         secondary = exercise.secondaryMuscles.toList(),
         note = exercise.settings.stickyNote,
+        own = exercise.isCustom,
+        hidden = exercise.settings.archived,
+        rest = exercise.settings.restWorkingSeconds,
+        warmupRest = exercise.settings.restWarmupSeconds,
+        usualRest = settings.rest.working.inWholeSeconds,
+        usualWarmupRest = settings.rest.warmup.inWholeSeconds,
+        loadStep = exercise.settings.loadStep?.exact(),
+        routines =
+            routines()
+                .filter { routine -> routine.exercises.any { it.exerciseId == id } }
+                .map { RoutineNamed(it.id, it.name) },
         stalledWeeks = Stalls.of(tracking, sessions, now, settings.stallWindow, formula)?.weeks(now),
         metrics =
             ExerciseProgress

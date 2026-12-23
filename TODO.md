@@ -19,11 +19,13 @@ this file's history.
     page should offer Allow there too (`HomeAddress.isAtHome`).
   - A backup from the server restores on the phone.
 
-- **Checks for the web app (Phase 5e)** (added 2026-12-23). Tests cover its answers and signing in, and every page was
+- **Checks for the web app (Phases 5e and 5f)** (added 2026-12-23). Tests cover its answers and signing in, and every page was
   looked at in Edge with made-up training; the installed server was also set up from scratch and signed in to, but
   without Docker. These need the server at home:
   - The numbers match the phone's: this week, the streak, a workout's records, an exercise's best, bodyweight.
   - Progress photos show up in Body once they've synced.
+  - Editing (5f): a routine changed in the browser is on the phone after opening Liora, and one added there too; undoing
+    it takes it back on the phone. Dragging works with a finger, and a photo from the phone's camera can be added.
   - It looks right in Chrome on the Fold, both screens, and in Firefox and Safari if they're ever used.
 
 - **Checks for agents (Phase 5d)** (added 2026-12-23). Tests cover every tool, both generations of MCP, undoing and the

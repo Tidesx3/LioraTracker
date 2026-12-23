@@ -132,7 +132,13 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
   pages only show it: never work out a record, a stall or a sum in TypeScript.
   - An answer is a `@Serializable` class in `Answers.kt`, and `web/src/data/types.ts` has the same by hand:
     `WebTypesTest` fails when they differ. Values are as stored (kg, m, s); `Words` turns them into units and language.
-  - Only a signed-in browser gets at `/app`, never an agent's token. `/server` is the server's own page (kotlinx.html).
+  - Only a signed-in browser gets at `/app`, never an agent's token. Only setup and sign-in are kotlinx.html (`DoorPages`).
+  - It changes things through the agents' operations (`/app/do/<operation>`, `WebChangeRoutes`), so they're copied,
+    logged and undone alike. `save_routine` and `save_workout` (`DraftOperations`) are the editors' own: a draft holds the
+    version it was opened at, and a set or exercise that stayed keeps its row. A new reason to refuse goes into
+    `Refusal`, `types.ts` and both texts (`declined`).
+  - Editing rules that only prepare a draft (`web/src/data/editing.ts`) follow the phone's (`RoutineSetEdits`,
+    `Supersets`) and are tested in `web/test`.
   - Texts go into `src/texts/en.ts` and `de.ts`; styles use the tokens in `base.css` (`light-dark()`), and layouts follow
     the page's width (`@container page`), not the window's.
   - The demo's training (`src/data/demo`) is only for `npm run dev`; a new answer needs one there too.

@@ -46,6 +46,11 @@ app=$(signed_in / | grep -oE 'assets/index-[^"]+\.js') || fail "the web app isn'
 signed_in "/$app" >/dev/null || fail "its script isn't there"
 signed_in /app/overview | grep '"lately":\[\]' >/dev/null || fail "no overview of a new server"
 
+echo "What's changed there is kept"
+curl -fsS -o /dev/null -b "$cookies" -H "Origin: $url" -H 'Content-Type: application/json' \
+  -d '{"name":"Smoke"}' "$url/app/do/save_folder" || fail "a folder couldn't be made"
+signed_in /app/routines | grep '"name":"Smoke"' >/dev/null || fail "the folder isn't there"
+
 echo "Agents find it, and don't get in without a token"
 # Without -q, which stops reading at the first match: curl would call that an error.
 curl -fsS "$url/api/v1/openapi.json" | grep get_training_summary >/dev/null || fail "the API doesn't describe itself"

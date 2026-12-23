@@ -70,6 +70,13 @@ interface ChangeDao {
     )
     fun observeLast(limit: Int): Flow<List<ChangeLine>>
 
+    /** Reads differently once anything was changed, undone or made again. */
+    @Query(
+        "SELECT COUNT(*) || ' ' || COALESCE(MAX(at), 0) || ' ' || COUNT(undone_at) || ' ' || " +
+            "COALESCE(MAX(undone_at), 0) FROM `change`",
+    )
+    suspend fun state(): String
+
     /** Notes that a change was undone, or made again. */
     @Update(entity = ChangeEntity::class)
     suspend fun update(turn: ChangeTurn)

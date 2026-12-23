@@ -1,7 +1,8 @@
 package app.liora.server.operations
 
-import app.liora.server.agents.Changer
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -10,12 +11,61 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.serializer
 
-/** Something that can't be done, in words an agent can act on. */
+/** Something that can't be done, in words an agent can act on; [why] is for the web app, which has words of its own. */
 internal class CantDoException(
     message: String,
+    val why: Refusal = Refusal.Other,
 ) : Exception(message)
 
-internal fun cantDo(message: String): Nothing = throw CantDoException(message)
+internal fun cantDo(
+    message: String,
+    why: Refusal = Refusal.Other,
+): Nothing = throw CantDoException(message, why)
+
+/** What stands in the way of a change, as far as it's something to tell the user. */
+@Serializable
+internal enum class Refusal {
+    /** What was to be changed isn't there any more. */
+    @SerialName("gone")
+    Gone,
+
+    /** It was changed elsewhere since it was read, which would be lost. */
+    @SerialName("changed_since")
+    ChangedSince,
+
+    /** It was undone already, or made again. */
+    @SerialName("already")
+    Already,
+
+    /** It was changed too long ago to undo it. */
+    @SerialName("too_long_ago")
+    TooLongAgo,
+
+    @SerialName("name_taken")
+    NameTaken,
+
+    /** An exercise that workouts or routines have. */
+    @SerialName("in_use")
+    InUse,
+
+    /** An exercise with logged sets, which can't be measured differently now. */
+    @SerialName("sets_logged")
+    SetsLogged,
+
+    /** Its day or time is still to come. */
+    @SerialName("not_yet")
+    NotYet,
+
+    @SerialName("not_a_photo")
+    NotAPhoto,
+
+    /** No copy could be made first, so nothing was changed. */
+    @SerialName("no_copy")
+    NoCopy,
+
+    @SerialName("other")
+    Other,
+}
 
 /** What an operation does to the training here. */
 internal enum class Effect {
@@ -85,7 +135,7 @@ internal class Changing<I>(
     ): Answer {
         val trial = arguments.isTrial()
         val made =
-            desk.server.changes.make(Changer(desk.agent), name, trial) {
+            desk.server.changes.make(desk.changer, name, trial) {
                 runInside(desk, JsonObject(arguments - TRIAL))
             }
         return Answer(desk.changeAnswer(made, trial, made.result))

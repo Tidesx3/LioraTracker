@@ -32,8 +32,9 @@ their own. Phase 3 is done: everything syncs through a hidden folder in your own
 takes in view. Copies from earlier days are kept there too (the last 7 days, 4 weeks and 12 months), and going
 back to one shows what it would change first and can be undone. Liora also syncs with a server of your own at home
 (see [Your own server](#your-own-server)), next to Drive or instead of it, and AI agents such as Claude Code can read
-and change your training there: a weekly review, a new routine, with every change undoable. Health Connect gets every finished workout and brings in weight and body fat from apps like
-Samsung Health. On the first start, a short walkthrough shows how Liora works, asks kilograms or pounds,
+and change your training there: a weekly review, a new routine, with every change undoable. The server brings Liora to
+the browser as well, to look at your training and to edit it. With that Phase 5 is built; trying it out at home is next.
+Health Connect gets every finished workout and brings in weight and body fat from apps like Samsung Health. On the first start, a short walkthrough shows how Liora works, asks kilograms or pounds,
 and offers sync. With Phase 4, a routine's exercises can use double progression, so the next workout
 starts a step heavier once the sets reach the top of their rep ranges, and says why (Settings › Progression
 tunes how). The logger marks each set that reaches the top of its range and celebrates the step the moment
@@ -147,8 +148,8 @@ QR code, and the phone connects by scanning it (Settings › Sync › Your serve
 anyone else. [docs/server.md](docs/server.md) shows how to set it up.
 
 It brings Liora to the browser too: your week, history, progress, exercises and body on a big screen or a phone, in
-English and German, light and dark. For now it's to look at; editing comes next. How it's built is in
-[web/README.md](web/README.md).
+English and German, light and dark. You can edit there too: routines, past workouts, exercises, measurements and
+photos, each change with an undo. How it's built is in [web/README.md](web/README.md).
 
 AI agents connect to it over MCP (Claude Code, Hermes and others), and can do everything you can: look back on your
 week, make and change routines, correct workouts. You choose whether one may only read; every change is listed on the
@@ -210,6 +211,5 @@ build-logic        Gradle convention plugins (liora.kmp.library, liora.cmp.featu
 4. Double progression, rotations, a home-screen widget, the workout on the lock screen, and updates from
    GitHub
 5. A server at home (Docker) that the phone syncs with next to Google Drive, open to AI agents over MCP, with a
-   web app and dated backups. In progress: the server, syncing with it, agents and the web app to look at are
-   done; editing in the web app is next
+   web app and dated backups. Built; next is trying it out at home
 6. AI inside Liora, to be decided after the web app

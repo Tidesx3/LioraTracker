@@ -9,13 +9,18 @@ import { Exercises } from './pages/Exercises'
 import { History } from './pages/History'
 import { Overview } from './pages/Overview'
 import { Progress } from './pages/Progress'
-import { useRoute } from './router'
+import { Routines } from './pages/Routines'
+import { Server } from './pages/Server'
+import { parse, useHash } from './router'
 import './styles/base.css'
 import './styles/shell.css'
 import './styles/parts.css'
 import './styles/charts.css'
 import './styles/pages.css'
+import './styles/forms.css'
+import './styles/server.css'
 import { type Language, LANGUAGES, Words, WordsProvider } from './texts'
+import { HandsProvider } from './ui/Hands'
 import { Loading, Lost, Unlucky } from './ui/Lost'
 import { Shell } from './ui/Shell'
 
@@ -60,12 +65,14 @@ function useStatus(source: Source) {
 }
 
 function App({ source }: { source: Source }) {
-  const route = useRoute()
+  const route = parse(useHash())
   const [language, setLanguage] = useState(firstLanguage)
   const { status, isLost, again } = useStatus(source)
+  /** How often something was changed here. */
+  const [changes, setChanges] = useState(0)
   const t = LANGUAGES[language].texts
-  // A new state means new answers; until they're here, the pages keep showing the ones they have.
-  const api = useMemo(() => source.training(language), [source, language, status?.state])
+  // A new state means new answers, and so does a change; until they're here, the pages keep showing what they have.
+  const api = useMemo(() => source.training(language), [source, language, status?.state, changes])
   const known = status && [status.now.slice(0, 10), JSON.stringify(status.units), status.weekStartsOn].join(' ')
   const words = useMemo(
     () => status && new Words(language, status.now.slice(0, 10), status.units, status.weekStartsOn),
@@ -74,34 +81,41 @@ function App({ source }: { source: Source }) {
   )
   useEffect(() => {
     document.documentElement.lang = language
-    document.title = `${t.nav[route.page]} · Liora`
+    document.title = `${route.page === 'server' ? t.server : t.nav[route.page]} · Liora`
   }, [language, t, route.page])
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [route.page, route.id])
+  }, [route.page, route.id, route.isEditing, route.isNew])
 
   if (!status || !words) return isLost ? <Lost texts={t} onAgain={again} /> : <Loading texts={t} />
   return (
     <WordsProvider words={words}>
-      <Shell
-        page={route.page}
-        language={language}
-        status={status}
-        isDemo={source.isDemo}
-        isLost={isLost}
-        onLanguage={(next) => {
-          keep('language', next)
-          setLanguage(next)
-        }}
+      <HandsProvider
+        change={(where, what) => source.change(where, what, language)}
+        onChanged={() => setChanges((before) => before + 1)}
       >
-        <Unlucky key={route.page} texts={t} api={api} isLost={isLost}>
-          {route.page === 'overview' && <Overview api={api} hasPhone={status.phone !== undefined} />}
-          {route.page === 'history' && <History api={api} id={route.id} />}
-          {route.page === 'progress' && <Progress api={api} />}
-          {route.page === 'exercises' && <Exercises api={api} id={route.id} />}
-          {route.page === 'body' && <Body api={api} />}
-        </Unlucky>
-      </Shell>
+        <Shell
+          route={route}
+          language={language}
+          status={status}
+          isDemo={source.isDemo}
+          isLost={isLost}
+          onLanguage={(next) => {
+            keep('language', next)
+            setLanguage(next)
+          }}
+        >
+          <Unlucky key={route.page} texts={t} api={api} isLost={isLost}>
+            {route.page === 'overview' && <Overview api={api} hasPhone={status.phone !== undefined} />}
+            {route.page === 'history' && <History api={api} route={route} />}
+            {route.page === 'routines' && <Routines api={api} route={route} />}
+            {route.page === 'progress' && <Progress api={api} />}
+            {route.page === 'exercises' && <Exercises api={api} route={route} />}
+            {route.page === 'body' && <Body api={api} />}
+            {route.page === 'server' && <Server api={api} now={status.now} isDemo={source.isDemo} />}
+          </Unlucky>
+        </Shell>
+      </HandsProvider>
     </WordsProvider>
   )
 }

@@ -133,13 +133,14 @@ export function Empty(props: { icon: IconName; title: string; body?: string; chi
 }
 
 /**
- * What the server answers, asked again whenever [api] is a new one or [what] is asked about changes. The last answer
- * stays until the next is there; when there's none to show, Unlucky says so.
+ * What the server answers, asked again whenever [api] is a new one or [what] is asked about changes, or [look] is
+ * another one. The last answer stays until the next is there; when there's none to show, Unlucky says so.
  */
 export function useAnswer<Answer>(
   api: Api,
   ask: (api: Api) => Promise<Answer>,
   what = '',
+  look = 0,
 ): { answer: Answer } | undefined {
   const [known, setKnown] = useState<{ what: string; answer: Answer } | { what: string; problem: unknown }>()
   useEffect(() => {
@@ -157,7 +158,7 @@ export function useAnswer<Answer>(
       isWanted = false
     }
     // [ask] is another function each time, but asks the same.
-  }, [api, what])
+  }, [api, what, look])
   if (known && 'problem' in known) throw known.problem
   return known
 }

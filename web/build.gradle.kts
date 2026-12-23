@@ -18,6 +18,7 @@ val packages =
 val sources =
     files(
         fileTree("src"),
+        fileTree("test"),
         "index.html",
         "package.json",
         "package-lock.json",
@@ -40,7 +41,7 @@ val site =
 
 val checkSources =
     tasks.register<Exec>("checkSources") {
-        description = "Checks the web app's types and formatting."
+        description = "Checks the web app's types, formatting and tests."
         dependsOn(packages)
         inputs.files(sources).withPathSensitivity(PathSensitivity.RELATIVE)
         outputs.upToDateWhen { true }

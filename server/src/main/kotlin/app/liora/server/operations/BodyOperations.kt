@@ -150,7 +150,7 @@ internal val saveBodyMeasurements =
         for ((index, measured) in input.days.withIndex()) {
             val at = "days[${index + 1}]"
             val day = measured.day?.let { day(it, "$at.day") } ?: today
-            if (day > today) cantDo("$at.day: $day hasn’t been yet")
+            if (day > today) cantDo("$at.day: $day hasn’t been yet", Refusal.NotYet)
             if (measured.values.isEmpty()) cantDo("$at.values: at least one is needed")
             val values =
                 measured.values.entries.associate { (key, value) ->
@@ -207,7 +207,7 @@ internal val savePhoto =
         if (input.pose != Patch.Keep) liora.photos.setPose(id, input.pose.or(null))
         input.day?.let {
             val day = day(it, "day")
-            if (day > today) cantDo("day: $day hasn’t been yet")
+            if (day > today) cantDo("day: $day hasn’t been yet", Refusal.NotYet)
             liora.photos.moveTo(id, day, zone)
         }
         photo(id).let { PhotoShown(it.id, dayOf(it.takenAt).toString(), it.pose) }
@@ -223,7 +223,7 @@ private suspend fun Desk.add(image: String): String {
     val file = withContext(Dispatchers.IO) { createTempFile("liora-photo").also { it.writeBytes(bytes) } }
     try {
         return liora.photos.add(file.absolutePathString(), pose = null)?.id
-            ?: cantDo("image: that can’t be read as a JPEG or PNG")
+            ?: cantDo("image: that can’t be read as a JPEG or PNG", Refusal.NotAPhoto)
     } finally {
         withContext(Dispatchers.IO) { file.deleteIfExists() }
     }
@@ -240,7 +240,7 @@ private suspend fun Desk.photo(id: String): ProgressPhoto =
     liora.photos.photos
         .first()
         .firstOrNull { it.id == id.trim() }
-        ?: cantDo("There’s no photo with the id “$id”. get_body lists them.")
+        ?: cantDo("There’s no photo with the id “$id”. get_body lists them.", Refusal.Gone)
 
 /** Big enough to see how someone's doing, small enough to look at. */
 private const val SHOWN_EDGE = 1_024

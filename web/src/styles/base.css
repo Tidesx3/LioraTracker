@@ -24,6 +24,8 @@
   --record-mark: light-dark(#e0a010, #ffc857);
   --record-pane: light-dark(rgb(224 160 16 / 15%), rgb(255 200 87 / 13%));
   --warm: light-dark(#8a4600, #ffb870);
+  --bad: light-dark(#b3261e, #ff9a90);
+  --bad-pane: light-dark(rgb(200 40 30 / 9%), rgb(255 120 110 / 14%));
   --warm-pane: light-dark(rgb(255 170 90 / 24%), rgb(255 168 90 / 15%));
 
   /* Panes lie on the page: their color is thin enough for the glows to come through. */
