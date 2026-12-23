@@ -12,7 +12,7 @@ import { MuscleSelect, Search, useFound } from '../ui/Find'
 import { useHands } from '../ui/Hands'
 import { Icon } from '../ui/Icon'
 import { Menu } from '../ui/Menu'
-import { Chip, Empty, Figure, LetterTile, Pane, Segments, useAnswer } from '../ui/parts'
+import { Chip, Empty, ExerciseTile, Figure, LetterTile, Pane, Segments, useAnswer } from '../ui/parts'
 
 export function Exercises({ api, route: { id } }: { api: Api; route: Route }) {
   const { t } = useWords()
@@ -112,7 +112,7 @@ function Library({ api, exercises, openId }: { api: Api; exercises: ExerciseInLi
                   href={link('exercises', one.id)}
                   aria-current={one.id === openId || undefined}
                 >
-                  <LetterTile name={one.name} />
+                  <ExerciseTile name={one.name} picture={one.picture} />
                   <span className="row-text">
                     <b>{one.name}</b>
                     <small>
@@ -163,51 +163,54 @@ function Detail({ api, exercise }: { api: Api; exercise: ExercisePage }) {
   }
   return (
     <article className="detail">
-      <header className="page-head with-actions">
-        <a className="round only-narrow" href={link('exercises')} aria-label={t.back}>
-          <Icon name="arrow_back" />
-        </a>
-        <h1>{exercise.name}</h1>
-        <button type="button" className="tonal" onClick={() => setEditing(true)}>
-          <Icon name="edit" size={18} />
-          {t.edit.edit}
-        </button>
-        <Menu
-          label={t.more}
-          items={[
-            isUsed && { icon: 'swap_horiz', label: t.exercises.replace, onPick: () => setReplacing(true) },
-            {
-              icon: 'visibility_off',
-              label: hidden ? t.exercises.showAgain : t.exercises.hide,
-              onPick: () => void hide(),
-            },
-            exercise.own &&
-              !isUsed && {
-                icon: 'delete',
-                label: t.exercises.delete,
-                isDangerous: true,
-                onPick: () => void remove(),
+      <div className="exercise-head">
+        <header className="page-head with-actions">
+          <a className="round only-narrow" href={link('exercises')} aria-label={t.back}>
+            <Icon name="arrow_back" />
+          </a>
+          <h1>{exercise.name}</h1>
+          <button type="button" className="tonal" onClick={() => setEditing(true)}>
+            <Icon name="edit" size={18} />
+            {t.edit.edit}
+          </button>
+          <Menu
+            label={t.more}
+            items={[
+              isUsed && { icon: 'swap_horiz', label: t.exercises.replace, onPick: () => setReplacing(true) },
+              {
+                icon: 'visibility_off',
+                label: hidden ? t.exercises.showAgain : t.exercises.hide,
+                onPick: () => void hide(),
               },
-          ]}
-        />
-        <p className="chips">
-          {hidden && <Chip icon="visibility_off">{t.exercises.hidden}</Chip>}
-          {exercise.own && <Chip>{t.exercises.isOwn}</Chip>}
-          <Chip>{t.equipment[exercise.equipment]}</Chip>
-          {exercise.primary.map((muscle) => (
-            <Chip key={muscle} tone="accent">
-              {t.muscle[muscle]}
-            </Chip>
-          ))}
-          {exercise.secondary.map((muscle) => (
-            <Chip key={muscle}>{t.muscle[muscle]}</Chip>
-          ))}
-          {exercise.stalledWeeks !== undefined && (
-            <Chip tone="warm">{t.overview.stalledFor(exercise.stalledWeeks)}</Chip>
-          )}
-          <OwnChips exercise={exercise} />
-        </p>
-      </header>
+              exercise.own &&
+                !isUsed && {
+                  icon: 'delete',
+                  label: t.exercises.delete,
+                  isDangerous: true,
+                  onPick: () => void remove(),
+                },
+            ]}
+          />
+          <p className="chips">
+            {hidden && <Chip icon="visibility_off">{t.exercises.hidden}</Chip>}
+            {exercise.own && <Chip>{t.exercises.isOwn}</Chip>}
+            <Chip>{t.equipment[exercise.equipment]}</Chip>
+            {exercise.primary.map((muscle) => (
+              <Chip key={muscle} tone="accent">
+                {t.muscle[muscle]}
+              </Chip>
+            ))}
+            {exercise.secondary.map((muscle) => (
+              <Chip key={muscle}>{t.muscle[muscle]}</Chip>
+            ))}
+            {exercise.stalledWeeks !== undefined && (
+              <Chip tone="warm">{t.overview.stalledFor(exercise.stalledWeeks)}</Chip>
+            )}
+            <OwnChips exercise={exercise} />
+          </p>
+        </header>
+        <Pictures pictures={exercise.pictures} />
+      </div>
       {exercise.metrics.length > 0 && exercise.sessions.length > 0 && <Curves exercise={exercise} />}
       {exercise.note && (
         <Pane className="pane-note" title={t.exercises.note}>
@@ -215,9 +218,12 @@ function Detail({ api, exercise }: { api: Api; exercise: ExercisePage }) {
         </Pane>
       )}
       {exercise.sessions.length === 0 ? (
-        <Pane>
-          <Empty icon="monitoring" title={t.exercises.noSessions} body={t.exercises.noSessionsBody} />
-        </Pane>
+        <>
+          <HowTo steps={exercise.howTo} />
+          <Pane>
+            <Empty icon="monitoring" title={t.exercises.noSessions} body={t.exercises.noSessionsBody} />
+          </Pane>
+        </>
       ) : (
         <>
           <div className="side-by-side">
@@ -252,12 +258,42 @@ function Detail({ api, exercise }: { api: Api; exercise: ExercisePage }) {
               </Pane>
             )}
           </div>
+          <HowTo steps={exercise.howTo} />
           <Sessions exercise={exercise} />
         </>
       )}
       {isEditing && <ExerciseForm api={api} exercise={exercise} onClose={() => setEditing(false)} />}
       {isReplacing && <Replace api={api} exercise={exercise} onClose={() => setReplacing(false)} />}
     </article>
+  )
+}
+
+/** How it starts and how it ends, one after the other, so the movement shows. Nothing when they can't be had. */
+function Pictures({ pictures }: { pictures: string[] }) {
+  const [missing, setMissing] = useState<string[]>([])
+  const shown = pictures.filter((picture) => !missing.includes(picture))
+  if (shown.length === 0) return null
+  return (
+    <div className="exercise-pictures" aria-hidden="true">
+      {shown.map((picture) => (
+        <img key={picture} src={picture} alt="" onError={() => setMissing((others) => [...others, picture])} />
+      ))}
+    </div>
+  )
+}
+
+/** How it's done, step by step: the catalog has this in English only, as on the phone. */
+function HowTo({ steps }: { steps: string[] }) {
+  const { t } = useWords()
+  if (steps.length === 0) return null
+  return (
+    <Pane title={t.exercises.howTo}>
+      <ol className="how-to" lang="en">
+        {steps.map((step, nth) => (
+          <li key={nth}>{step}</li>
+        ))}
+      </ol>
+    </Pane>
   )
 }
 

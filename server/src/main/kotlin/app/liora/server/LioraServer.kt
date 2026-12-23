@@ -11,6 +11,8 @@ import app.liora.server.agents.CopiesBeforeAgents
 import app.liora.server.backup.NightlyBackups
 import app.liora.server.liora.ServerLiora
 import app.liora.server.store.BatchStore
+import app.liora.server.store.ExercisePictures
+import app.liora.server.store.downloaded
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,6 +34,8 @@ class LioraServer(
     snapshotAfter: Int = BatchStore.SNAPSHOT_AFTER,
     /** Where the days here begin and end: the container's time zone (docs/server.md). */
     val zone: () -> TimeZone = TimeZone.Companion::currentSystemDefault,
+    /** Gets what's at an address on the internet; null when nothing is there. */
+    download: suspend (url: String) -> ByteArray? = ::downloaded,
 ) : AutoCloseable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -41,6 +45,7 @@ class LioraServer(
 
     val store = BatchStore(folder.resolve("store"), snapshotAfter)
     val liora = ServerLiora(config.database, store, clock, zone)
+    val pictures = ExercisePictures(config.pictures, clock, download)
     val access = Access(database.accessDao(), clock)
     val password = Password(database.settingDao())
     val tries = Tries(clock)

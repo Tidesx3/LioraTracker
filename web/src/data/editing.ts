@@ -1,4 +1,4 @@
-import type { EntryDraft, SetDraft, Tracking } from './types'
+import type { EntryDraft, ExerciseInList, SetDraft, Tracking } from './types'
 
 // How a routine's or a workout's exercises and sets change while they're edited, by the rules the phone's editor has
 // (core/domain, RoutineSetEdits and Supersets). It only prepares what's sent: the server decides what it means.
@@ -154,28 +154,24 @@ export const unlinked = (entries: EntryEdit[], index: number): EntryEdit[] =>
 
 const FIRST_SETS = 3
 
+type Picked = Pick<ExerciseInList, 'id' | 'name' | 'picture' | 'tracking'>
+
 /** An exercise that was picked, with [sets] to start from, or a few empty ones. */
-export function added(
-  { id, name, tracking }: { id: string; name: string; tracking: Tracking },
-  sets: SetDraft[] = [],
-): EntryEdit {
+export function added({ id, name, picture, tracking }: Picked, sets: SetDraft[] = []): EntryEdit {
   const isCounted = COLUMNS[tracking].includes('reps')
   const start: SetDraft[] =
     sets.length > 0 ? sets : Array.from({ length: isCounted ? FIRST_SETS : 1 }, () => ({ type: 'normal' }))
-  return entryToEdit({ exerciseId: id, name, tracking, sets: start })
+  return entryToEdit({ exerciseId: id, name, picture, tracking, sets: start })
 }
 
 /** Another exercise in its place. Its sets stay, as far as they're measured the same way; a routine's note doesn't. */
-export function swapped(
-  entry: EntryEdit,
-  { id, name, tracking }: { id: string; name: string; tracking: Tracking },
-  isPlan: boolean,
-): EntryEdit {
+export function swapped(entry: EntryEdit, { id, name, picture, tracking }: Picked, isPlan: boolean): EntryEdit {
   const canProgress = tracking === 'weight_reps' || tracking === 'weighted_bodyweight'
   return {
     ...entry,
     exerciseId: id,
     name,
+    picture,
     tracking,
     note: isPlan ? undefined : entry.note,
     progression: canProgress ? entry.progression : undefined,

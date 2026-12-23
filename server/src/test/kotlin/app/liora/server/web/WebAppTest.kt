@@ -35,8 +35,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import java.awt.image.BufferedImage
-import java.io.ByteArrayOutputStream
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -351,13 +349,6 @@ class WebAppTest {
             }
         }
 
-    private fun picture(
-        width: Int,
-        height: Int,
-    ) = ByteArrayOutputStream()
-        .also { ImageIO.write(BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "jpg", it) }
-        .toByteArray()
-
     private companion object {
         val PATHS =
             listOf(
@@ -368,6 +359,8 @@ class WebAppTest {
                 "progress",
                 "exercises",
                 "exercises/x",
+                "pictures/Barbell_Squat/0.jpg",
+                "tiles/Barbell_Squat/0.jpg",
                 "body",
                 "photos/x",
                 "routines",

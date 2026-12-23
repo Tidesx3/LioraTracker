@@ -335,11 +335,11 @@ private fun imageUrl(path: String): String =
     ) {
         path
     } else {
-        SEED_IMAGE_BASE + path
+        CATALOG_PICTURES + path
     }
 
 private const val FALLBACK_LANGUAGE = "en"
 
-/** Pinned to the same commit as the seed, so images always match the catalog. */
-private const val SEED_IMAGE_BASE =
+/** Where the catalog's pictures are, pinned to the same commit as the seed, so they always match it. */
+const val CATALOG_PICTURES =
     "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/"

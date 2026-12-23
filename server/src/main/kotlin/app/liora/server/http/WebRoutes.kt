@@ -71,6 +71,8 @@ internal fun Route.webRoutes(server: LioraServer) {
         answers(server, "/server") { serverForWeb(server.config.url ?: it.address()) }
         webChangeRoutes(server)
         get("/photos/{id}") { call.photo(server) }
+        get("/pictures/{exercise}/{name}") { call.catalogPicture(server, server.pictures::picture) }
+        get("/tiles/{exercise}/{name}") { call.catalogPicture(server, server.pictures::tile) }
     }
 }
 
@@ -107,6 +109,21 @@ private suspend fun RoutingCall.photo(server: LioraServer) {
     if (image == null) return respond(HttpStatusCode.NotFound)
     val shown = withContext(Dispatchers.Default) { scaledJpeg(image, PHOTO_EDGE) }
     if (shown == null) respond(HttpStatusCode.NotFound) else respondBytes(shown, ContentType.Image.JPEG)
+}
+
+/** A photo of how an exercise is done. It's the same for good, so a browser that has it never asks again. */
+private suspend fun RoutingCall.catalogPicture(
+    server: LioraServer,
+    find: suspend (path: String) -> ByteArray?,
+) {
+    val isIn = signedIn(server) != null
+    val picture = if (isIn) find("${parameters["exercise"]}/${parameters["name"]}") else null
+    if (picture == null) {
+        response.header(HttpHeaders.CacheControl, "no-store")
+        return respond(if (isIn) HttpStatusCode.NotFound else HttpStatusCode.Unauthorized)
+    }
+    response.header(HttpHeaders.CacheControl, "private, max-age=$YEAR_SECONDS, immutable")
+    respondBytes(picture, ContentType.Image.JPEG)
 }
 
 /** Pages of figures and script shrink to a quarter, which a phone on the road notices. */

@@ -142,6 +142,8 @@ internal class NextUp(
 internal class Planned(
     val id: String,
     val name: String,
+    /** Where a page gets its photo, a small one; none without. */
+    val picture: String?,
     val tracking: Tracking,
     /** Its working sets. */
     val sets: Int,
@@ -177,6 +179,7 @@ internal class RecordSet(
 internal class StalledLift(
     val exerciseId: String,
     val exercise: String,
+    val picture: String?,
     val weeks: Int,
     val points: List<DayValue>,
 )
@@ -195,6 +198,7 @@ internal class Workout(
 internal class ExerciseLogged(
     val id: String,
     val name: String,
+    val picture: String?,
     val tracking: Tracking,
     /** "A" for the exercises of the first superset, and so on. */
     val superset: String?,
@@ -252,6 +256,7 @@ internal class WorkoutNamed(
 internal class Best(
     val exerciseId: String,
     val exercise: String,
+    val picture: String?,
     val tracking: Tracking,
     val muscle: MuscleName?,
     val metric: Metric,
@@ -268,6 +273,7 @@ internal class Best(
 internal class ExerciseInList(
     val id: String,
     val name: String,
+    val picture: String?,
     val primary: List<MuscleName>,
     val tracking: Tracking,
     val equipment: EquipmentKind,
@@ -293,6 +299,10 @@ internal class ExercisePage(
     val equipment: EquipmentKind,
     val primary: List<MuscleName>,
     val secondary: List<MuscleName>,
+    /** Where a page gets its photos: how it starts, and how it ends. */
+    val pictures: List<String>,
+    /** How it's done, step by step, in the catalog's English. */
+    val howTo: List<String>,
     /** The exercise's own note. */
     val note: String?,
     val own: Boolean,

@@ -7,7 +7,9 @@ import app.liora.core.domain.RecordType
 import app.liora.core.domain.Stalls
 import app.liora.core.domain.sessionsByExercise
 import app.liora.core.domain.tellingRepMaxes
+import app.liora.core.model.Exercise
 import app.liora.server.operations.Desk
+import app.liora.server.store.ExercisePictures
 
 /** Every exercise there is, the hidden ones too. */
 internal suspend fun Desk.exercisesForWeb(): List<ExerciseInList> {
@@ -20,6 +22,7 @@ internal suspend fun Desk.exercisesForWeb(): List<ExerciseInList> {
             ExerciseInList(
                 id = exercise.id,
                 name = exercise.name,
+                picture = exercise.tile,
                 primary = exercise.primaryMuscles.toList(),
                 tracking = exercise.trackingType,
                 equipment = exercise.equipment,
@@ -52,6 +55,8 @@ internal suspend fun Desk.exerciseForWeb(id: String): ExercisePage? {
         equipment = exercise.equipment,
         primary = exercise.primaryMuscles.toList(),
         secondary = exercise.secondaryMuscles.toList(),
+        pictures = exercise.pictures,
+        howTo = exercise.instructions,
         note = exercise.settings.stickyNote,
         own = exercise.isCustom,
         hidden = exercise.settings.archived,
@@ -91,3 +96,11 @@ internal suspend fun Desk.exerciseForWeb(id: String): ExercisePage? {
             },
     )
 }
+
+/** Where its photos are for a page (WebRoutes.kt). */
+internal val Exercise.pictures: List<String>
+    get() = imageUrls.mapNotNull(ExercisePictures::pathOf).map { "/app/pictures/$it" }
+
+/** Where its first photo is for a list of exercises. */
+internal val Exercise.tile: String?
+    get() = imageUrls.firstNotNullOfOrNull(ExercisePictures::pathOf)?.let { "/app/tiles/$it" }

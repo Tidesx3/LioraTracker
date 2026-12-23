@@ -6,7 +6,7 @@ import { Dialog } from './Dialog'
 import { ExerciseForm } from './ExerciseForm'
 import { MuscleSelect, Search, useFound } from './Find'
 import { Icon } from './Icon'
-import { Empty, LetterTile, useAnswer } from './parts'
+import { Empty, ExerciseTile, useAnswer } from './parts'
 
 /** As many as anyone looks through before typing another word. */
 const SHOWN = 80
@@ -105,7 +105,11 @@ export function ExercisePicker(props: {
                   aria-pressed={props.isSingle ? undefined : nth >= 0}
                   onClick={() => pick(one)}
                 >
-                  {nth >= 0 ? <span className="tile tile-picked">{nth + 1}</span> : <LetterTile name={one.name} />}
+                  {nth >= 0 ? (
+                    <span className="tile tile-picked">{nth + 1}</span>
+                  ) : (
+                    <ExerciseTile name={one.name} picture={one.picture} />
+                  )}
                   <span className="row-text">
                     <b>{one.name}</b>
                     <small>

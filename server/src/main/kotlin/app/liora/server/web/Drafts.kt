@@ -52,6 +52,7 @@ internal class EntryDraft(
     val id: String? = null,
     val exerciseId: String,
     val name: String,
+    val picture: String? = null,
     val tracking: Tracking,
     /** Those next to each other with the same letter are a superset. */
     val superset: String? = null,
@@ -93,6 +94,7 @@ internal fun routineDraft(
                 id = exercise.id,
                 exerciseId = exercise.exerciseId,
                 name = book.nameOf(exercise.exerciseId),
+                picture = book[exercise.exerciseId]?.tile,
                 tracking = book.trackingOf(exercise.exerciseId),
                 superset = supersetLabel(exercise.supersetGroup),
                 rest = exercise.restSeconds,
@@ -120,6 +122,7 @@ internal fun Desk.workoutDraft(
                 id = exercise.id,
                 exerciseId = exercise.exerciseId,
                 name = book.nameOf(exercise.exerciseId),
+                picture = book[exercise.exerciseId]?.tile,
                 tracking = book.trackingOf(exercise.exerciseId),
                 superset = supersetLabel(exercise.supersetGroup),
                 rest = exercise.restSeconds,

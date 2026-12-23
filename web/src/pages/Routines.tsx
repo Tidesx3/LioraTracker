@@ -12,7 +12,7 @@ import { useHands } from '../ui/Hands'
 import { Icon } from '../ui/Icon'
 import { Menu } from '../ui/Menu'
 import { MuscleBars } from '../ui/MuscleBars'
-import { Chip, Empty, LetterTile, Pane, useAnswer } from '../ui/parts'
+import { Chip, Empty, ExerciseTile, LetterTile, Pane, useAnswer } from '../ui/parts'
 import { useOrder, useSorting } from '../ui/sorting'
 import { PlannedSets } from './Overview'
 
@@ -315,7 +315,7 @@ function RoutineDetail({ routine: page, all }: { routine: RoutinePage; all: Answ
               const entry = routine.exercises[nth]
               return (
                 <li key={nth} className={entry?.superset ? 'is-superset' : ''}>
-                  <LetterTile name={exercise.name} />
+                  <ExerciseTile name={exercise.name} picture={exercise.picture} />
                   <div className="row-text">
                     <a href={link('exercises', exercise.id)}>
                       {exercise.name}

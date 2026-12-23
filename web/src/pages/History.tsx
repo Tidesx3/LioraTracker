@@ -10,7 +10,7 @@ import { useHands } from '../ui/Hands'
 import { Icon } from '../ui/Icon'
 import { Menu } from '../ui/Menu'
 import { MuscleBars } from '../ui/MuscleBars'
-import { Chip, Empty, LetterTile, Pane, RoundButton, Stat, useAnswer } from '../ui/parts'
+import { Chip, Empty, ExerciseTile, Pane, RoundButton, Stat, useAnswer } from '../ui/parts'
 import { WorkoutRow } from './Overview'
 import { WorkoutForm } from './WorkoutForm'
 
@@ -281,7 +281,7 @@ function Logged({ exercise }: { exercise: ExerciseLogged }) {
   const worked = exercise.sets.filter((set) => set.done.type !== 'warmup')
   return (
     <section className="logged-exercise">
-      <LetterTile name={exercise.name} />
+      <ExerciseTile name={exercise.name} picture={exercise.picture} />
       <div className="row-text">
         <h3>
           <a href={link('exercises', exercise.id)}>{exercise.name}</a>

@@ -51,11 +51,24 @@ export function Stat(props: { label: string; value: Figured | Figured[]; below?:
   )
 }
 
-/** An exercise's first letter on a tonal square: exercises have no pictures of their own. */
+/** The first letter of something on a tonal square. */
 export function LetterTile({ name, isRecord = false }: { name: string; isRecord?: boolean }) {
   return (
     <span className={`tile ${isRecord ? 'tile-record' : ''}`} aria-hidden="true">
       {isRecord ? <Icon name="trophy" size={20} /> : name.charAt(0)}
+    </span>
+  )
+}
+
+/** An exercise's photo, over its first letter: that's what stays when there's none, or it can't be had right now. */
+export function ExerciseTile({ name, picture }: { name: string; picture?: string }) {
+  const [missing, setMissing] = useState<string>()
+  return (
+    <span className="tile" aria-hidden="true">
+      {name.charAt(0)}
+      {picture && picture !== missing && (
+        <img src={picture} alt="" loading="lazy" decoding="async" onError={() => setMissing(picture)} />
+      )}
     </span>
   )
 }

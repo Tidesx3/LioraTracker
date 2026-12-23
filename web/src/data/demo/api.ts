@@ -181,6 +181,7 @@ for (const [nth, week] of weeks.entries()) {
 
 function training(language: 'en' | 'de'): Api {
   const nameOf = (exercise: string) => byId.get(exercise)!.names[language]
+  const pictureOf = (exercise: string) => byId.get(exercise)!.pictures[0]
   const brief = (workout: DemoWorkout): WorkoutBrief => ({
     id: workout.id,
     name: workout.routine,
@@ -196,6 +197,7 @@ function training(language: 'en' | 'de'): Api {
   const planned = (exercise: PlannedUp): Planned => ({
     ...exercise,
     name: nameOf(exercise.id),
+    picture: pictureOf(exercise.id),
     tracking: trackingOf(exercise.id),
     ...(byId.get(exercise.id)!.equipment === 'barbell' && {
       plates: platesFor(exercise.weight),
@@ -205,6 +207,7 @@ function training(language: 'en' | 'de'): Api {
   const entry = (id: string, sets: SetDraft[]): EntryDraft => ({
     exerciseId: id,
     name: nameOf(id),
+    picture: pictureOf(id),
     tracking: trackingOf(id),
     sets,
   })
@@ -224,6 +227,7 @@ function training(language: 'en' | 'de'): Api {
     return {
       exerciseId: exercise,
       exercise: nameOf(exercise),
+      picture: pictureOf(exercise),
       tracking: trackingOf(exercise),
       muscle: byId.get(exercise)!.primary[0]!,
       metric,
@@ -270,7 +274,7 @@ function training(language: 'en' | 'de'): Api {
             const weeks = weeksSince(stalledSince(exercise))
             if (weeks === undefined) return []
             const points = pointsOf(exercise, metricsOf(exercise)[0]!).slice(-16)
-            return [{ exerciseId: exercise, exercise: nameOf(exercise), weeks, points }]
+            return [{ exerciseId: exercise, exercise: nameOf(exercise), picture: pictureOf(exercise), weeks, points }]
           })
           .sort((a, b) => b.weeks - a.weeks)
           .slice(0, 4),
@@ -301,6 +305,7 @@ function training(language: 'en' | 'de'): Api {
         return {
           id: session.id,
           name: nameOf(session.id),
+          picture: pictureOf(session.id),
           tracking: trackingOf(session.id),
           note: noteOf(session.id)?.[language],
           sets: session.sets.map((done) => {
@@ -452,6 +457,7 @@ function training(language: 'en' | 'de'): Api {
       return catalog.map((exercise) => ({
         id: exercise.id,
         name: exercise.names[language],
+        picture: exercise.pictures[0],
         primary: exercise.primary,
         tracking: exercise.tracking,
         equipment: exercise.equipment,
@@ -485,6 +491,8 @@ function training(language: 'en' | 'de'): Api {
         equipment: exercise.equipment,
         primary: exercise.primary,
         secondary: exercise.secondary,
+        pictures: exercise.pictures,
+        howTo: exercise.howTo,
         note: noteOf(id)?.[language],
         own: false,
         hidden: false,

@@ -146,6 +146,8 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
     `Refusal`, `types.ts` and both texts (`declined`).
   - Editing rules that only prepare a draft (`web/src/data/editing.ts`) follow the phone's (`RoutineSetEdits`,
     `Supersets`) and are tested in `web/test`.
+  - The pages load pictures from the server only (its CSP). Exercises' photos are fetched and kept by `ExercisePictures`,
+    which takes nothing but the catalog's paths.
   - Texts go into `src/texts/en.ts` and `de.ts`; styles use the tokens in `base.css` (`light-dark()`), and layouts follow
     the page's width (`@container page`), not the window's.
   - The demo's training (`src/data/demo`) is only for `npm run dev`; a new answer needs one there too.

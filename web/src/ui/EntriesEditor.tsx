@@ -19,7 +19,7 @@ import { FigureInput, Notes } from './fields'
 import { useHands } from './Hands'
 import { Icon } from './Icon'
 import { Menu } from './Menu'
-import { Chip, LetterTile } from './parts'
+import { Chip, ExerciseTile } from './parts'
 import { SetTable } from './SetTable'
 import { useSorting } from './sorting'
 
@@ -148,7 +148,7 @@ function Entry(props: {
     <section className={`pane entry ${props.isLinked ? 'is-linked' : ''}`} aria-label={entry.name}>
       <header>
         {props.handle}
-        <LetterTile name={entry.name} />
+        <ExerciseTile name={entry.name} picture={entry.picture} />
         <div className="row-text">
           <h3>{entry.name}</h3>
           <small>{words.sets(working.length)}</small>

@@ -300,6 +300,7 @@ export const en = {
     gone: 'That exercise isn’t here anymore',
     quiet: 'Not trained in this time.',
     range: { quarter: '3 months', half: '6 months', all: 'All' },
+    howTo: 'How to',
     repMaxes: 'Heaviest by reps',
     records: 'Records',
     sessions: 'Sessions',

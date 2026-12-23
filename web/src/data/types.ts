@@ -188,6 +188,8 @@ export interface NextUp {
 export interface Planned {
   id: string
   name: string
+  /** Where its photo is, a small one; none without. */
+  picture?: string
   tracking: Tracking
   /** Its working sets. */
   sets: number
@@ -221,6 +223,7 @@ export interface RecordSet {
 export interface StalledLift {
   exerciseId: string
   exercise: string
+  picture?: string
   weeks: number
   points: DayValue[]
 }
@@ -237,6 +240,7 @@ export interface Workout {
 export interface ExerciseLogged {
   id: string
   name: string
+  picture?: string
   tracking: Tracking
   /** "A" for the exercises of the first superset, and so on. */
   superset?: string
@@ -292,6 +296,7 @@ export interface WorkoutNamed {
 export interface Best {
   exerciseId: string
   exercise: string
+  picture?: string
   tracking: Tracking
   muscle?: Muscle
   metric: Metric
@@ -307,6 +312,7 @@ export interface Best {
 export interface ExerciseInList {
   id: string
   name: string
+  picture?: string
   primary: Muscle[]
   tracking: Tracking
   equipment: Equipment
@@ -330,6 +336,10 @@ export interface ExercisePage {
   equipment: Equipment
   primary: Muscle[]
   secondary: Muscle[]
+  /** Where its photos are: how it starts, and how it ends. */
+  pictures: string[]
+  /** How it's done, step by step, in the catalog's English. */
+  howTo: string[]
   /** The exercise's own note, for workouts without a routine. */
   note?: string
   own: boolean
@@ -496,6 +506,7 @@ export interface EntryDraft {
   id?: string
   exerciseId: string
   name: string
+  picture?: string
   tracking: Tracking
   /** Those next to each other with the same letter are a superset. */
   superset?: string

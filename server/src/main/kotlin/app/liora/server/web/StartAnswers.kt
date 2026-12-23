@@ -35,6 +35,7 @@ internal suspend fun Desk.newWorkoutForWeb(routineId: String?): WorkoutDraft? {
                 EntryDraft(
                     exerciseId = exercise.exerciseId,
                     name = book.nameOf(exercise.exerciseId),
+                    picture = book[exercise.exerciseId]?.tile,
                     tracking = book.trackingOf(exercise.exerciseId),
                     superset = supersetLabel(exercise.supersetGroup),
                     rest = exercise.restSeconds,

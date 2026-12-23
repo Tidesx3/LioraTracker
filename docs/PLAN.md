@@ -622,6 +622,14 @@ As of 2026-12-23:
   - The agents' `edit_routine`, the web app's editor, routine files and the routine tool's profile have it too.
   - The rep range a set aims for is small under its reps in the logger, also once it's done, and a chip in the pane
     that's up next. Before, it showed only until there was a last time.
+- **Pictures and instructions in the web app** (2026-12-23, asked for by the user, not released yet): every list shows an
+  exercise's photo, as the phone does, and its page shows how it starts and ends, one after the other, with the steps
+  under "How to".
+  - The server gets a photo from the catalog's repository the first time a page shows it and keeps it with a small one
+    for lists (`ExercisePictures`, `data/pictures`, `/app/pictures`, `/app/tiles`): the pages' rules let them load from
+    the server only. It fetches nothing but the catalog's own paths, and isn't part of the backups.
+  - The steps are in English only, in the app too: free-exercise-db has no others.
+  - Fixed on the way: a photo's menu on the Body page drew its icons as large as the photo.
 - **Roadmap reordered (2026-10-09, on request):** programs and progression, the widget and Wear OS move up to
   Phase 4; the self-hosted server and the web GUI move back to Phase 5, as they're not a priority now. AI
   stays Phase 6, since it runs on the server.

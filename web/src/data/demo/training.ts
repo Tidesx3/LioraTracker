@@ -12,6 +12,8 @@ export interface CatalogExercise {
   equipment: Equipment
   primary: Muscle[]
   secondary: Muscle[]
+  pictures: string[]
+  howTo: string[]
 }
 
 interface Plan {

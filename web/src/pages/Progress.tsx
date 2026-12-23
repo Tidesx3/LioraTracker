@@ -7,7 +7,7 @@ import { link } from '../router'
 import { useWords } from '../texts'
 import { BodyFigure, LoadLegend } from '../ui/BodyFigure'
 import { MuscleBars } from '../ui/MuscleBars'
-import { Chip, Empty, Figure, LetterTile, Pane, RoundButton, Segments, useAnswer } from '../ui/parts'
+import { Chip, Empty, ExerciseTile, Figure, Pane, RoundButton, Segments, useAnswer } from '../ui/parts'
 
 export function Progress({ api }: { api: Api }) {
   const { t } = useWords()
@@ -189,7 +189,7 @@ function Bests({ progress }: { progress: Answer }) {
             <tr key={best.exerciseId}>
               <td>
                 <a className="row" href={link('exercises', best.exerciseId)}>
-                  <LetterTile name={best.exercise} />
+                  <ExerciseTile name={best.exercise} picture={best.picture} />
                   <span className="row-text">
                     <b>{best.exercise}</b>
                     {best.stalledWeeks ? (

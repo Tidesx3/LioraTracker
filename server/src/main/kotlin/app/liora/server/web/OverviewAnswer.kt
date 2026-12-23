@@ -118,6 +118,7 @@ private fun planned(
     return Planned(
         id = exercise.exerciseId,
         name = book.nameOf(exercise.exerciseId),
+        picture = known?.tile,
         tracking = book.trackingOf(exercise.exerciseId),
         sets = working.size,
         minReps = reps.minOfOrNull { it.min },
@@ -198,7 +199,13 @@ private suspend fun Desk.stalled(
             val tracking = book[id]?.trackingType ?: TrackingType.WeightReps
             val points =
                 ExerciseProgress.series(tracking, sessions.getValue(id), entry.metric, settings.oneRepMaxFormula)
-            StalledLift(id, book.nameOf(id), stall.weeks(now), shown(points.takeLast(STALLED_POINTS)))
+            StalledLift(
+                exerciseId = id,
+                exercise = book.nameOf(id),
+                picture = book[id]?.tile,
+                weeks = stall.weeks(now),
+                points = shown(points.takeLast(STALLED_POINTS)),
+            )
         }
 }
 

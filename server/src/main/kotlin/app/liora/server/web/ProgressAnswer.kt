@@ -98,6 +98,7 @@ private suspend fun Desk.best(
     return Best(
         exerciseId = exercise.id,
         exercise = exercise.name,
+        picture = exercise.tile,
         tracking = exercise.trackingType,
         muscle = exercise.primaryMuscles.firstOrNull(),
         metric = metric,

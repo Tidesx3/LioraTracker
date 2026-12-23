@@ -1,7 +1,8 @@
 // Takes what the web app shares with the phone's from there, so it's drawn and named the same:
 //   npm run sources
 // - src/ui/icons.ts: the Material Symbols of core/designsystem.
-// - src/data/demo/catalog.json: the best known exercises, for the made-up training.
+// - src/data/demo/catalog.json: the best known exercises, for the made-up training. Their photos are loaded from where
+//   the server gets them.
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const root = new URL('../../', import.meta.url)
@@ -58,10 +59,20 @@ writeFileSync(
 
 const KNOWN = 160
 const { exercises } = JSON.parse(read('app/android/src/main/assets/seed/exercises.json'))
+const repository = read('core/data/src/commonMain/kotlin/app/liora/core/data/exercise/ExerciseRepository.kt')
+const pictures = /CATALOG_PICTURES =\s*"([^"]+)"/.exec(repository)[1]
 const known = exercises
   .filter((exercise) => exercise.rank)
   .sort((a, b) => a.rank - b.rank)
   .slice(0, KNOWN)
-  .map(({ names, tracking, equipment, primary, secondary }) => ({ names, tracking, equipment, primary, secondary }))
+  .map(({ names, tracking, equipment, primary, secondary, images, instructions }) => ({
+    names,
+    tracking,
+    equipment,
+    primary,
+    secondary,
+    pictures: images.map((path) => pictures + path),
+    howTo: instructions,
+  }))
 writeFileSync(new URL('web/src/data/demo/catalog.json', root), JSON.stringify(known, null, 1) + '\n')
 console.log(`${icons.length} icons, ${known.length} exercises`)

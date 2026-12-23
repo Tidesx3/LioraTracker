@@ -76,9 +76,10 @@ inline fun inFolder(test: (Path) -> Unit) {
 fun withServer(
     clock: TestClock = TestClock(),
     snapshotAfter: Int = 100,
+    download: suspend (url: String) -> ByteArray? = { null },
     test: suspend ApplicationTestBuilder.(LioraServer) -> Unit,
 ) = inFolder { folder ->
-    LioraServer(ServerConfig(folder), clock, snapshotAfter, zone = { TimeZone.UTC }).use { server ->
+    LioraServer(ServerConfig(folder), clock, snapshotAfter, { TimeZone.UTC }, download).use { server ->
         testApplication {
             application { liora(server) }
             server.start()

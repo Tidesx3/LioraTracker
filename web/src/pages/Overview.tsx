@@ -7,7 +7,7 @@ import { Barbell } from '../ui/Barbell'
 import { BodyFigure, LoadLegend } from '../ui/BodyFigure'
 import { Icon } from '../ui/Icon'
 import { MuscleBars } from '../ui/MuscleBars'
-import { Chip, Empty, Figure, LetterTile, Pane, useAnswer } from '../ui/parts'
+import { Chip, Empty, ExerciseTile, Figure, LetterTile, Pane, useAnswer } from '../ui/parts'
 
 export function Overview({ api, hasPhone }: { api: Api; hasPhone: boolean }) {
   const { t, fullDay, today } = useWords()
@@ -315,7 +315,7 @@ function Stalled({ overview }: { overview: Answer }) {
         {overview.stalled.map((stall) => (
           <li key={stall.exerciseId}>
             <a className="row" href={link('exercises', stall.exerciseId)}>
-              <LetterTile name={stall.exercise} />
+              <ExerciseTile name={stall.exercise} picture={stall.picture} />
               <span className="row-text">
                 <b>{stall.exercise}</b>
                 <small>{t.overview.stalledFor(stall.weeks)}</small>

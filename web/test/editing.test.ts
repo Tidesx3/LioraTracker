@@ -113,6 +113,7 @@ test('A new exercise starts with last time’s sets, or a few empty ones', () =>
   assert.equal(added(bench).sets.length, 3)
   assert.equal(added({ id: 'plank', name: 'Plank', tracking: 'duration' }).sets.length, 1)
   assert.equal(added(bench, [{ type: 'normal', weight: 80 }]).sets[0]!.weight, 80)
+  assert.equal(added({ ...bench, picture: 'bench.jpg' }).picture, 'bench.jpg')
 })
 
 test('Another exercise takes the sets as far as it measures the same', () => {
@@ -121,6 +122,7 @@ test('Another exercise takes the sets as far as it measures the same', () => {
       id: 'e',
       exerciseId: 'bench',
       name: 'Bench',
+      picture: 'bench.jpg',
       tracking: 'weight_reps',
       progression: 'double',
       note: 'Seat 4',
@@ -132,6 +134,7 @@ test('Another exercise takes the sets as far as it measures the same', () => {
   assert.equal(dumbbells.progression, 'double')
   const plank = swapped(bench!, { id: 'plank', name: 'Plank', tracking: 'duration' }, false)
   assert.equal(dumbbells.note, undefined)
+  assert.equal(dumbbells.picture, undefined, 'another one never keeps the photo of what it replaced')
   assert.equal(plank.note, 'Seat 4')
   assert.deepEqual(toDraft([plank])[0]!.sets, [{ type: 'normal' }])
   assert.equal(plank.progression, undefined)

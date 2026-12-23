@@ -190,6 +190,18 @@ dialog::after {
   font-weight: 600;
 }
 
+.tile:has(img) {
+  position: relative;
+  overflow: hidden;
+}
+
+.tile img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .tile-record {
   background: var(--record-pane);
   color: var(--record-mark);

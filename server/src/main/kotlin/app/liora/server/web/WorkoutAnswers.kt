@@ -43,6 +43,7 @@ internal suspend fun Desk.workoutForWeb(id: String): Workout? {
                 ExerciseLogged(
                     id = exercise.exerciseId,
                     name = book.nameOf(exercise.exerciseId),
+                    picture = book[exercise.exerciseId]?.tile,
                     tracking = reader.trackingOf(exercise.exerciseId),
                     superset = supersetLabel(exercise.supersetGroup),
                     note = exercise.notes,

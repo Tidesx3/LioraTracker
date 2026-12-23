@@ -19,6 +19,8 @@ npm run sources    # takes the app's icons and the made-up training's exercises 
   (`server/…/web`, `/app/*`), so both always say the same. The pages only show them.
 - **`src/data/types.ts`** is what the server answers. A server test (`WebTypesTest`) compares the two.
 - **Values arrive as they're stored** (kg, m, s). `Words` turns them into the user's units and language.
+- **Pictures of exercises** come with the answers as addresses on the server (`picture` is small, for lists; `pictures` are
+  the big ones). It gets them from the catalog's repository and keeps them; made-up training loads them from there.
 - **Changes** are what agents do it with: `useHands().change('edit_exercise', { … }, said)` posts to `/app/do/<operation>`,
   says how it went, and offers to undo it. What the server refuses comes with a reason, which the page has words for
   (`declined` in the texts). Weights and lengths are sent as they're written, with their unit.

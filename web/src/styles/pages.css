@@ -385,6 +385,10 @@ div:not([class]) > .page-head {
   margin-bottom: 0.5rem;
 }
 
+.detail-pane {
+  container: detail / inline-size;
+}
+
 @container page (width < 58rem) {
   /* Nothing stands open beside the list, so nothing in it is picked. */
   .list-pane .row.is-selected {
@@ -714,6 +718,105 @@ div:not([class]) > .page-head {
 .side-by-side {
   display: grid;
   gap: 1.125rem;
+}
+
+/* An exercise's name with its pictures: under it, or beside it where there's room for both. */
+.exercise-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 0.875rem 1.5rem;
+}
+
+.exercise-pictures {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  width: min(100%, 26rem);
+  aspect-ratio: 3 / 2;
+  border-radius: 1.375rem;
+  background: var(--field);
+}
+
+.exercise-pictures::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.exercise-pictures img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.exercise-pictures img + img {
+  animation: movement 2.6s infinite;
+}
+
+@keyframes movement {
+  0%,
+  42% {
+    opacity: 0;
+  }
+  50%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Without motion, the two stand side by side. */
+@media (prefers-reduced-motion: reduce) {
+  .exercise-pictures:has(img + img) {
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    aspect-ratio: 3;
+  }
+  .exercise-pictures img + img {
+    grid-area: 1 / 2;
+  }
+}
+
+@container detail (width >= 38rem) {
+  .exercise-head:has(.exercise-pictures) {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+  }
+  /* The name keeps a line to itself, and what can be done comes last. */
+  .exercise-head:has(.exercise-pictures) .page-head :is(h1, .chips) {
+    order: 0;
+    flex-basis: 100%;
+  }
+  .exercise-head:has(.exercise-pictures) .page-head :is(.tonal, .round) {
+    order: 1;
+    margin-top: 0.375rem;
+  }
+}
+
+.how-to {
+  display: grid;
+  max-width: 46rem;
+  gap: 0.75rem;
+  counter-reset: how-to;
+}
+
+.how-to li {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: 0.625rem;
+  line-height: 1.55;
+  counter-increment: how-to;
+}
+
+.how-to li::before {
+  content: counter(how-to);
+  color: var(--accent);
+  font-weight: 600;
 }
 
 @container page (width >= 68rem) {

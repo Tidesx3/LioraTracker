@@ -229,6 +229,11 @@ docker compose logs --tail 5
 
 **Lost a phone?** Open the page, find it in the list and disconnect it. It can't sync from then on.
 
+**Pictures of exercises** come from the internet: the server gets each one from GitHub the first time a page shows it and
+keeps it in `/data/pictures`, so your browser only ever asks your server. Without internet you see the exercise's first
+letter instead. They take up to about 110 MB if you look at every exercise, aren't in the backups, and can be deleted:
+the server gets them again.
+
 **Stop it** with `docker compose down`; your data stays in the volume. `docker compose down --volumes` deletes it,
 backups included.
 

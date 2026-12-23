@@ -16,6 +16,9 @@ data class ServerConfig(
     val store: Path get() = data.resolve("store")
     val backups: Path get() = data.resolve("backups")
 
+    /** The exercises' pictures, which are fetched again when they're gone. */
+    val pictures: Path get() = data.resolve("pictures")
+
     /** Copies from before an agent changed something. */
     val copiesBeforeAgents: Path get() = backups.resolve("before-agents")
 

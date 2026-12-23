@@ -289,6 +289,7 @@ export const de: Texts = {
     gone: 'Diese Übung gibt es nicht mehr',
     quiet: 'In dieser Zeit nicht trainiert.',
     range: { quarter: '3 Monate', half: '6 Monate', all: 'Alles' },
+    howTo: 'Ausführung',
     repMaxes: 'Schwerstes je Wiederholungszahl',
     records: 'Rekorde',
     sessions: 'Einheiten',

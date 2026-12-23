@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
+import javax.imageio.ImageIO
 import kotlin.test.assertEquals
 
 /** Runs [test] with a signed-in browser and [SampleTraining] on the server. */
@@ -39,6 +42,15 @@ fun withTraining(
     SampleTraining.fill(server)
     test(server, signedIn(server))
 }
+
+/** A black JPEG. */
+fun picture(
+    width: Int,
+    height: Int,
+): ByteArray =
+    ByteArrayOutputStream()
+        .also { ImageIO.write(BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "jpg", it) }
+        .toByteArray()
 
 /** What a page is answered. */
 suspend fun HttpClient.ask(path: String): JsonElement {
