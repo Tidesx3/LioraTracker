@@ -622,7 +622,7 @@ As of 2026-12-23:
   - The agents' `edit_routine`, the web app's editor, routine files and the routine tool's profile have it too.
   - The rep range a set aims for is small under its reps in the logger, also once it's done, and a chip in the pane
     that's up next. Before, it showed only until there was a last time.
-- **Pictures and instructions in the web app** (2026-12-23, asked for by the user, not released yet): every list shows an
+- **Pictures and instructions in the web app** (2026-12-23, asked for by the user, out in 0.5.2): every list shows an
   exercise's photo, as the phone does, and its page shows how it starts and ends, one after the other, with the steps
   under "How to".
   - The server gets a photo from the catalog's repository the first time a page shows it and keeps it with a small one
