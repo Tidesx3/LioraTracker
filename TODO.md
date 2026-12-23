@@ -11,8 +11,7 @@ this file's history.
   phone's screens; typing the code, syncing, a server that's off and being disconnected were tried on an Android 17
   emulator against a real server. These need the phone and the VM:
   - The image: set it up docs/server.md's way on the VM. (The "Server image" workflow is green on both machines, and
-    `edge` can be downloaded without signing in, 2026-12-23.) `latest` comes with the next release; until then `.env`
-    needs the `LIORA_IMAGE` line.
+    the image can be downloaded without signing in, 2026-12-23.)
   - On the phone: scan the code (the first scan may have to wait for Google's scanner), allow the home network,
     and see workouts and photos arrive on the server's page.
   - Away from home, Drive still syncs and Settings doesn't raise an alarm; back home the server catches up by itself.

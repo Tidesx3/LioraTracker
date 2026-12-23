@@ -211,5 +211,5 @@ build-logic        Gradle convention plugins (liora.kmp.library, liora.cmp.featu
 4. Double progression, rotations, a home-screen widget, the workout on the lock screen, and updates from
    GitHub
 5. A server at home (Docker) that the phone syncs with next to Google Drive, open to AI agents over MCP, with a
-   web app and dated backups. Built; next is trying it out at home
+   web app and dated backups. Built and released as 0.5.0; next is trying it out at home
 6. AI inside Liora, to be decided after the web app

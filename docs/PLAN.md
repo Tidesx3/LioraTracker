@@ -489,8 +489,9 @@ As of 2026-12-23:
     `benchmark/results/` and compares against one.
   - **Not run on the phone yet** (TODO.md): the first profile and the first numbers.
 - **Phase 5 is built** (2026-12-22 to 2026-12-23, planned with the user) in parts 5a–5f (spec under the Phase 5
-  roadmap): the home server, AI agents over MCP and the web app. **Next:** setting it up at home and going through the
-  checks in TODO.md, which includes the first run of the server image on GitHub. Then decide on Phase 6.
+  roadmap): the home server, AI agents over MCP and the web app. It's out as **0.5.0**, tried before on an Android 17
+  emulator: updated from 0.4.12 with its data, connected to the server, and changes going both ways. **Next:** setting
+  it up at home and going through the checks in TODO.md. Then decide on Phase 6.
   - **5a (done, checked on the phone 2026-12-22): syncing with more than one store.** No schema change: `dirty`
     holds a bit per `SyncStore`, and an old 1 is Drive's. `SyncEngine` syncs with one store at a time, each with its
     own cursor, and marks what a store has by the version it has (`markStored`), pulled batches included, so two
