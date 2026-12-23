@@ -602,14 +602,15 @@ As of 2026-12-23:
     - **Tests:** `WebChangesTest`, `ServerPageTest`, and every page tried in Edge with real clicks and typing against
       `:server:preview`, whose clock now runs.
     - **Not in it:** settings and gyms, which the phone and agents change.
-- **Pull down to sync** (2026-12-23, asked for by the user, after 0.5.0): pulling the Train tab down syncs with every
+- **Pull down to sync** (2026-12-23, asked for by the user, out in 0.5.1): pulling the Train tab down syncs with every
   store that's connected, right away. A drop of glass comes out from under the bar, circles while it works and gets the
   tick a logged set gets (`LioraPullToRefresh`, for any `LioraScaffold`).
   - It still runs in the background, so leaving the tab stops nothing: `SyncRepository.syncAndWait` only waits to hear
     how it went (`SyncRuns`), and not for long: a server that's out of reach away from home doesn't hold up Drive's tick.
   - What didn't go through is said in one line, and what only the user can solve leads to Settings. Without sync set up
     there's nothing to pull for.
-- **A routine's own exercise notes, and the rep range in view** (2026-12-23, asked for by the user, after 0.5.0):
+- **A routine's own exercise notes, and the rep range in view** (2026-12-23, asked for by the user, out in
+  0.5.1):
   - The note pinned under an exercise belongs to the routine (`routine_exercise.note`, schema v5): bench in Push has
     its own, bench in Upper another. An exercise's own note is for its page and for workouts where no routine has it.
     Correcting a past workout shows its routine's note too. An exercise that joins a routine from a workout brings the
