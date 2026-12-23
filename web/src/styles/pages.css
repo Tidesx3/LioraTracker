@@ -820,7 +820,8 @@ div:not([class]) > .page-head {
   object-fit: cover;
 }
 
-.photo svg {
+/* Only the figure standing in for a photo: the icons in its menu are inside the photo too. */
+.photo > svg {
   display: block;
   width: 100%;
   height: calc(100% - 3rem);
@@ -831,15 +832,28 @@ div:not([class]) > .page-head {
 .photo figcaption {
   position: absolute;
   inset: auto 0.625rem 0.625rem;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 0.75rem;
-  padding: 0.4375rem 0.875rem;
-  border-radius: 1rem;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 0.375rem 0.375rem 0.375rem 1rem;
+  border-radius: 1.625rem;
   background: var(--float);
   backdrop-filter: blur(18px) saturate(160%);
   font-size: 0.8125rem;
+}
+
+.photo figcaption .round {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.photo figcaption b,
+.photo figcaption span {
+  grid-column: 1;
+}
+
+.photo figcaption b:not(:has(+ span)) {
+  grid-row: 1 / span 2;
 }
 
 /* Years of them: they scroll. */
