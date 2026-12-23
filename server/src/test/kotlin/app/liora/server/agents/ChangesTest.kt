@@ -223,11 +223,12 @@ class ChangesTest {
             server.liora.somethingNew()
             Phone("Fold", client, clock).use { phone ->
                 phone.pair(server)
+                val routine = assertNotNull(server.liora.routines.get("push"))
+                // It may come in parts, first without its folder.
                 eventually {
                     phone.syncs()
-                    phone.routines.get("push") != null
+                    phone.routines.get("push") == routine
                 }
-                val routine = assertNotNull(phone.routines.get("push"))
                 val by = Changer("claude", "Claude")
                 clock.advance(1.minutes)
                 val made =
