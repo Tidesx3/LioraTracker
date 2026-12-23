@@ -93,7 +93,7 @@
   <string name="editor_progression_off">Progression beenden</string>
   <string name="editor_progression_label">Doppelte Progression: eine Stufe schwerer am oberen Ende der Spanne, wie in den Einstellungen festgelegt</string>
   <string name="editor_progression_needs_ranges">Gib jedem Arbeitssatz eine Spanne, etwa 8–12</string>
-  <string name="editor_add_note">Übungsnotiz hinzufügen</string>
+  <string name="editor_add_note">Notiz für diese Routine</string>
   <string name="editor_remove_exercise">Übung entfernen</string>
   <string name="editor_discard_title">Änderungen verwerfen?</string>
   <string name="editor_discard_body">Deine Änderungen an dieser Routine gehen verloren.</string>

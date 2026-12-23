@@ -217,7 +217,7 @@ private fun ExerciseDetailContent(
                 item { ExerciseImages(exercise.imageUrls, Modifier.padding(horizontal = 16.dp)) }
             }
             item { Header(state, Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) }
-            // The note that shows under the exercise in every workout: written here or there.
+            // Its own note, for workouts without a routine: written here or there.
             item(key = "note") {
                 ExerciseNoteField(
                     note = exercise.settings.stickyNote,

@@ -165,10 +165,11 @@ export function added(
   return entryToEdit({ exerciseId: id, name, tracking, sets: start })
 }
 
-/** Another exercise in its place. Its sets stay, as far as they're measured the same way. */
+/** Another exercise in its place. Its sets stay, as far as they're measured the same way; a routine's note doesn't. */
 export function swapped(
   entry: EntryEdit,
   { id, name, tracking }: { id: string; name: string; tracking: Tracking },
+  isPlan: boolean,
 ): EntryEdit {
   const canProgress = tracking === 'weight_reps' || tracking === 'weighted_bodyweight'
   return {
@@ -176,6 +177,7 @@ export function swapped(
     exerciseId: id,
     name,
     tracking,
+    note: isPlan ? undefined : entry.note,
     progression: canProgress ? entry.progression : undefined,
     sets: takesSetsOf(tracking, entry.tracking) ? entry.sets : entry.sets.map(({ type }) => setToEdit({ type })),
   }

@@ -150,6 +150,43 @@ class AgentsChangeTest {
         }
 
     @Test
+    fun aRoutinesNoteOnAnExerciseIsItsOwn() =
+        withAgent { agent, server ->
+            agent.call("copy_routine", """{"routine": "Push", "name": "Upper"}""")
+            agent.call("edit_exercise", """{"exercise": "Bench Press", "note": "Belt"}""")
+            val answer =
+                agent.call(
+                    "edit_routine",
+                    """
+                    {"routines": ["Push"], "steps": [
+                      {"action": "change", "exercise": "Bench Press", "note": "Seat 4"},
+                      {"action": "change", "exercise": "Triceps Pushdown", "note": "Rope"}
+                    ]}
+                    """,
+                )
+            assertEquals("Seat 4", answer.text("routines.0.exercises.0.note"))
+            assertEquals(listOf("Seat 4", "Rope"), server.routine("Push").exercises.map { it.note })
+            assertEquals(listOf(null, null), server.routine("Upper").exercises.map { it.note })
+
+            // Its other values can change without it, and another exercise in its place starts without one.
+            agent.call(
+                "edit_routine",
+                """
+                {"routines": ["Push"], "steps": [
+                  {"action": "change", "exercise": "Bench Press", "rest": 200},
+                  {"action": "replace", "exercise": "Triceps Pushdown", "with": "EZ-Bar Skullcrusher"}
+                ]}
+                """,
+            )
+            assertEquals(listOf("Seat 4", null), server.routine("Push").exercises.map { it.note })
+            agent.call(
+                "edit_routine",
+                """{"routines": ["Push"], "steps": [{"action": "change", "exercise": "Bench Press", "note": null}]}""",
+            )
+            assertNull(server.routine("Push").exercises[0].note)
+        }
+
+    @Test
     fun aStepThatFitsNothingChangesNothing() =
         withAgent { agent, server ->
             val before = server.routine("Push")

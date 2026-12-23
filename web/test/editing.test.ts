@@ -123,13 +123,16 @@ test('Another exercise takes the sets as far as it measures the same', () => {
       name: 'Bench',
       tracking: 'weight_reps',
       progression: 'double',
+      note: 'Seat 4',
       sets: [{ id: 's', type: 'normal', weight: 80, minReps: 8, maxReps: 12 }],
     },
   ])
-  const dumbbells = swapped(bench!, { id: 'db', name: 'Dumbbells', tracking: 'weight_reps' })
+  const dumbbells = swapped(bench!, { id: 'db', name: 'Dumbbells', tracking: 'weight_reps' }, true)
   assert.equal(dumbbells.sets[0]!.weight, 80)
   assert.equal(dumbbells.progression, 'double')
-  const plank = swapped(bench!, { id: 'plank', name: 'Plank', tracking: 'duration' })
+  const plank = swapped(bench!, { id: 'plank', name: 'Plank', tracking: 'duration' }, false)
+  assert.equal(dumbbells.note, undefined)
+  assert.equal(plank.note, 'Seat 4')
   assert.deepEqual(toDraft([plank])[0]!.sets, [{ type: 'normal' }])
   assert.equal(plank.progression, undefined)
   assert.ok(takesSetsOf('weight_reps', 'bodyweight_reps'))

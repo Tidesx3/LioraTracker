@@ -7,7 +7,7 @@ data class ExerciseDraft(
     val equipment: Equipment = Equipment.Other,
     val primaryMuscles: Set<Muscle> = emptySet(),
     val secondaryMuscles: Set<Muscle> = emptySet(),
-    /** The exercise's own note, as in [ExerciseSettings.stickyNote]: shown wherever the exercise appears. */
+    /** The exercise's own note, as in [ExerciseSettings.stickyNote]. */
     val notes: String = "",
     /** The built-in exercise this one is a variation of, if any. */
     val variationOf: String? = null,

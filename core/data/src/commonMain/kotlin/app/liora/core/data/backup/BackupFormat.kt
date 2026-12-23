@@ -120,7 +120,13 @@ data class BackupRoutineExercise(
     val position: Int,
     val supersetGroup: Int? = null,
     val restSec: Int? = null,
+    /** A note from before exercises had their own; [note] is where they are now. */
     val notes: String? = null,
+    /**
+     * The routine's note on the exercise, empty without one (since schema v5). Missing when what wrote this didn't
+     * know of it yet: then it's unknown, not gone.
+     */
+    val note: String? = null,
     /** How its targets move on: a `ProgressionRule` key such as "double" (since schema v4). */
     val progression: String? = null,
     @Serializable(with = IsoMillis::class) val createdAt: Long,

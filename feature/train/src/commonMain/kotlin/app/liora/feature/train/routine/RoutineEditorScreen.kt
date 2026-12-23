@@ -163,7 +163,7 @@ internal fun RoutineEditorScreen(
                             onSetChange = viewModel::updateSet,
                         ),
                 ),
-            catalog = CatalogActions(onNoteChange = viewModel::setExerciseNote, onOpen = onOpenExercise),
+            onOpenExercise = onOpenExercise,
             modifier = modifier,
         )
     }
@@ -214,19 +214,11 @@ internal class ExerciseActions(
     val onSetChange: (exerciseId: String, setId: String, change: RoutineSet.() -> RoutineSet) -> Unit,
 )
 
-/** What belongs to the exercise itself rather than to the routine, by its catalog id. */
-internal class CatalogActions(
-    /** Its own note, shown wherever it appears. */
-    val onNoteChange: (catalogId: String, note: String) -> Unit,
-    /** Its page: how it's done, and its history. */
-    val onOpen: (catalogId: String) -> Unit,
-)
-
 @Composable
 private fun RoutineEditorContent(
     state: RoutineEditorUiState,
     actions: EditorActions,
-    catalog: CatalogActions,
+    onOpenExercise: (exerciseId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val routine = state.routine
@@ -307,7 +299,7 @@ private fun RoutineEditorContent(
                         isLast = index == routine.exercises.lastIndex,
                         dragging = isDragging,
                         actions = actions.exercise,
-                        catalog = catalog,
+                        onOpen = { onOpenExercise(planned.exerciseId) },
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                     )
                 }
@@ -343,14 +335,14 @@ private fun ReorderableCollectionItemScope.ExerciseEditorCard(
     isLast: Boolean,
     dragging: Boolean,
     actions: ExerciseActions,
-    catalog: CatalogActions,
+    /** Opens the exercise's page: how it's done, and its history. */
+    onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val trackingType = exercise?.trackingType ?: TrackingType.WeightReps
     var choosingRest by rememberSaveable { mutableStateOf(false) }
     // A note added from the menu shows before it has any text, and goes again if left empty.
     var addingNote by rememberSaveable { mutableStateOf(false) }
-    val note = exercise?.settings?.stickyNote
     LioraCard(
         modifier = modifier.fillMaxWidth(),
         containerColor =
@@ -378,9 +370,7 @@ private fun ReorderableCollectionItemScope.ExerciseEditorCard(
                         text = exercise?.name.orEmpty(),
                         style = MaterialTheme.typography.titleMedium,
                         modifier =
-                            Modifier.clickable(role = Role.Button, enabled = exercise != null) {
-                                catalog.onOpen(planned.exerciseId)
-                            },
+                            Modifier.clickable(role = Role.Button, enabled = exercise != null, onClick = onOpen),
                     )
                     Text(
                         text = restLabel(planned.restSeconds),
@@ -393,24 +383,26 @@ private fun ReorderableCollectionItemScope.ExerciseEditorCard(
                     planned = planned,
                     isLast = isLast,
                     onChooseRest = { choosingRest = true },
-                    onAddNote = { addingNote = true }.takeIf { exercise != null && note == null && !addingNote },
+                    onAddNote = { addingNote = true }.takeIf { planned.note == null && !addingNote },
                     onToggleProgression =
                         {
                             actions.onChange(planned.id) {
                                 copy(progression = if (progression == null) ProgressionRule.DoubleProgression else null)
                             }
                         }.takeIf { ProgressionRule.DoubleProgression.fits(trackingType) },
-                    onOpen = { catalog.onOpen(planned.exerciseId) },
+                    onOpen = onOpen,
                     actions = actions,
                 )
             }
             ProgressionLabel(planned, Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
-            if (exercise != null && (note != null || addingNote)) {
+            if (planned.note != null || addingNote) {
                 ExerciseNoteField(
-                    note = note,
-                    kind = NoteKind.Exercise,
-                    onNoteChange = { catalog.onNoteChange(exercise.id, it) },
+                    note = planned.note,
+                    kind = NoteKind.Routine,
+                    onNoteChange = { note -> actions.onChange(planned.id) { copy(note = note.ifEmpty { null }) } },
                     focusOnStart = addingNote,
+                    // Emptied to write another, it stays until it's left.
+                    onFocusChange = { focused -> if (focused) addingNote = true },
                     onLeaveEmpty = { addingNote = false },
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                 )

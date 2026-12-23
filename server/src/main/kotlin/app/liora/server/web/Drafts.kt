@@ -57,7 +57,7 @@ internal class EntryDraft(
     val superset: String? = null,
     /** Seconds; the exercise's own rest, or the usual, without it. */
     val rest: Int? = null,
-    /** A workout's: what was written about it that day. */
+    /** A routine's: there every time it's done in it. A workout's: what was written about it that day. */
     val note: String? = null,
     /** A routine's: how it moves on. */
     val progression: Rule? = null,
@@ -96,6 +96,7 @@ internal fun routineDraft(
                 tracking = book.trackingOf(exercise.exerciseId),
                 superset = supersetLabel(exercise.supersetGroup),
                 rest = exercise.restSeconds,
+                note = exercise.note,
                 progression = exercise.progression,
                 sets = exercise.sets.map(RoutineSet::draft),
             )

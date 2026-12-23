@@ -107,6 +107,7 @@ export function profile(backup, catalog, now = Date.now()) {
           exercise.supersetGroup ? `superset ${exercise.supersetGroup}` : null,
           exercise.restSec !== undefined && exercise.restSec !== null ? `rest ${exercise.restSec} s` : null,
           exercise.progression ? `${exercise.progression} progression` : null,
+          exercise.note ? `note: ${JSON.stringify(exercise.note)}` : null,
         ].filter(Boolean);
         lines.push(`    ${nameOf(exercise.exerciseId)}: ${plannedText(sets, weight)}${extras.length ? ` · ${extras.join(' · ')}` : ''}`);
       }

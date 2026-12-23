@@ -98,7 +98,7 @@ export function EntriesEditor(props: {
             isSingle
             insteadOf={{ id: entries[picking]!.exerciseId, tracking: entries[picking]!.tracking }}
             onPicked={([exercise]) => {
-              onChange((now) => replaced(now, picking, swapped(now[picking]!, exercise!)))
+              onChange((now) => replaced(now, picking, swapped(now[picking]!, exercise!, kind === 'routine')))
               setPicking(undefined)
             }}
             onClose={() => setPicking(undefined)}
@@ -209,17 +209,15 @@ function Entry(props: {
         {entry.progression && (
           <p className={`hint ${hasRanges ? '' : 'is-missing'}`}>{hasRanges ? t.edit.doubleBody : t.edit.needsRange}</p>
         )}
-        {!isPlan && (
-          <Notes
-            aria-label={t.edit.dayNote}
-            placeholder={t.edit.dayNote}
-            value={entry.note ?? ''}
-            onChange={(event) => {
-              const note = event.target.value
-              props.onEdit((now) => ({ ...now, note }))
-            }}
-          />
-        )}
+        <Notes
+          aria-label={isPlan ? t.edit.routineNote : t.edit.dayNote}
+          placeholder={isPlan ? t.edit.routineNote : t.edit.dayNote}
+          value={entry.note ?? ''}
+          onChange={(event) => {
+            const note = event.target.value || undefined
+            props.onEdit((now) => ({ ...now, note }))
+          }}
+        />
       </div>
     </section>
   )

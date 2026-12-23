@@ -42,7 +42,6 @@ internal suspend fun Desk.routineForWeb(id: String): RoutinePage? {
         routine = routineDraft(routine, book),
         folder = folders().firstOrNull { it.id == routine.folderId }?.name,
         planned = planned(routine, all, book),
-        notes = routine.exercises.map { book[it.exerciseId]?.settings?.stickyNote.orEmpty() },
         lastDone = lastDone(routine),
         times = all.count { it.routineId == id },
         muscles = routine.muscles(book),

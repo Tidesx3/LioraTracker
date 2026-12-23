@@ -609,6 +609,18 @@ As of 2026-12-23:
     how it went (`SyncRuns`), and not for long: a server that's out of reach away from home doesn't hold up Drive's tick.
   - What didn't go through is said in one line, and what only the user can solve leads to Settings. Without sync set up
     there's nothing to pull for.
+- **A routine's own exercise notes, and the rep range in view** (2026-12-23, asked for by the user, after 0.5.0):
+  - The note pinned under an exercise belongs to the routine (`routine_exercise.note`, schema v5): bench in Push has
+    its own, bench in Upper another. An exercise's own note is for its page and for workouts where no routine has it.
+    Correcting a past workout shows its routine's note too. An exercise that joins a routine from a workout brings the
+    note it showed; one put in another's place starts without.
+  - **Updating:** nobody can know which routine a note was written for, so each routine with the exercise starts with it.
+  - **Devices update at different times.** A version that doesn't know the note leaves it out of what it writes, and
+    merging keeps the one that's here; after updating, a device reads once more what it couldn't read before
+    (`RoutineNotesSyncTest`). The old column `notes` stays unused, as versions up to 0.5.0 empty it at every start.
+  - The agents' `edit_routine`, the web app's editor, routine files and the routine tool's profile have it too.
+  - The rep range a set aims for is small under its reps in the logger, also once it's done, and a chip in the pane
+    that's up next. Before, it showed only until there was a last time.
 - **Roadmap reordered (2026-10-09, on request):** programs and progression, the widget and Wear OS move up to
   Phase 4; the self-hosted server and the web GUI move back to Phase 5, as they're not a priority now. AI
   stays Phase 6, since it runs on the server.
@@ -632,7 +644,7 @@ As of 2026-12-23:
     into the workout, and updating a routine no longer takes today's notes. `LegacyNotes` moves custom
     exercises' notes and routines' exercise notes onto the exercise's note at startup. An import makes the
     note from an exercise's last session its note, when it has none: Hevy copies routine notes into every
-    workout, so one still there last time is the plan.
+    workout, so one still there last time is the plan. (Since 2026-12-23 the pinned note is the routine's: see below.)
 - **Working style:** one milestone at a time, built, tested (`./gradlew check`) and committed before the next.
   Big milestones split into parts, committed as e.g. "Phase 1 M6a: …". Bugs and polish that don't belong to a
   milestone go in TODO.md.

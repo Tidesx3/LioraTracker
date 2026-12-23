@@ -42,6 +42,15 @@ interface RoutineRepository {
      */
     suspend fun save(routine: Routine)
 
+    /**
+     * Writes a routine's note on one of its exercises ([routineExerciseId]), trimmed; blank removes it. Other routines
+     * with the exercise keep theirs. An exercise that left the routine meanwhile stays gone.
+     */
+    suspend fun setExerciseNote(
+        routineExerciseId: String,
+        note: String?,
+    )
+
     /** Copies a routine under [name], placed last, and returns the copy's id. */
     suspend fun duplicate(
         id: String,
@@ -107,6 +116,17 @@ internal class OfflineRoutineRepository(
     override suspend fun save(routine: Routine) {
         require(routine.isValid) { "A routine needs a name" }
         transactions.inTransaction { writeRoutine(routineDao, stamper, routine) }
+    }
+
+    override suspend fun setExerciseNote(
+        routineExerciseId: String,
+        note: String?,
+    ) {
+        val text = note?.trim().orEmpty()
+        transactions.inTransaction {
+            val row = routineDao.getExercise(routineExerciseId)?.takeIf { it.note != text } ?: return@inTransaction
+            routineDao.upsertExercises(listOf(row.copy(note = text, sync = stamper.touch(row.sync))))
+        }
     }
 
     override suspend fun duplicate(
@@ -294,7 +314,7 @@ private fun RoutineExercise.toEntity(
     position = position,
     supersetGroup = supersetGroup,
     restSeconds = restSeconds,
-    notes = notes?.trim()?.ifEmpty { null },
+    note = note?.trim().orEmpty(),
     progression = progression?.key,
     sync = NO_SYNC,
 )
@@ -336,7 +356,7 @@ private fun assemble(
                         exerciseId = exercise.exerciseId,
                         supersetGroup = exercise.supersetGroup,
                         restSeconds = exercise.restSeconds,
-                        notes = exercise.notes,
+                        note = exercise.note.ifEmpty { null },
                         progression = ProgressionRule.fromKey(exercise.progression),
                         sets = setsByExercise[exercise.id].orEmpty().sortedBy { it.position }.map { it.toModel() },
                     )

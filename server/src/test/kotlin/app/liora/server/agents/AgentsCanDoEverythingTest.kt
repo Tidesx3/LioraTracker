@@ -67,6 +67,7 @@ class AgentsCanDoEverythingTest {
                     "observeRoutine" to Way.Reads,
                     "get" to Way.Reads,
                     "save" to by("save_routines"),
+                    "setExerciseNote" to by("edit_routine"),
                     "duplicate" to by("copy_routine"),
                     "delete" to by("delete_routine"),
                     "moveToFolder" to by("edit_routine"),

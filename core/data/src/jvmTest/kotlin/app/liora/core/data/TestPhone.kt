@@ -267,7 +267,7 @@ internal class TestPhone(
                             id = "push-press",
                             exerciseId = legPress,
                             restSeconds = 90,
-                            notes = "Langsam",
+                            note = "Langsam",
                             sets =
                                 listOf(
                                     RoutineSet("w", SetType.Warmup, Mass(40.0), RepRange(10)),

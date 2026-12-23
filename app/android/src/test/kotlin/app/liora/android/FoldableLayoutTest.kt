@@ -165,7 +165,7 @@ class FoldableLayoutTest {
     private val openWorkout = hasContentDescription("Open workout")
 
     /** The library's search, not the exercise page's note (empty here, so it shows its hint). */
-    private val librarySearch = hasSetTextAction() and !hasText("Shows every time: seat height, grip, the plan")
+    private val librarySearch = hasSetTextAction() and !hasText("For workouts without a routine: seat height, grip")
 
     private companion object {
         const val COVER_SIZE = "w411dp-h960dp"

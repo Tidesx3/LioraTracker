@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -27,6 +28,7 @@ import app.liora.core.model.RoutineSet
 import app.liora.core.model.SetType
 import app.liora.core.model.WeightUnit
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -258,6 +260,36 @@ class RoutinesFlowTest {
     }
 
     /** A push/pull split in a folder, with warm-ups, rep ranges, a rest override and a superset. */
+    @Test
+    @Config(qualifiers = COVER)
+    fun anExercisesNoteBelongsToTheRoutineItsWrittenIn() {
+        val routines = GlobalContext.get().get<RoutineRepository>()
+        runBlocking {
+            routines.save(Routine(id = "push", name = "Push", exercises = pushExercises().take(1)))
+            routines.duplicate("push", "Upper")
+            routines.setExerciseNote(pushExercises().first().id, "Seat on 4")
+        }
+        launch()
+        composeRule.waitUntil(TIMEOUT_MS) { nodeExists(hasText("Upper")) }
+        composeRule.onNodeWithText("Upper").performClick()
+        waitForText("Start workout")
+        composeRule.onNodeWithText("Seat on 4").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Edit").performClick()
+        waitForText("Save")
+        composeRule.onAllNodesWithContentDescription("More options").onFirst().performClick()
+        composeRule.onNodeWithText("Add note for this routine").performClick()
+        val hint = "Every time in this routine: seat height, grip, the plan"
+        waitForText(hint)
+        composeRule.onNode(hasSetTextAction() and isFocused()).performTextInput("Pause on the chest")
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/routine_editor_note_dark.png")
+        composeRule.onNodeWithText("Save").performClick()
+        waitForText("Start workout")
+        waitForText("Pause on the chest")
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/routine_detail_note_dark.png")
+        val notes = runBlocking { routines.routines.first() }.map { it.exercises.single().note }
+        assertEquals(listOf("Seat on 4", "Pause on the chest"), notes)
+    }
+
     private fun seedRoutines() =
         runBlocking {
             val routines = GlobalContext.get().get<RoutineRepository>()

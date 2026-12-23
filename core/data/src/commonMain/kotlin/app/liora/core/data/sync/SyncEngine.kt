@@ -85,7 +85,9 @@ class SyncEngine internal constructor(
         backend: SyncBackend,
         deviceId: String,
     ): Int {
-        val pulled = backend.pull(deviceId, meta.get(store.key(CURSOR)))
+        // After learning a new field, once from the start: what an older version read left it out.
+        val cursor = meta.get(store.key(CURSOR)).takeIf { meta.get(store.key(READS)) == FIELDS.toString() }
+        val pulled = backend.pull(deviceId, cursor)
         val batches =
             withContext(Dispatchers.Default) { pulled.batches.map { BackupJson.decode(it.decodeToString()) } }
         // Images first, so a photo never points at a file that isn't there yet.
@@ -101,7 +103,8 @@ class SyncEngine internal constructor(
                         // The store has all of these, also those another device got to first and that were here.
                         tables.merge(batch, images).also { markStored(store, batch) }
                     }.also {
-                        pulled.cursor?.let { cursor -> meta.put(LocalMetaEntity(store.key(CURSOR), cursor)) }
+                        pulled.cursor?.let { next -> meta.put(LocalMetaEntity(store.key(CURSOR), next)) }
+                        meta.put(LocalMetaEntity(store.key(READS), FIELDS.toString()))
                     }
             }
         merged.flatMap { it.deletedImages }.forEach { photoStorage.delete(it) }
@@ -174,11 +177,15 @@ class SyncEngine internal constructor(
     }
 
     private companion object {
-        // Kept in local_meta for each store: where to pull from next, a full push asked for, and when the last
-        // sync ended.
+        // Kept in local_meta for each store: where to pull from next, a full push asked for, when the last sync
+        // ended, and which fields were known by then.
         const val CURSOR = "cursor"
         const val PUSH_EVERYTHING = "push_everything"
         const val LAST_SYNC = "last"
+        const val READS = "reads"
+
+        /** Counts up when batches get a field that rows read before may be missing: 2 is a routine's notes (v5). */
+        const val FIELDS = 2
     }
 }
 

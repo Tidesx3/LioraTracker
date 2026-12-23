@@ -35,14 +35,19 @@ import app.liora.core.designsystem.icon.LioraIcons
 import app.liora.core.ui.resources.Res
 import app.liora.core.ui.resources.note_exercise
 import app.liora.core.ui.resources.note_exercise_hint
+import app.liora.core.ui.resources.note_routine
+import app.liora.core.ui.resources.note_routine_hint
 import app.liora.core.ui.resources.note_workout
 import app.liora.core.ui.resources.note_workout_hint
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The two notes an exercise can carry. */
+/** The notes an exercise can carry. */
 enum class NoteKind {
-    /** The exercise's own: seat height, grip, the plan. Pinned under it wherever it appears. */
+    /** A routine's: seat height, grip, the plan. Pinned under it in that routine, and in no other. */
+    Routine,
+
+    /** The exercise's own, for its page and for workouts without a routine. */
     Exercise,
 
     /** One workout's: how it went that day. It stays with that workout. */
@@ -50,7 +55,7 @@ enum class NoteKind {
 }
 
 /**
- * A note under an exercise: a soft strip with the note's icon, a pin for the exercise's own (tinted
+ * A note under an exercise: a soft strip with the note's icon, a pin for one that's there every time (tinted
  * with the accent) and a calendar day for a workout's. Read only; see [ExerciseNoteField] to edit one.
  */
 @Composable
@@ -151,21 +156,21 @@ private fun NoteStrip(
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val exercise = kind == NoteKind.Exercise
+    val pinned = kind != NoteKind.Workout
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
-                .background(if (exercise) colors.primary.copy(alpha = 0.09f) else colors.onSurface.copy(alpha = 0.05f))
+                .background(if (pinned) colors.primary.copy(alpha = 0.09f) else colors.onSurface.copy(alpha = 0.05f))
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Icon(
-            painter = painterResource(if (exercise) LioraIcons.Pin else LioraIcons.Today),
-            contentDescription = stringResource(if (exercise) Res.string.note_exercise else Res.string.note_workout),
-            tint = if (exercise) colors.primary else colors.onSurfaceVariant,
+            painter = painterResource(if (pinned) LioraIcons.Pin else LioraIcons.Today),
+            contentDescription = stringResource(kind.label),
+            tint = if (pinned) colors.primary else colors.onSurfaceVariant,
             // Level with the first line of text.
             modifier = Modifier.padding(top = 1.dp).size(18.dp),
         )
@@ -173,9 +178,18 @@ private fun NoteStrip(
     }
 }
 
+private val NoteKind.label
+    get() =
+        when (this) {
+            NoteKind.Routine -> Res.string.note_routine
+            NoteKind.Exercise -> Res.string.note_exercise
+            NoteKind.Workout -> Res.string.note_workout
+        }
+
 private val NoteKind.hint
     get() =
         when (this) {
+            NoteKind.Routine -> Res.string.note_routine_hint
             NoteKind.Exercise -> Res.string.note_exercise_hint
             NoteKind.Workout -> Res.string.note_workout_hint
         }

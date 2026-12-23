@@ -326,7 +326,7 @@ function RoutineDetail({ routine: page, all }: { routine: RoutinePage; all: Answ
                         </span>
                       )}
                     </a>
-                    {page.notes[nth] && <small>{page.notes[nth]}</small>}
+                    {entry?.note && <small>{entry.note}</small>}
                     <span className="chips">
                       {entry?.superset && <Chip tone="accent">{t.history.superset(entry.superset)}</Chip>}
                       {entry?.rest !== undefined && (

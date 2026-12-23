@@ -862,7 +862,7 @@ legend {
 }
 
 .plan-long .row-text small {
-  white-space: normal;
+  white-space: pre-line;
 }
 
 .plan-long .chips:empty {

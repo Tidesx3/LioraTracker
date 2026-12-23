@@ -76,7 +76,11 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
   - A database belongs to one user, on the server too (a file per person), so rows have no `ownerId`.
 - **Local-only tables:** `local_meta` (device id, seed version, the running rest timer, the gym in use, how to undo going back to a copy) and `exercise_name` (search index, rebuilt from the seed).
 - **Photos:** progress photos are files in app-private `files/photos` (never the shared gallery), written only through `PhotoStorage`. Their rows sync; the images will sync as blobs (Phase 3).
-- **Notes:** an exercise has its own note (`exercise_settings.sticky_note`, written through `ExerciseRepository.setNote`), shown wherever it appears; each workout has its own per exercise (`workout_exercise.notes`). Never copy one into the other. Routine exercise notes and custom exercise `notes` are legacy: `LegacyNotes` moves them onto the exercise's note at startup.
+- **Notes:** each routine has its own note on an exercise (`routine_exercise.note`, `RoutineExercise.note`), shown
+  there and in workouts started from it, and in no other routine. An exercise's own note
+  (`exercise_settings.sticky_note`, `ExerciseRepository.setNote`) shows on its page and in workouts where no routine
+  has it. Each workout has its own per exercise (`workout_exercise.notes`). Never copy a workout's into the others.
+  `routine_exercise.notes` and custom exercise `notes` are legacy.
 - **Settings:** read them from `SettingsRepository` (`settings` Flow, or `current()` inside a transaction), never hard-coded defaults: the e1RM formula, stall window and rest defaults all come from there. One `preference` row per choice; add a key in `SettingsCodec` for a new one.
 - **Gyms and loads:** weights a user can load come from the gym in use (`GymProfileRepository.active`, per device). Round targets and steps through `LoadRounding` by the exercise's equipment, never a fixed 2.5 kg step. A gym keeps its own unit (pound plates stay 45 lb) while storing kilograms.
 - **Derived data:** PRs and stats caches are recomputed locally and never synced.
@@ -99,6 +103,9 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
   this device's. A batch is a backup of the rows changed since the last push (`RowSelection.Changed`), deletions
   included, and merging one is restoring it, except that pulled rows aren't dirty. The workout in progress
   never syncs. The clock starts past the newest HLC merged (`NEWEST_MERGED_HLC`), so edits after a restart win.
+  - **A new synced field** has to live with devices that don't know it yet: they leave it out of what they write. Merging
+    takes a missing one to mean that, never "empty" (`SyncedTables.routineExercises`), and counting up
+    `SyncEngine.FIELDS` makes every device read once more what it read before it knew the field.
   - **Several stores** (`SyncStore`: the home server, Google Drive), each with its own cursor, account and problem in
     `local_meta` (`SyncStore.key`) and its own background work, so one out of reach never holds up another. What's
     pulled from one stays unsent for the others, and `SyncRepository` asks for their syncs. A new way in is a

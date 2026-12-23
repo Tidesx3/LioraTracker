@@ -125,6 +125,7 @@ internal fun RoutineExerciseEntity.toBackup(sets: List<BackupRoutineSet>) =
         supersetGroup = supersetGroup,
         restSec = restSeconds,
         notes = notes,
+        note = note,
         progression = progression,
         createdAt = sync.createdAt,
         hlc = sync.hlc,
@@ -132,8 +133,10 @@ internal fun RoutineExerciseEntity.toBackup(sets: List<BackupRoutineSet>) =
         sets = sets,
     )
 
+/** [note] is the routine's note on it, as a backup from before there were any says nothing about that. */
 internal fun BackupRoutineExercise.toEntity(
     routineId: String,
+    note: String,
     sync: SyncMetadata,
 ) = RoutineExerciseEntity(
     id = id,
@@ -143,6 +146,7 @@ internal fun BackupRoutineExercise.toEntity(
     supersetGroup = supersetGroup,
     restSeconds = restSec,
     notes = notes,
+    note = note,
     progression = progression,
     sync = sync,
 )

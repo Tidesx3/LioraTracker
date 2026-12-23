@@ -36,7 +36,6 @@ class WalkthroughRepositoryTest {
             legacyNotes =
                 LegacyNotes(
                     database.exerciseDao(),
-                    database.routineDao(),
                     transactions,
                     SyncStamper(HybridLogicalClock { "test-device" }, Clock.System),
                 ),

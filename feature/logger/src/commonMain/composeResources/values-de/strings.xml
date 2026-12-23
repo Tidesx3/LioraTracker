@@ -33,6 +33,7 @@
   <string name="menu_superset_remove">Aus Supersatz lösen</string>
   <string name="menu_rest">Pausentimer</string>
   <string name="menu_exercise_note">Übungsnotiz hinzufügen</string>
+  <string name="menu_routine_note">Notiz für diese Routine</string>
   <string name="menu_workout_note">Notiz zu diesem Training</string>
   <string name="menu_remove">Übung entfernen</string>
 
@@ -79,6 +80,7 @@
   <string name="routine_change_order">Übungen in der heutigen Reihenfolge</string>
   <string name="cd_personal_record">Persönlicher Rekord</string>
   <string name="cd_top_of_range">Oberes Ende erreicht</string>
+  <string name="cd_rep_goal">Ziel: %1$s</string>
   <plurals name="logger_tops">
     <item quantity="one">%1$d von %2$d Satz am oberen Ende</item>
     <item quantity="other">%1$d von %2$d Sätzen am oberen Ende</item>

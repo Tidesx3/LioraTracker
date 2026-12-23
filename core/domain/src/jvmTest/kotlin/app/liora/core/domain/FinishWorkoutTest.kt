@@ -93,9 +93,20 @@ class FinishWorkoutTest {
         val workout = pushWorkout()
         val noted =
             workout.copy(exercises = workout.exercises.map { it.copy(notes = "Only 8 reps today, shoulder sore") })
-        val updated = RoutineUpdate.fromWorkout(routine, noted) { "new" }
-        assertEquals(routine.exercises.map { it.notes }, updated.exercises.take(2).map { it.notes })
-        assertEquals(null, updated.exercises[2].notes)
+        val planned =
+            routine.copy(
+                exercises =
+                    routine.exercises.mapIndexed {
+                        index,
+                        exercise,
+                        ->
+                        exercise.copy(note = "Seat on $index")
+                    },
+            )
+        val updated = RoutineUpdate.fromWorkout(planned, noted, noteFor = { "What showed with it" }) { "new" }
+        assertEquals(listOf("Seat on 0", "Seat on 1"), updated.exercises.take(2).map { it.note })
+        // One added that day brings along the note it showed.
+        assertEquals("What showed with it", updated.exercises[2].note)
     }
 
     @Test

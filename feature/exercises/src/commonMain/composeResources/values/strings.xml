@@ -84,7 +84,7 @@
   <string name="editor_primary">Primary muscles</string>
   <string name="editor_secondary">Secondary muscles</string>
   <string name="editor_notes">Exercise note</string>
-  <string name="editor_notes_hint">Shows every time: seat height, grip, the plan</string>
+  <string name="editor_notes_hint">For workouts without a routine: seat height, grip</string>
   <string name="editor_variation_name">%1$s (variation)</string>
   <string name="detail_set_count" translatable="false">%1$s×</string>
 </resources>

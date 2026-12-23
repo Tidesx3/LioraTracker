@@ -26,22 +26,23 @@ object RoutineUpdate {
     fun fromWorkout(
         routine: Routine,
         workout: ActiveWorkout,
+        noteFor: (WorkoutExercise) -> String? = { null },
         newId: () -> String,
-    ): Routine = fromExercises(routine, workout.exercises, newId)
+    ): Routine = fromExercises(routine, workout.exercises, noteFor, newId)
 
     /**
      * [routine] rebuilt from [workoutExercises], the exercises of any workout: see [fromWorkout]. With an empty
-     * routine this turns a finished workout into a new routine, or into the plan for repeating it.
+     * routine this turns a finished workout into a new routine, or into the plan for repeating it. An exercise new
+     * to the routine takes the note that showed with it in the workout, which [noteFor] knows.
      */
     fun fromExercises(
         routine: Routine,
         workoutExercises: List<WorkoutExercise>,
+        noteFor: (WorkoutExercise) -> String? = { null },
         newId: () -> String,
     ): Routine {
-        val unmatched = routine.exercises.toMutableList()
         val exercises =
-            workoutExercises.mapNotNull { done ->
-                val match = unmatched.firstOrNull { it.exerciseId == done.exerciseId }?.also { unmatched.remove(it) }
+            workoutExercises.zip(plansOf(routine, workoutExercises)).mapNotNull { (done, match) ->
                 // With progression, the plan comes from the history: its sets stay as they were.
                 val sets =
                     match?.takeIf { it.progression != null }?.sets ?: setsFor(done.sets, match?.sets.orEmpty(), newId)
@@ -52,7 +53,7 @@ object RoutineUpdate {
                     supersetGroup = done.supersetGroup,
                     restSeconds = done.restSeconds,
                     // Today's notes stay with the workout; they don't become the plan.
-                    notes = match?.notes,
+                    note = if (match != null) match.note else noteFor(done),
                     sets = sets,
                     progression = match?.progression,
                 )
@@ -61,6 +62,20 @@ object RoutineUpdate {
         return routine.copy(
             exercises = exercises.zip(groups) { exercise, group -> exercise.copy(supersetGroup = group) },
         )
+    }
+
+    /**
+     * What [routine] has planned for each of a workout's exercises, or null for one it doesn't have: the first of its
+     * places with the exercise that isn't another's already.
+     */
+    fun plansOf(
+        routine: Routine?,
+        workoutExercises: List<WorkoutExercise>,
+    ): List<RoutineExercise?> {
+        val unmatched = routine?.exercises.orEmpty().toMutableList()
+        return workoutExercises.map { done ->
+            unmatched.firstOrNull { it.exerciseId == done.exerciseId }?.also { unmatched.remove(it) }
+        }
     }
 
     /**

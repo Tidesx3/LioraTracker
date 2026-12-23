@@ -148,4 +148,57 @@ class MigrationTest {
         }
         migrated.close()
     }
+
+    @Test
+    fun v4To5GivesEachRoutineTheNoteItsExerciseShowed() {
+        helper.createDatabase(4).apply {
+            listOf("'bench', 'Seat 4', NULL", "'row', NULL, NULL", "'gone', 'Old', 2000").forEach {
+                val (exercise, note, deleted) = it.split(", ")
+                execSQL(
+                    """
+                    INSERT INTO exercise_settings (exercise_id, sticky_note, archived, created_at, hlc, deleted_at, dirty)
+                    VALUES ($exercise, $note, 0, 1000, 'hlc', $deleted, 0)
+                    """.trimIndent(),
+                )
+            }
+            listOf(
+                "'push', 'bench', NULL",
+                "'upper', 'bench', NULL",
+                "'pull', 'row', NULL",
+                "'legs', 'gone', NULL",
+                "'early', 'bench', ' Slow '",
+            ).forEach {
+                val (id, exercise, notes) = it.split(", ")
+                execSQL(
+                    """
+                    INSERT INTO routine_exercise (id, routine_id, exercise_id, position, notes, progression,
+                        created_at, hlc, deleted_at, dirty)
+                    VALUES ($id, $id, $exercise, 0, $notes, 'double', 1000, 'hlc', NULL, 0)
+                    """.trimIndent(),
+                )
+            }
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(5)
+        val notes = mutableMapOf<String, String>()
+        migrated.prepare("SELECT id, note, progression, hlc, dirty FROM routine_exercise").use { row ->
+            while (row.step()) {
+                notes[row.getText(0)] = row.getText(1)
+                assertEquals("double", row.getText(2))
+                // The same version of the row, sent once more so that every device reads the same.
+                assertEquals("hlc", row.getText(3))
+                assertEquals(3, row.getLong(4))
+            }
+        }
+        assertEquals(
+            mapOf("push" to "Seat 4", "upper" to "Seat 4", "pull" to "", "legs" to "", "early" to "Slow"),
+            notes,
+        )
+        migrated.prepare("SELECT sticky_note FROM exercise_settings WHERE exercise_id = 'bench'").use { row ->
+            assertTrue(row.step())
+            assertEquals("Seat 4", row.getText(0))
+        }
+        migrated.close()
+    }
 }

@@ -121,7 +121,9 @@
   <string name="pose_back">Hinten</string>
 
   <string name="note_exercise">Übungsnotiz</string>
-  <string name="note_exercise_hint">Steht jedes Mal hier: Sitzhöhe, Griff, der Plan</string>
+  <string name="note_exercise_hint">Für Trainings ohne Routine: Sitzhöhe, Griff</string>
+  <string name="note_routine">Übungsnotiz in dieser Routine</string>
+  <string name="note_routine_hint">Jedes Mal in dieser Routine: Sitzhöhe, Griff, der Plan</string>
   <string name="note_workout">Notiz zu diesem Training</string>
   <string name="note_workout_hint">Nur für dieses Training: wie’s lief, was zwickt</string>
 

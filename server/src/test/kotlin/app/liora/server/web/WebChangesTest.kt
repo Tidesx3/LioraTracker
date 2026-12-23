@@ -115,6 +115,21 @@ class WebChangesTest {
         }
 
     @Test
+    fun aRoutinesNotesAreEditedWithIt() =
+        withTraining(clock) { server, browser ->
+            val first = checkNotNull(browser.ask("routines/push").at("routine.exercises.0"))
+            assertNull((first as JsonObject)["note"])
+            val draft = checkNotNull(browser.ask("routines/push").at("routine"))
+            val others = (draft.at("exercises") as JsonArray).drop(1)
+            val noted = first.with("note" to text(" Seat 4 "))
+            browser.saveRoutine(draft.with("exercises" to JsonArray(listOf(noted) + others)))
+            assertEquals("Seat 4", browser.ask("routines/push").text("routine.exercises.0.note"))
+            val exercises = assertNotNull(server.liora.routines.get("push")).exercises
+            assertEquals("Seat 4", exercises[0].note)
+            assertEquals(others.map { null }, exercises.drop(1).map { it.note })
+        }
+
+    @Test
     fun whatWasSavedIsInTheLogAndGoesBack() =
         withTraining(clock) { server, browser ->
             val draft = checkNotNull(browser.ask("routines/push").at("routine"))

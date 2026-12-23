@@ -34,7 +34,6 @@ import app.liora.core.designsystem.util.NumberFormatter
 import app.liora.core.domain.SetRef
 import app.liora.core.domain.TopOfRange
 import app.liora.core.domain.restAfter
-import app.liora.core.model.Exercise
 import app.liora.core.model.ExerciseSettings
 import app.liora.core.model.LoggedSet
 import app.liora.core.model.WorkoutExercise
@@ -55,6 +54,7 @@ import app.liora.feature.logger.resources.menu_remove
 import app.liora.feature.logger.resources.menu_reorder
 import app.liora.feature.logger.resources.menu_replace
 import app.liora.feature.logger.resources.menu_rest
+import app.liora.feature.logger.resources.menu_routine_note
 import app.liora.feature.logger.resources.menu_superset_next
 import app.liora.feature.logger.resources.menu_superset_remove
 import app.liora.feature.logger.resources.menu_workout_note
@@ -72,13 +72,29 @@ internal class ExerciseActions(
     val onRemove: (String) -> Unit,
     val onRestChange: (id: String, seconds: Int?) -> Unit,
     /**
-     * A note on the exercise: its own ([NoteKind.Exercise], by the exercise's id), which shows every time
-     * it's done, or this workout's ([NoteKind.Workout], by the workout exercise's id).
+     * A note on the exercise: the routine's ([NoteKind.Routine], by the routine exercise's id), its own outside of
+     * one ([NoteKind.Exercise], by the exercise's id), or this workout's ([NoteKind.Workout], by the workout
+     * exercise's id).
      */
     val onNoteChange: (kind: NoteKind, id: String, note: String?) -> Unit,
     /** Adds a set at the end, or with [warmups] the ramp of warm-up sets before the first. */
     val onAddSets: (id: String, warmups: Boolean) -> Unit,
 )
+
+/** The note that's under an exercise every time, and where it's kept. */
+internal class PinnedNote(
+    val kind: NoteKind,
+    /** What [ExerciseActions.onNoteChange] takes for [kind]. */
+    val id: String,
+    val text: String?,
+)
+
+/** The routine's note on the exercise at [index], or the exercise's own where no routine has it. */
+internal fun LoggerUiState.Active.pinnedNote(index: Int): PinnedNote {
+    plans[index]?.let { return PinnedNote(NoteKind.Routine, it.id, it.note) }
+    val exerciseId = workout.exercises[index].exerciseId
+    return PinnedNote(NoteKind.Exercise, exerciseId, exercises[exerciseId]?.settings?.stickyNote)
+}
 
 /** One exercise of the workout: name and rest, its notes, and a row per set. */
 @Composable
@@ -100,7 +116,7 @@ internal fun ExerciseCard(
     // A note added from the menu shows before it has any text, and goes again if left empty.
     var adding by rememberSaveable { mutableStateOf<NoteKind?>(null) }
     val inSuperset = workoutExercise.supersetGroup != null
-    val exerciseNote = exercise?.settings?.stickyNote
+    val pinned = state.pinnedNote(index)
 
     LioraCard(
         modifier = modifier.fillMaxWidth(),
@@ -143,7 +159,7 @@ internal fun ExerciseCard(
                 canAddWarmups = state.warmupsFor(index).isNotEmpty(),
                 onChooseRest = { choosingRest = true }.takeUnless { state.isFinished },
                 onAddNote = { kind: NoteKind -> adding = kind }.takeIf { exercise != null },
-                hasExerciseNote = exerciseNote != null || adding == NoteKind.Exercise,
+                pinned = pinned.kind.takeIf { pinned.text == null && adding != it },
                 hasWorkoutNote = workoutExercise.notes != null || adding == NoteKind.Workout,
                 actions = actions,
             )
@@ -153,11 +169,15 @@ internal fun ExerciseCard(
         val earnedOnOpen = remember(state.earned != null) { step != null }
         ProgressionLines(state, workoutExercise.exerciseId, earned = step != null)
         CardNotes(
-            exercise = exercise,
+            pinned = pinned,
             workoutExercise = workoutExercise,
             adding = adding,
             onNoteChange = actions.onNoteChange,
-            onTextFocus = onTextFocus,
+            // Emptied to write another, a note stays until it's left.
+            onFocus = { kind ->
+                adding = kind
+                onTextFocus()
+            },
             onLeaveEmpty = { kind -> if (adding == kind) adding = null },
         )
         val columns = SetColumns(trackingType, state.fieldsOf(trackingType))
@@ -255,27 +275,26 @@ private fun effectiveRestSeconds(
 ): Int = restAfter(LoggedSet(id = ""), workoutExercise, settings, state.restDefaults)?.inWholeSeconds?.toInt() ?: 0
 
 /**
- * The exercise's notes under its name: its own first, as it's there every time, then this workout's.
+ * The exercise's notes under its name: the [pinned] one first, as it's there every time, then this workout's.
  * One being [adding] from the menu shows before it has any text.
  */
 @Composable
 private fun CardNotes(
-    exercise: Exercise?,
+    pinned: PinnedNote,
     workoutExercise: WorkoutExercise,
     adding: NoteKind?,
     onNoteChange: (kind: NoteKind, id: String, note: String?) -> Unit,
-    onTextFocus: () -> Unit,
+    onFocus: (NoteKind) -> Unit,
     onLeaveEmpty: (NoteKind) -> Unit,
 ) {
-    val exerciseNote = exercise?.settings?.stickyNote
-    if (exercise != null && (exerciseNote != null || adding == NoteKind.Exercise)) {
+    if (pinned.text != null || adding == pinned.kind) {
         NoteField(
-            note = exerciseNote,
-            kind = NoteKind.Exercise,
-            justAdded = adding == NoteKind.Exercise,
-            onNoteChange = { onNoteChange(NoteKind.Exercise, exercise.id, it) },
-            onTextFocus = onTextFocus,
-            onLeaveEmpty = { onLeaveEmpty(NoteKind.Exercise) },
+            note = pinned.text,
+            kind = pinned.kind,
+            justAdded = adding == pinned.kind,
+            onNoteChange = { onNoteChange(pinned.kind, pinned.id, it) },
+            onFocus = { onFocus(pinned.kind) },
+            onLeaveEmpty = { onLeaveEmpty(pinned.kind) },
         )
     }
     if (workoutExercise.notes != null || adding == NoteKind.Workout) {
@@ -284,7 +303,7 @@ private fun CardNotes(
             kind = NoteKind.Workout,
             justAdded = adding == NoteKind.Workout,
             onNoteChange = { onNoteChange(NoteKind.Workout, workoutExercise.id, it) },
-            onTextFocus = onTextFocus,
+            onFocus = { onFocus(NoteKind.Workout) },
             onLeaveEmpty = { onLeaveEmpty(NoteKind.Workout) },
         )
     }
@@ -300,7 +319,7 @@ private fun NoteField(
     kind: NoteKind,
     justAdded: Boolean,
     onNoteChange: (String) -> Unit,
-    onTextFocus: () -> Unit,
+    onFocus: () -> Unit,
     onLeaveEmpty: () -> Unit,
 ) {
     ExerciseNoteField(
@@ -308,7 +327,7 @@ private fun NoteField(
         kind = kind,
         onNoteChange = onNoteChange,
         focusOnStart = justAdded,
-        onFocusChange = { focused -> if (focused) onTextFocus() },
+        onFocusChange = { focused -> if (focused) onFocus() },
         onLeaveEmpty = onLeaveEmpty,
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp),
     )
@@ -323,7 +342,8 @@ private fun ExerciseMenu(
     onChooseRest: (() -> Unit)?,
     /** Null while the exercise isn't known yet. */
     onAddNote: ((NoteKind) -> Unit)?,
-    hasExerciseNote: Boolean,
+    /** The note that's there every time, while it can be added. */
+    pinned: NoteKind?,
     hasWorkoutNote: Boolean,
     actions: ExerciseActions,
 ) {
@@ -341,8 +361,10 @@ private fun ExerciseMenu(
                 add(Res.string.menu_superset_remove to { actions.onSupersetChange(id, false) })
             }
             onChooseRest?.let { add(Res.string.menu_rest to it) }
-            if (onAddNote != null && !hasExerciseNote) {
-                add(Res.string.menu_exercise_note to { onAddNote(NoteKind.Exercise) })
+            if (onAddNote != null && pinned != null) {
+                val label =
+                    if (pinned == NoteKind.Routine) Res.string.menu_routine_note else Res.string.menu_exercise_note
+                add(label to { onAddNote(pinned) })
             }
             if (onAddNote != null && !hasWorkoutNote) {
                 add(Res.string.menu_workout_note to { onAddNote(NoteKind.Workout) })

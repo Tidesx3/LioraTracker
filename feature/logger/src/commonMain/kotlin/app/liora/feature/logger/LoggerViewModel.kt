@@ -50,6 +50,7 @@ import app.liora.core.model.LoggedSet
 import app.liora.core.model.Mass
 import app.liora.core.model.RestTimer
 import app.liora.core.model.Routine
+import app.liora.core.model.RoutineExercise
 import app.liora.core.model.SetType
 import app.liora.core.model.TrackingType
 import app.liora.core.model.Units
@@ -108,7 +109,7 @@ sealed interface LoggerUiState {
         val previous: Map<String, List<LoggedSet>>,
         /** Every earlier completed set per exercise id, which today's records are measured against. */
         val history: Map<String, List<LoggedSet>>,
-        /** The routine the workout was started from, if any. */
+        /** The routine the workout was started from, if it was and it's still there. */
         val routine: Routine?,
         val restTimer: RestTimer?,
         val restDefaults: RestDefaults,
@@ -138,6 +139,9 @@ sealed interface LoggerUiState {
     ) : LoggerUiState {
         /** A finished workout being corrected: no clock, no rest, and Done instead of Finish. */
         val isFinished: Boolean get() = endedAt != null
+
+        /** What the routine has planned for each exercise, in order; null for one it doesn't have. */
+        val plans: List<RoutineExercise?> = RoutineUpdate.plansOf(routine, workout.exercises)
 
         /** The set that's up next. */
         val current: SetRef? = WorkoutOrder.current(workout)
@@ -323,7 +327,7 @@ class LoggerViewModel(
     private val restTimers: RestTimerRepository,
     settings: SettingsRepository,
     private val exerciseRepository: ExerciseRepository,
-    routines: RoutineRepository,
+    private val routines: RoutineRepository,
     private val gymProfiles: GymProfileRepository,
     private val progressionTargets: ProgressionRepository,
 ) : ViewModel() {
@@ -382,16 +386,24 @@ class LoggerViewModel(
             Session(workout, previous, history)
         }
 
-    // Updating the routine with today's values is part of finishing; a finished workout is past that.
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val routine =
+    private val routine: Flow<Routine?> =
+        opened
+            .map { it?.workout?.routineId }
+            .distinctUntilChanged()
+            .flatMapLatest { id -> id?.let(routines::observeRoutine) ?: flowOf(null) }
+
+    /**
+     * The routine progression goes by: none for a finished workout, which is past it. Without its notes, so that
+     * writing one doesn't work out the targets again with every letter.
+     */
+    private val followed: Flow<Routine?> =
         if (correctsHistory) {
             flowOf(null)
         } else {
-            activeWorkouts.activeWorkout
-                .map { it?.routineId }
+            routine
+                .map { it?.copy(exercises = it.exercises.map { planned -> planned.copy(note = null) }) }
                 .distinctUntilChanged()
-                .flatMapLatest { id -> id?.let(routines::observeRoutine) ?: flowOf(null) }
         }
 
     private val restTimer = if (correctsHistory) flowOf(null) else restTimers.timer
@@ -402,7 +414,7 @@ class LoggerViewModel(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val progression: Flow<Map<String, ExerciseProgression>> =
-        combine(routine, activeWorkouts.activeWorkout.map { it?.startedAt }.distinctUntilChanged(), ::Pair)
+        combine(followed, activeWorkouts.activeWorkout.map { it?.startedAt }.distinctUntilChanged(), ::Pair)
             .mapLatest { (plan, startedAt) ->
                 if (plan == null || startedAt == null) return@mapLatest emptyMap()
                 val targets = progressionTargets.targets(plan, startedAt)
@@ -418,7 +430,7 @@ class LoggerViewModel(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val earned: Flow<StepsEarned?> =
-        combine(routine, opened.map { it?.workout?.exercises }.distinctUntilChanged(), ::Pair)
+        combine(followed, opened.map { it?.workout?.exercises }.distinctUntilChanged(), ::Pair)
             .mapLatest<_, StepsEarned?> { (plan, exercises) ->
                 if (plan == null || exercises == null) StepsEarned() else progressionTargets.earned(plan, exercises)
             }.onStart { emit(null) }
@@ -708,7 +720,13 @@ class LoggerViewModel(
         notes: String?,
     ) = launch { editor.setNotes(workoutExerciseId, notes) }
 
-    /** The exercise's own note, which shows every time it's done; [setNotes] is this workout's. */
+    /** The routine's note on one of its exercises, there every time it's done in it; [setNotes] is this workout's. */
+    fun setRoutineNote(
+        routineExerciseId: String,
+        note: String?,
+    ) = launch { routines.setExerciseNote(routineExerciseId, note) }
+
+    /** The exercise's own note, for one that no routine brought here. */
     fun setExerciseNote(
         exerciseId: String,
         note: String?,

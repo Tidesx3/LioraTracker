@@ -42,8 +42,9 @@ interface ExerciseRepository {
     )
 
     /**
-     * The exercise's own note (seat height, grip, the plan), shown under it in every workout and routine
-     * and on its page, for built-in and custom exercises alike. A blank note clears it.
+     * The exercise's own note (seat height, grip), shown on its page and under it in workouts without a routine,
+     * for built-in and custom exercises alike. A blank note clears it. In a routine the exercise has the routine's
+     * note instead (`RoutineRepository.setExerciseNote`).
      */
     suspend fun setNote(
         id: String,

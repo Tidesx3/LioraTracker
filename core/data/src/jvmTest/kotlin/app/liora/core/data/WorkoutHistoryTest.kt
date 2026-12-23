@@ -123,6 +123,8 @@ class WorkoutHistoryTest {
                     .sets
                     .map { it.reps },
             )
+            // Its exercise brings the note it showed that day: the routine's, not its own.
+            assertEquals("Elbows in", routine.exercises.single().note)
             // A gone workout makes no routine.
             history.delete(push)
             assertNull(history.saveAsRoutine(push, "Push C"))
@@ -235,6 +237,7 @@ class WorkoutHistoryTest {
                             id = "push-bench",
                             exerciseId = bench,
                             restSeconds = 90,
+                            note = "Elbows in",
                             sets =
                                 listOf(
                                     RoutineSet("w", SetType.Warmup, Mass(40.0), RepRange(10)),

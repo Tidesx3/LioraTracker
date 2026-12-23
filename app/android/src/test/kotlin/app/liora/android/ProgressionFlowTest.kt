@@ -47,6 +47,7 @@ import org.koin.core.context.loadKoinModules
 import org.koin.core.context.stopKoin
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -128,6 +129,8 @@ class ProgressionFlowTest {
                     .sets
             }
         assertEquals(List(3) { Mass(30.0) to 8 }, sets.map { it.weight to it.aimReps })
+        // The range they aim for is under each of them.
+        composeRule.onAllNodes(hasText("8") and hasText("Goal: 8–12 reps")).assertCountEquals(3)
         composeRule.onRoot().captureRoboImage("src/test/screenshots/progression_logger_dark.png")
     }
 
@@ -322,6 +325,14 @@ class ProgressionFlowTest {
     fun aStepEarnedOnTheInnerScreen() {
         earnAStep()
         composeRule.onRoot().captureRoboImage("src/test/screenshots/fold_inner_progression_step_earned_dark.png")
+    }
+
+    @Test
+    @Config(qualifiers = COVER)
+    fun theRangeFitsUnderTheRepsInLargeText() {
+        RuntimeEnvironment.setFontScale(1.5f)
+        earnAStep()
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/progression_logger_large_text_dark.png")
     }
 
     @Test

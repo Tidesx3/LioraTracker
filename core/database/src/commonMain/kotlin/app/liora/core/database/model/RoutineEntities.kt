@@ -38,7 +38,13 @@ data class RoutineExerciseEntity(
     val position: Int,
     @ColumnInfo(name = "superset_group") val supersetGroup: Int?,
     @ColumnInfo(name = "rest_sec") val restSeconds: Int?,
-    val notes: String?,
+    /** A note from before exercises had one of their own. Nothing is written here any more: see [note]. */
+    val notes: String? = null,
+    /**
+     * The routine's note on the exercise, empty without one (schema v5). Not in [notes], which versions up to
+     * 0.5.0 clear at every start, moving what they find to the exercise's own note.
+     */
+    @ColumnInfo(defaultValue = "") val note: String = "",
     /** How its targets move on, by `ProgressionRule.key`; null repeats last time (schema v4). */
     val progression: String? = null,
     @Embedded override val sync: SyncMetadata,

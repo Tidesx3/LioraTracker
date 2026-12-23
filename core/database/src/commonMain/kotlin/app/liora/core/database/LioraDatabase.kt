@@ -57,7 +57,7 @@ import kotlinx.coroutines.IO
         LocalMetaEntity::class,
         GymProfileEntity::class,
     ],
-    version = 4,
+    version = 5,
     autoMigrations = [
         // v2: workout_set.target_reps_min/max, so a workout started from a routine keeps its rep targets.
         AutoMigration(from = 1, to = 2),
@@ -66,6 +66,8 @@ import kotlinx.coroutines.IO
         // v4: progression (routine_exercise.progression, exercise_settings.load_step_kg,
         // workout_set.aim_reps) and rotations (routine_folder.rotation).
         AutoMigration(from = 3, to = 4),
+        // v5: routine_exercise.note, so each routine has its own note on an exercise.
+        AutoMigration(from = 4, to = 5, spec = RoutineNotes::class),
     ],
 )
 @ConstructedBy(LioraDatabaseConstructor::class)

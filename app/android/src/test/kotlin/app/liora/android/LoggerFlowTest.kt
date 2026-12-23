@@ -534,13 +534,34 @@ class LoggerFlowTest {
 
     @Test
     @Config(qualifiers = COVER)
-    fun theExercisesNoteStaysWithItAndTodaysWithToday() {
+    fun aRoutinesNoteStaysInItAndTodaysWithToday() {
+        val koin = GlobalContext.get()
+        val routines = koin.get<RoutineRepository>()
+        runBlocking {
+            routines.save(
+                PUSH.copy(
+                    id = "upper",
+                    name = "Upper",
+                    exercises =
+                        listOf(
+                            RoutineExercise(
+                                id = "upper-bench",
+                                exerciseId = PUSH.exercises.single().exerciseId,
+                                note = "Seat on 6",
+                                sets = listOf(RoutineSet("upper-bench-0")),
+                            ),
+                        ),
+                ),
+            )
+            koin.get<ActiveWorkoutRepository>().startFromRoutine("push")
+        }
         launch()
-        waitForText("Start")
-        composeRule.onNodeWithText("Start").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) { nodeExists(hasContentDescription("Open workout")) }
+        composeRule.onNodeWithContentDescription("Open workout").performClick()
         waitForText("Finish")
+        composeRule.onNodeWithText("Seat on 6").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Add exercise note").performClick()
+        composeRule.onNodeWithText("Add note for this routine").performClick()
         composeRule.waitUntil(TIMEOUT_MS) { nodeExists(hasSetTextAction()) }
         composeRule.onNode(hasSetTextAction()).performTextInput("Seat on 4")
         composeRule.onNodeWithContentDescription("More options").performClick()
@@ -556,17 +577,38 @@ class LoggerFlowTest {
         waitForText("Seat on 4")
         waitForText("Only 8 reps today")
 
-        val koin = GlobalContext.get()
-        val bench =
+        val notes =
             runBlocking {
-                koin
-                    .get<ExerciseRepository>()
-                    .observeExercise(PUSH.exercises.single().exerciseId, "en")
-                    .first()
+                listOf("push", "upper").map {
+                    routines
+                        .get(it)!!
+                        .exercises
+                        .single()
+                        .note
+                }
             }
-        assertEquals("Seat on 4", bench?.settings?.stickyNote)
+        assertEquals(listOf("Seat on 4", "Seat on 6"), notes)
         val today = runBlocking { koin.get<ActiveWorkoutRepository>().activeWorkout.first()!! }
         assertEquals("Only 8 reps today", today.exercises.single().notes)
+    }
+
+    @Test
+    @Config(qualifiers = COVER)
+    fun withoutARoutineTheExercisesOwnNoteShows() {
+        val koin = GlobalContext.get()
+        val bench = PUSH.exercises.single().exerciseId
+        runBlocking {
+            koin.get<ExerciseRepository>().setNote(bench, "Grip at the rings")
+            koin.get<RoutineRepository>().setExerciseNote("push-bench", "Seat on 4")
+            val workouts = koin.get<ActiveWorkoutRepository>()
+            workouts.startEmptyWorkout()
+            workouts.editor.addExercises(listOf(bench))
+        }
+        launch()
+        composeRule.waitUntil(TIMEOUT_MS) { nodeExists(hasContentDescription("Open workout")) }
+        composeRule.onNodeWithContentDescription("Open workout").performClick()
+        waitForText("Grip at the rings")
+        composeRule.onNodeWithText("Seat on 4").assertDoesNotExist()
     }
 
     /** Leg day in progress: the first four of six exercises done, the fifth (leg press) up next. */

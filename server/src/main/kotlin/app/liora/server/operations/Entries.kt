@@ -71,7 +71,10 @@ internal class StepInput(
     val superset: Patch<String> = Patch.Keep,
     @Doc("add, change, in routines: \"double\" for double progression, null for none")
     val progression: Patch<Rule> = Patch.Keep,
-    @Doc("add, change, in workouts: that day’s note on the exercise. The exercise’s own note is edit_exercise’s")
+    @Doc(
+        "add, change, replace: a note on the exercise. A routine’s shows every time it’s done in that routine, and " +
+            "in no other; a workout’s is that day’s. null removes it",
+    )
     val note: Patch<String> = Patch.Keep,
 )
 
@@ -219,7 +222,9 @@ internal class StepMaker(
             )
         }
         val sets = step.sets?.let { reader.read(it, other, "$at.sets") } ?: entry.sets
-        return entry.copy(exerciseId = other.id, sets = sets).with(step, other, at)
+        // What a routine says about the old one, its seat height, isn't true of this one.
+        val note = entry.note.takeIf { kind == ListKind.Workout || other.id == entry.exerciseId }
+        return entry.copy(exerciseId = other.id, sets = sets, note = note).with(step, other, at)
     }
 
     private fun change(
@@ -242,9 +247,6 @@ internal class StepMaker(
         val rule = step.progression.or(progression)
         if (kind == ListKind.Workout && step.progression != Patch.Keep) {
             cantDo("$at.progression: only a routine has progression")
-        }
-        if (kind == ListKind.Routine && step.note != Patch.Keep) {
-            cantDo("$at.note: in routines the exercise’s own note shows; set that with edit_exercise")
         }
         if (step.progression != Patch.Keep && rule != null && !rule.fits(exercise.trackingType)) {
             cantDo("$at.progression: only for exercises counted in weight and reps, which ${exercise.name} isn’t")

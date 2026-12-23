@@ -14,6 +14,7 @@ import app.liora.core.data.sync.SyncStamper
 import app.liora.core.database.TransactionRunner
 import app.liora.core.database.dao.ExerciseDao
 import app.liora.core.database.dao.RoutineDao
+import app.liora.core.database.model.RoutineExerciseEntity
 import app.liora.core.domain.Supersets
 import app.liora.core.domain.importing.ExerciseChoice
 import app.liora.core.domain.importing.ExerciseMatcher
@@ -175,7 +176,12 @@ internal class OfflineRoutineImportRepository(
                             into.replacing[index]?.let {
                                 requireNotNull(routineDao.getRoutine(it)?.takeIf { row -> row.sync.deletedAt == null })
                             }
-                        val place = Place(old?.id ?: ids.newId(), folderId ?: old?.folderId ?: into.folderId)
+                        val place =
+                            Place(
+                                routineId = old?.id ?: ids.newId(),
+                                folderId = folderId ?: old?.folderId ?: into.folderId,
+                                notes = old?.let { routineDao.exercisesOf(it.id) }.orEmpty().notes(),
+                            )
                         val routine = routineOf(plan, place) { name -> targets.getValue(nameIn(preview, name)) }
                         writeRoutine(routineDao, stamper, routine)
                         routine.id
@@ -186,7 +192,8 @@ internal class OfflineRoutineImportRepository(
 
     /**
      * The routine [plan] plans, in its [place], with each exercise where [targetOf] says. Targets an exercise
-     * has no column for are left out, and so is progression where it doesn't fit.
+     * has no column for are left out, and so is progression where it doesn't fit. An exercise the file has no note
+     * for keeps the one the routine it replaces had.
      */
     private fun routineOf(
         plan: RoutinePlan,
@@ -209,6 +216,7 @@ internal class OfflineRoutineImportRepository(
                         restSeconds = planned.restSeconds,
                         sets = planned.sets.map { it.toRoutineSet(ids.newId(), target.trackingType) },
                         progression = planned.progression?.takeIf { it.fits(target.trackingType) },
+                        note = planned.note ?: target.note ?: place.notes[target.exerciseId],
                     )
                 },
         )
@@ -221,7 +229,7 @@ internal class OfflineRoutineImportRepository(
         known: Map<String, Exercise>,
     ): Target {
         val existing = (choice as? ExerciseChoice.Existing)?.let { known[it.exerciseId] }
-        if (existing != null) return Target(existing.id, existing.trackingType, isNew = false)
+        if (existing != null) return Target(existing.id, existing.trackingType, isNew = false, row.custom?.note)
         val base = (choice as? ExerciseChoice.New)?.basedOn?.let(known::get)
         val draft = row.custom?.let { draftOf(it, base, row.fields) } ?: draftOf(row.name, base, row.fields)
         val id = ids.newId()
@@ -232,23 +240,19 @@ internal class OfflineRoutineImportRepository(
         if (note != null || step != null) {
             editSettings(exerciseDao, stamper, id) { copy(stickyNote = note, loadStepKg = step) }
         }
-        return Target(id, draft.trackingType, isNew = true)
+        return Target(id, draft.trackingType, isNew = true, note)
     }
 
     /**
-     * Each note the file gives an exercise becomes its own note, where it has none yet: it shows wherever the
-     * exercise does, so one the user wrote is never replaced. New exercises got theirs as they were made.
+     * The note the file gives an exercise it defines becomes its own, where it's here already without one; one the
+     * user wrote is never replaced. New exercises got theirs as they were made.
      */
     private suspend fun adoptNotes(
         preview: RoutineImportPreview,
         targets: Map<String, Target>,
     ) {
-        val fromCustom = preview.exercises.mapNotNull { row -> row.custom?.note?.let { row.name to it } }
-        val fromRoutines =
-            preview.routines.flatMap { it.exercises }.mapNotNull { planned ->
-                planned.note?.let { nameIn(preview, planned.exercise) to it }
-            }
-        (fromCustom + fromRoutines)
+        preview.exercises
+            .mapNotNull { row -> row.custom?.note?.let { row.name to it } }
             .mapNotNull { (name, note) -> targets[name]?.let { it.exerciseId to note } }
             .distinctBy { it.first }
             .forEach { (exerciseId, note) ->
@@ -329,12 +333,16 @@ internal class OfflineRoutineImportRepository(
     private class Place(
         val routineId: String,
         val folderId: String?,
+        /** The notes the routine has there now, by exercise id. */
+        val notes: Map<String, String>,
     )
 
     private class Target(
         val exerciseId: String,
         val trackingType: TrackingType,
         val isNew: Boolean,
+        /** What the file says about it wherever it's planned, when it defines the exercise. */
+        val note: String?,
     )
 
     private companion object {
@@ -345,6 +353,10 @@ internal class OfflineRoutineImportRepository(
         val ID_PREFIXES = listOf("fedb.", "liora.")
     }
 }
+
+/** A routine's notes on its exercises, by exercise id. */
+private fun List<RoutineExerciseEntity>.notes(): Map<String, String> =
+    filter { it.note.isNotEmpty() }.associate { it.exerciseId to it.note }
 
 /** The name the preview lists the exercise a routine names under: a custom exercise's own, else as written. */
 private fun nameIn(

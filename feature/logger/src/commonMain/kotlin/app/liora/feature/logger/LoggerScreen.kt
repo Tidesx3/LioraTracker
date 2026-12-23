@@ -254,7 +254,11 @@ private fun loggerActions(
             onRemove = viewModel::removeExercise,
             onRestChange = viewModel::setRest,
             onNoteChange = { kind, id, note ->
-                if (kind == NoteKind.Exercise) viewModel.setExerciseNote(id, note) else viewModel.setNotes(id, note)
+                when (kind) {
+                    NoteKind.Routine -> viewModel.setRoutineNote(id, note)
+                    NoteKind.Exercise -> viewModel.setExerciseNote(id, note)
+                    NoteKind.Workout -> viewModel.setNotes(id, note)
+                }
             },
             onAddSets = { id, warmups -> if (warmups) viewModel.addWarmups(id) else viewModel.addSet(id) },
         ),

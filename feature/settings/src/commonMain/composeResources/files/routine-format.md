@@ -118,7 +118,7 @@ Fields Liora doesn't know are left out, with a note in the review, so a typo nev
 | `rest` | no | Rest after each of its sets (a superset: after each round). Seconds, or a time like `"2:30"` or `"90s"`. `0` turns the rest timer off. Left out, the person's own rest settings apply. |
 | `superset` | no | A label such as `"A"`. Exercises next to each other with the same label are a superset: one set of each in turn, rest after the round. Give the last exercise of a superset the rest, and the others `0`. |
 | `progression` | no | `"double"` for double progression: each working set has a rep range, and once every one reaches the top, the next workout goes up a weight step and starts again at the bottom. Only for exercises counted in weight and reps (`weight_reps`, `weighted_bodyweight`), and every working set needs a range like `"8-12"`. |
-| `note` | no | The exercise's own note, shown wherever it appears (seat height, grip, cues). Liora keeps a note the person already has on that exercise rather than replacing it. |
+| `note` | no | A note on the exercise in this routine, shown every time it's done in it (seat height, grip, cues). Other routines with the exercise have notes of their own. |
 
 ### A set
 
@@ -150,7 +150,7 @@ first (the routine tool does it); two exercises for the same movement split the 
 | `equipment` | no | Key below. Defaults to the base exercise's, else `other`. |
 | `primaryMuscles` | no | Keys below. Count toward the person's sets per muscle. |
 | `secondaryMuscles` | no | Keys below. |
-| `note` | no | Its own note, as for an exercise in a routine. |
+| `note` | no | Its own note, for workouts without a routine. The file's routines show it too where they give the exercise no `note`. Liora keeps the one a person already has on it. |
 | `loadStep` | no | For a machine or cable whose stack doesn't move in the gym's usual step: what one step adds, in `weightUnit` (or with its unit). |
 
 If the person already has an exercise of that name, Liora uses theirs instead of making a second one.

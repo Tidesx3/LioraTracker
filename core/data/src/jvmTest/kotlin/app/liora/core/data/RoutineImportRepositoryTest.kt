@@ -11,6 +11,7 @@ import app.liora.core.data.importing.RoutineFileProblem
 import app.liora.core.data.importing.RoutineFileProblem.Kind
 import app.liora.core.data.importing.RoutineImportPreview
 import app.liora.core.data.importing.RoutineImportReading
+import app.liora.core.data.importing.RoutinePlaces
 import app.liora.core.data.routine.OfflineRoutineRepository
 import app.liora.core.data.seed.ExerciseCatalogSeeder
 import app.liora.core.data.seed.ExerciseSeedSource
@@ -145,17 +146,33 @@ class RoutineImportRepositoryTest {
             assertEquals(WEIGHTED_PULL_UP, pullUp.exerciseId)
             assertEquals(Mass(10.0), pullUp.sets.first().weight)
 
-            // The bench note became the exercise's own.
-            assertEquals("Arch, feet down.", exercise(BENCH).settings.stickyNote)
+            // The bench note is the routine's, and the file's own exercise shows its note there too.
+            assertEquals(listOf("Arch, feet down.", null, "Thumbs up.", null), upper.map { it.note })
         }
 
     @Test
-    fun notesNeverReplaceTheUsersOwn() =
+    fun aRoutinesNotesLeaveTheExercisesOwnAlone() =
         runTest {
             exercises.setNote(BENCH, "Seat on 4")
             files.texts[FILE] = PROGRAM
             imports.import(ready(imports.readFile(FILE)), emptyMap())
             assertEquals("Seat on 4", exercise(BENCH).settings.stickyNote)
+            val upper = routines.routines.first().first()
+            assertEquals("Arch, feet down.", upper.exercises.first().note)
+            assertNull(exercise(LAT).settings.stickyNote)
+
+            // Written anew, the routine keeps the notes the file says nothing about.
+            routines.setExerciseNote(upper.exercises[1].id, "Wide grip")
+            routines.setExerciseNote(upper.exercises[0].id, "Mine")
+            imports.import(ready(imports.readFile(FILE)), emptyMap(), RoutinePlaces(mapOf(0 to upper.id)))
+            assertEquals(
+                listOf("Arch, feet down.", "Wide grip"),
+                routines
+                    .get(upper.id)!!
+                    .exercises
+                    .take(2)
+                    .map { it.note },
+            )
         }
 
     @Test

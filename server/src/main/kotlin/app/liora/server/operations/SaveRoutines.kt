@@ -58,7 +58,7 @@ internal class PlannedExerciseInput(
             "goes up",
     )
     val progression: Rule? = null,
-    @Doc("The exercise’s own note (cues, seat height), for one that has none yet") val note: String? = null,
+    @Doc("A note on it, there every time it’s done in this routine: cues, seat height") val note: String? = null,
 )
 
 @Serializable
@@ -70,7 +70,7 @@ internal class CustomExerciseInput(
     @Doc("What it’s done with") val equipment: EquipmentKind? = null,
     @Doc("Muscles it trains, which count full sets") val primaryMuscles: List<MuscleName>? = null,
     @Doc("Muscles that help, which count half") val secondaryMuscles: List<MuscleName>? = null,
-    @Doc("Its own note") val note: String? = null,
+    @Doc("Its own note; the routines here show it too, unless they say something else") val note: String? = null,
     @Doc("For a stack that doesn’t move in the gym’s usual step: what one adds") val loadStep: Written? = null,
 )
 

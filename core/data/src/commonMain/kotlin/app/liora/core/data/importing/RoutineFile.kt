@@ -52,7 +52,7 @@ data class CustomExercisePlan(
     val equipment: Equipment? = null,
     val primaryMuscles: Set<Muscle>? = null,
     val secondaryMuscles: Set<Muscle>? = null,
-    /** The exercise's own note. */
+    /** Its own note, which a routine shows too where it has none of its own on it. */
     val note: String? = null,
     /** A machine or cable's own load step. */
     val loadStep: Mass? = null,
@@ -72,7 +72,7 @@ data class ExercisePlan(
     val superset: String? = null,
     val restSeconds: Int? = null,
     val progression: ProgressionRule? = null,
-    /** The exercise's own note, for an exercise that has none yet. */
+    /** What to know about it in this routine. */
     val note: String? = null,
     val sets: List<SetPlan>,
 )

@@ -8,6 +8,7 @@ import app.liora.core.database.dao.LocalMetaDao
 import app.liora.core.database.model.ExerciseNameEntity
 import app.liora.core.database.model.LocalMetaEntity
 import app.liora.core.database.model.ProgressPhotoEntity
+import app.liora.core.database.model.RoutineExerciseEntity
 import app.liora.core.database.model.SyncMetadata
 import app.liora.core.database.model.Syncable
 import app.liora.core.database.model.SyncedRow
@@ -239,13 +240,7 @@ internal class SyncedTables(
         dao.upsertRoutines(routines)
         written += routines.size
 
-        val routineExercises =
-            backup.routines
-                .flatMap { routine -> routine.exercises.map { routine.id to it } }
-                .newerThan(dao.routineExercises().syncById { it.id }, { it.second.id }, { it.second.hlc })
-                .map { (routineId, exercise) ->
-                    exercise.toEntity(routineId, restored(exercise.createdAt, exercise.hlc, exercise.deletedAt))
-                }
+        val routineExercises = routineExercises(backup)
         dao.upsertRoutineExercises(routineExercises)
         written += routineExercises.size
 
@@ -322,6 +317,34 @@ internal class SyncedTables(
 
         rememberNewest(backup)
         return Merged(written, deletedImages)
+    }
+
+    /**
+     * The routine exercises [backup] brings, each with the routine's note on it. Liora up to 0.5.0 doesn't know those
+     * and leaves them out of what it writes, which takes none away: the note here stays, in a version of its own that
+     * reaches every device. Where there's none here yet, it's the exercise's own, which is what the other one shows.
+     * And what this device had read before it knew them itself gets them from the same version, read again.
+     */
+    private suspend fun routineExercises(backup: Backup): List<RoutineExerciseEntity> {
+        val local = dao.routineExercises().associateBy { it.id }
+        val ownNotes =
+            dao
+                .exerciseSettings()
+                .filter { it.sync.deletedAt == null }
+                .associate { it.exerciseId to it.stickyNote?.trim().orEmpty() }
+        return backup.routines.flatMap { it.exercises.map { exercise -> it.id to exercise } }.mapNotNull {
+            val (routineId, exercise) = it
+            val here = local[exercise.id]
+            val note = exercise.note
+            if (here != null && exercise.hlc <= here.sync.hlc) {
+                val learned = exercise.hlc == here.sync.hlc && note != null && note != here.note
+                return@mapNotNull if (learned) here.copy(note = checkNotNull(note)) else null
+            }
+            val sync = stamper.restored(exercise.createdAt, exercise.hlc, exercise.deletedAt)
+            val shown = exercise.notes?.trim()?.ifEmpty { null } ?: ownNotes[exercise.exerciseId].orEmpty()
+            val kept = here?.note?.takeIf { note == null && it != shown }
+            exercise.toEntity(routineId, kept ?: note ?: shown, if (kept != null) stamper.touch(sync) else sync)
+        }
     }
 
     /** Keeps the newest HLC merged, which the clock starts past after a restart. */

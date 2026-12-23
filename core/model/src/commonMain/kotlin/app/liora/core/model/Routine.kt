@@ -29,10 +29,10 @@ data class RoutineExercise(
     /** Rest after a set of this exercise; null uses the exercise's own default. */
     val restSeconds: Int? = null,
     /**
-     * A note the routine kept on the exercise, from before notes moved to the exercise itself
-     * ([ExerciseSettings.stickyNote]). Moved there at startup; new ones aren't written.
+     * What to know about the exercise in this routine: seat height, grip, the plan. Shows in it and in every
+     * workout started from it, and in no other routine; [ExerciseSettings.stickyNote] is for outside of them.
      */
-    val notes: String? = null,
+    val note: String? = null,
     val sets: List<RoutineSet> = emptyList(),
     /** How its targets move on from session to session; null repeats last time. */
     val progression: ProgressionRule? = null,

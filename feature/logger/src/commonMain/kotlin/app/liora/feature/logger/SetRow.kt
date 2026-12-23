@@ -1,18 +1,11 @@
 package app.liora.feature.logger
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,38 +15,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import app.liora.core.designsystem.icon.LioraIcons
 import app.liora.core.designsystem.motion.SetCheck
@@ -77,8 +59,6 @@ import app.liora.core.ui.SetTypeMenu
 import app.liora.core.ui.distanceFor
 import app.liora.core.ui.setSummary
 import app.liora.feature.logger.resources.Res
-import app.liora.feature.logger.resources.cd_complete_set
-import app.liora.feature.logger.resources.cd_personal_record
 import app.liora.feature.logger.resources.cd_remove_set
 import app.liora.feature.logger.resources.col_previous
 import app.liora.feature.logger.resources.col_reps
@@ -87,7 +67,6 @@ import app.liora.feature.logger.resources.col_set
 import app.liora.feature.logger.resources.col_time
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.hypot
 
 /** Everything a set row needs to draw itself. */
 internal class SetRowState(
@@ -98,7 +77,10 @@ internal class SetRowState(
     val isCurrent: Boolean,
     val edit: CellEdit?,
     val invalid: SetField?,
-)
+) {
+    /** The rep range the set aims for, under its reps; none for an exact number. */
+    fun rangeIn(field: SetField): RepRange? = set.targetReps?.takeIf { field == SetField.Reps && it.isRange }
+}
 
 /** How an exercise is tracked, and the columns its sets have, left to right. */
 internal class SetColumns(
@@ -211,7 +193,7 @@ internal fun SetRow(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height(RowHeight)
+                        .height(cellHeight() + CellMargin)
                         .background(MaterialTheme.colorScheme.errorContainer)
                         .padding(end = 20.dp),
                 contentAlignment = Alignment.CenterEnd,
@@ -231,7 +213,7 @@ internal fun SetRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(RowHeight)
+                    .height(cellHeight() + CellMargin)
                     .background(MaterialTheme.colorScheme.surfaceContainer)
                     .drawBehind { drawSetFill(filled.value, tint, endPadding = RowPadding) }
                     .padding(horizontal = RowPadding),
@@ -265,7 +247,7 @@ internal fun SetRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = previousText(state, numbers),
+                    text = previousText(state),
                     style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -289,6 +271,7 @@ internal fun SetRow(
                         invalid = state.invalid == field,
                         completed = set.isCompleted,
                         width = field.cellWidth,
+                        range = state.rangeIn(field),
                         onClick = { actions.onCellClick(cell) },
                     )
                     // On the reps' corner, as a record's trophy sits on the set number's.
@@ -320,83 +303,18 @@ private fun CurrentMarker(modifier: Modifier = Modifier) {
     )
 }
 
+/** Last session's values. */
 @Composable
-private fun ValueCell(
-    text: String?,
-    placeholder: String?,
-    focused: Boolean,
-    invalid: Boolean,
-    completed: Boolean,
-    width: Dp,
-    onClick: () -> Unit,
-) {
-    val requester = remember { BringIntoViewRequester() }
-    // Keep the cell being typed into above the number pad.
-    LaunchedEffect(focused) { if (focused) requester.bringIntoView() }
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        modifier =
-            Modifier
-                .width(width)
-                .height(CellHeight)
-                .bringIntoViewRequester(requester)
-                .testTag(LoggerTags.CELL)
-                .semantics { if (focused) selected = true }
-                .then(
-                    when {
-                        invalid -> Modifier.border(2.dp, colors.error, MaterialTheme.shapes.small)
-                        focused -> Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.small)
-                        else -> Modifier
-                    },
-                ),
-        shape = MaterialTheme.shapes.small,
-        color =
-            when {
-                focused -> colors.primaryContainer
-                completed -> colors.surface.copy(alpha = 0f)
-                else -> colors.surfaceContainerHighest
-            },
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = text ?: placeholder ?: "",
-                style = MaterialTheme.typography.bodyLarge.tabularNumbers(),
-                color = if (text != null) colors.onSurface else colors.onSurfaceVariant.copy(alpha = PLACEHOLDER_ALPHA),
-                maxLines = 1,
-            )
-        }
-    }
-}
-
-/** Last session's values, or the routine's rep target when there is no last session. */
-@Composable
-private fun previousText(
-    state: SetRowState,
-    numbers: NumberFormatter,
-): String {
-    val previous = state.hints.previous
-    val target = state.set.targetReps
-    return when {
-        previous != null -> {
-            setSummary(
-                state.columns.trackingType,
-                previous.weight,
-                previous.reps?.let(::RepRange),
-                previous.duration,
-                previous.distanceMeters,
-            )
-        }
-
-        target?.isRange == true -> {
-            "${numbers.format(target.min)}–${numbers.format(target.max)}"
-        }
-
-        else -> {
-            "–"
-        }
-    }
-}
+private fun previousText(state: SetRowState): String =
+    state.hints.previous?.let { previous ->
+        setSummary(
+            state.columns.trackingType,
+            previous.weight,
+            previous.reps?.let(::RepRange),
+            previous.duration,
+            previous.distanceMeters,
+        )
+    } ?: "–"
 
 /** A set's value for [field] as the cell shows it, in [units], or null when empty. */
 internal fun valueText(
@@ -435,9 +353,9 @@ internal val SetField.cellWidth: Dp
             SetField.Rpe -> 44.dp
         }
 
-internal val RowHeight = 52.dp
+/** What a row is taller than its cells. */
+private val CellMargin = 12.dp
 internal val RowPadding = 12.dp
-private val CellHeight = 40.dp
 private val CellGap = 6.dp
 
 /** How far a record's trophy sits out from the set number's corner. */
@@ -447,4 +365,3 @@ private val RecordOffset = 6.dp
 private val TopOffset = 4.dp
 private val BadgeWidth = 32.dp
 private const val COMPLETED_ALPHA = 0.14f
-private const val PLACEHOLDER_ALPHA = 0.6f

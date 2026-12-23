@@ -146,7 +146,7 @@ private class DraftReader(
             exerciseId = draft.exerciseId,
             superset = draft.superset.orNothing(),
             restSeconds = draft.rest,
-            note = if (isRoutine) old?.note else draft.note.orNothing(),
+            note = draft.note.orNothing(),
             progression = draft.progression?.takeIf { isRoutine && exercise?.trackingType?.let(it::fits) != false },
             sets =
                 draft.sets.mapIndexed { index, set ->

@@ -183,11 +183,19 @@ internal class OfflineWorkoutHistoryRepository(
         name: String,
     ): String? {
         val done = workoutDao.finishedRows(workoutId)?.toModel() ?: return null
+        // Each exercise brings along the note it showed that day: the routine's, or its own outside of one.
+        val plans = RoutineUpdate.plansOf(done.routineId?.let { routines.get(it) }, done.exercises)
+        val own = exerciseDao.ownNotesOf(done.exercises)
+        val notes =
+            done.exercises.zip(plans).associate { (exercise, plan) ->
+                exercise.id to if (plan == null) own[exercise.exerciseId] else plan.note
+            }
         val routine =
             RoutineUpdate.fromExercises(
                 Routine(id = ids.newId(), name = name.trim()),
                 done.exercises,
-                ids::newId,
+                noteFor = { notes[it.id] },
+                newId = ids::newId,
             )
         routines.save(routine)
         return routine.id

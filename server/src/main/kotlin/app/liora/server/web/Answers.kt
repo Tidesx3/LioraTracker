@@ -386,8 +386,6 @@ internal class RoutinePage(
     val folder: String?,
     /** Its exercises as the next start will have them, in the routine's order. */
     val planned: List<Planned>,
-    /** Each exercise's own note, empty for one without. */
-    val notes: List<String>,
     val lastDone: String?,
     /** How often it was done. */
     val times: Int,

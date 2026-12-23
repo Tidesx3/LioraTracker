@@ -260,7 +260,7 @@ private fun PlannedExercise(
                 }
             }
             progression?.let { ProgressionNote(it.target.reason, bigJump = it.bigJump) }
-            exercise?.settings?.stickyNote?.let { ExerciseNote(it, NoteKind.Exercise) }
+            planned.note?.let { ExerciseNote(it, NoteKind.Routine) }
             val numbers = setNumbers(planned.sets.map { it.type })
             planned.sets.forEachIndexed { index, set ->
                 // Next time's weight, with the range still the goal.

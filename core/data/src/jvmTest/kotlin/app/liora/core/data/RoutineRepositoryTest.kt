@@ -112,6 +112,41 @@ class RoutineRepositoryTest {
             assertEquals(edited.copy(name = "Push A"), repository.get("push"))
         }
 
+    @Test
+    fun aNoteIsTheRoutinesOwn() =
+        runTest {
+            repository.save(push)
+            val pull = repository.duplicate("push", "Upper")
+            val before = dao.exercisesOf("push").associateBy { it.id }
+
+            repository.setExerciseNote("bench", " Seat on 4\nslow ")
+            val noted = push.copy(name = "Push A", exercises = push.withNote("Seat on 4\nslow"))
+            assertEquals(noted, repository.get("push"))
+            assertEquals(listOf(null, null, null), repository.get(pull)?.exercises?.map { it.note })
+            // Only that row was written, and writing the same again isn't a change.
+            val after = dao.exercisesOf("push").associateBy { it.id }
+            assertNotEquals(before.getValue("bench").sync.hlc, after.getValue("bench").sync.hlc)
+            assertEquals(before.getValue("dips"), after.getValue("dips"))
+            repository.setExerciseNote("bench", "Seat on 4\nslow")
+            repository.save(noted)
+            assertEquals(after, dao.exercisesOf("push").associateBy { it.id })
+
+            // A copy takes the note along and keeps its own from then on.
+            val copy = assertNotNull(repository.get(repository.duplicate("push", "Push B")))
+            assertEquals("Seat on 4\nslow", copy.exercises.first().note)
+            repository.setExerciseNote("bench", "  ")
+            assertNull(assertNotNull(repository.get("push")).exercises.first().note)
+            assertEquals(copy, repository.get(copy.id))
+
+            // One that left the routine meanwhile doesn't come back.
+            repository.save(push.copy(exercises = push.exercises.drop(1)))
+            repository.setExerciseNote("bench", "Too late")
+            assertEquals(listOf("dips", "plank"), repository.get("push")?.exercises?.map { it.id })
+        }
+
+    private fun Routine.withNote(note: String) =
+        exercises.mapIndexed { index, exercise -> if (index == 0) exercise.copy(note = note) else exercise }
+
     /** A row's tombstone time; fails if the row was hard-deleted. */
     private suspend fun deletedAt(
         table: String,

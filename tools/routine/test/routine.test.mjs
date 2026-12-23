@@ -166,7 +166,7 @@ test('a backup tells the AI about the person', async () => {
   assert.match(text, /Weights in lb: write the routine file with "weightUnit": "lb"/);
   assert.match(text, /Home: in lb; barbell 45, EZ bar 25; plates 45×4, 25×2/);
   assert.match(text, /Leg Press Studio North \[0190aaaa-0000-7000-8000-000000000001\] weight_reps, machine, a variation of Leg Press \(note: "Seat on 4"\)/);
-  assert.match(text, /Push \(in rotation "PPL"\)\n {4}Barbell Bench Press: 3× 6–8 · rest 180 s · double progression/);
+  assert.match(text, /Push \(in rotation "PPL"\)\n {4}Barbell Bench Press: 3× 6–8 · rest 180 s · double progression · note: "Feet down"/);
   assert.match(text, /Training: 2 workouts logged, 2 in the last 12 weeks/);
   assert.match(text, /Barbell Bench Press \[fedb.Barbell_Bench_Press_-_Medium_Grip\]: 2×, last 2026-10-09 · e1RM 234.3 lb · top set 185 lb × 7/);
   assert.match(text, /Bodyweight: 180 lb on 2026-10-08/);
@@ -312,6 +312,7 @@ const BACKUP = {
           position: 0,
           restSec: 180,
           progression: 'double',
+          note: 'Feet down',
           ...stamp,
           sets: [0, 1, 2].map((position) => ({
             id: `rs${position}`,

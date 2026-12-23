@@ -60,7 +60,7 @@ internal class ExerciseShown(
     val primaryMuscles: List<MuscleName>,
     val secondaryMuscles: List<MuscleName>,
     val instructions: List<String>?,
-    /** The user’s own note on it, which shows wherever it appears. */
+    /** Its own note, for workouts without a routine; each routine has its own on it. */
     val note: String?,
     /** Its own rests in seconds; without, Settings’ apply. */
     val rest: Int?,
@@ -81,7 +81,7 @@ internal class CreateExerciseInput(
     @Doc("What it’s done with") val equipment: EquipmentKind? = null,
     @Doc("Muscles it trains, which count full sets") val primaryMuscles: List<MuscleName>? = null,
     @Doc("Muscles that help, which count half") val secondaryMuscles: List<MuscleName>? = null,
-    @Doc("Its own note: cues, seat height") val note: String? = null,
+    @Doc("Its own note, for workouts without a routine: cues, seat height") val note: String? = null,
     @Doc("For a stack that doesn’t move in the gym’s usual step: what one adds") val loadStep: Written? = null,
     @Doc("Its own rest after a working set, in seconds or as \"2:30\"") val rest: Written? = null,
     @Doc("Its own rest after a warm-up") val warmupRest: Written? = null,
@@ -95,7 +95,7 @@ internal class EditExerciseInput(
     @Doc("What it’s done with; only for own exercises") val equipment: EquipmentKind? = null,
     @Doc("Muscles it trains; only for own exercises") val primaryMuscles: List<MuscleName>? = null,
     @Doc("Muscles that help; only for own exercises") val secondaryMuscles: List<MuscleName>? = null,
-    @Doc("Its own note, which shows in every workout and routine; null removes it")
+    @Doc("Its own note, for workouts without a routine (a routine’s is edit_routine’s); null removes it")
     val note: Patch<String> = Patch.Keep,
     @Doc("What one step of its stack adds; null goes back to the gym’s") val loadStep: Patch<Written> = Patch.Keep,
     @Doc("Its own rest after a working set; 0 is off, null goes back to Settings’")

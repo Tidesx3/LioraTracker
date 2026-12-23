@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.liora.core.designsystem.component.LioraDropdownMenu
 import app.liora.core.designsystem.theme.LioraTheme
+import app.liora.core.designsystem.util.NumberFormatter
 import app.liora.core.designsystem.util.formatAsClock
 import app.liora.core.designsystem.util.rememberNumberFormatter
 import app.liora.core.model.Mass
@@ -121,6 +122,17 @@ fun SetTypeMenu(
     }
 }
 
+/** Reps as numbers alone: "8–12", or "8" when it's no range. */
+fun repsText(
+    reps: RepRange,
+    numbers: NumberFormatter,
+): String = if (reps.isRange) "${numbers.format(reps.min)}–${numbers.format(reps.max)}" else numbers.format(reps.min)
+
+/** Reps in words: "8–12 reps". */
+@Composable
+fun repsLabel(reps: RepRange): String =
+    pluralStringResource(Res.plurals.reps_count, reps.max, repsText(reps, rememberNumberFormatter()))
+
 /**
  * A set's targets or values in the columns its tracking type uses, in the chosen units: "80 kg × 8–12",
  * "12 reps", "2,5 km · 10:00", and with [rpe] "80 kg × 8 · RPE 8,5". Numbers follow the locale.
@@ -138,7 +150,7 @@ fun setSummary(
     val weightText = weight?.takeIf { trackingType.usesWeight }?.let { weightText(it) }
     val repsText =
         reps?.takeIf { trackingType.usesReps }?.let {
-            if (it.isRange) "${numbers.format(it.min)}–${numbers.format(it.max)}" else numbers.format(it.min)
+            repsText(it, numbers)
         }
     val distanceText = distanceMeters?.takeIf { trackingType.usesDistance }?.let { distanceText(it, trackingType) }
     val durationText = duration?.takeIf { trackingType.usesDuration }?.formatAsClock()

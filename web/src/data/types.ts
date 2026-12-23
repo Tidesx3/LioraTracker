@@ -330,7 +330,7 @@ export interface ExercisePage {
   equipment: Equipment
   primary: Muscle[]
   secondary: Muscle[]
-  /** The exercise's own note. */
+  /** The exercise's own note, for workouts without a routine. */
   note?: string
   own: boolean
   hidden: boolean
@@ -455,8 +455,6 @@ export interface RoutinePage {
   folder?: string
   /** Its exercises as the next start will have them, in the routine's order. */
   planned: Planned[]
-  /** Each exercise's own note, empty for one without. */
-  notes: string[]
   lastDone?: Day
   /** How often it was done. */
   times: number
@@ -503,7 +501,7 @@ export interface EntryDraft {
   superset?: string
   /** Seconds; the exercise's own rest, or the usual, without it. */
   rest?: number
-  /** A workout's: what was written about it that day. */
+  /** A routine's: there every time it's done in it. A workout's: what was written about it that day. */
   note?: string
   /** A routine's: how it moves on. */
   progression?: Progression

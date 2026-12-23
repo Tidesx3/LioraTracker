@@ -87,11 +87,12 @@ internal suspend fun goingBack(
     version: suspend () -> String,
 ): GoingBack {
     val differ = Differ(at, version)
+    val known = copy.withRoutineNotesOf(now)
     val steps =
         Table.entries.associateWith { table ->
             val here = table.nodes(now).associateBy { it.id }
             table
-                .nodes(copy)
+                .nodes(known)
                 .filterNot { table == Table.Photos && it.id in leaveOut }
                 .mapNotNull { differ.back(here[it.id], it, parentLive = true) }
                 .filter { it.changed }
@@ -101,6 +102,17 @@ internal suspend fun goingBack(
         before = backupOf(steps.mapValues { (_, steps) -> steps.map { it.before } }, at),
         changes = changes(steps),
         steps = steps,
+    )
+}
+
+/** A copy from before routines had notes of their own says nothing about them, so they stay as [now] has them. */
+private fun Backup.withRoutineNotesOf(now: Backup): Backup {
+    val notes = now.routines.flatMap { it.exercises }.associate { it.id to it.note }
+    return copy(
+        routines =
+            routines.map { routine ->
+                routine.copy(exercises = routine.exercises.map { it.copy(note = it.note ?: notes[it.id]) })
+            },
     )
 }
 

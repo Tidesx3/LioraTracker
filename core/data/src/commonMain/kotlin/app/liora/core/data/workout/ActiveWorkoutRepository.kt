@@ -63,7 +63,7 @@ interface ActiveWorkoutRepository : WorkoutSession {
 @Suppress("LongParameterList") // the workout's rows, the routine it follows and its progression, the rest timer, writes
 internal class OfflineActiveWorkoutRepository(
     private val workoutDao: WorkoutDao,
-    exerciseDao: ExerciseDao,
+    private val exerciseDao: ExerciseDao,
     private val routines: RoutineRepository,
     private val progression: ProgressionRepository,
     private val restTimer: RestTimerRepository,
@@ -134,7 +134,11 @@ internal class OfflineActiveWorkoutRepository(
                 val done = requireNotNull(workoutDao.finishedRows(workoutId)) { "No finished workout $workoutId" }
                 // What was done that day becomes the plan, just like a routine's targets.
                 val plan =
-                    RoutineUpdate.fromExercises(Routine(id = "", name = ""), done.toModel().exercises, ids::newId)
+                    RoutineUpdate.fromExercises(
+                        Routine(id = "", name = ""),
+                        done.toModel().exercises,
+                        newId = ids::newId,
+                    )
                 startPlanned(name = done.workout.name, routineId = null, plan = plan)
             }
         }
@@ -180,7 +184,9 @@ internal class OfflineActiveWorkoutRepository(
             workoutDao.upsert(rows.workout.copy(endedAt = stamper.nowMillis(), sync = stamper.touch(rows.workout.sync)))
             restTimer.stop()
         }
-        routine?.let { routines.save(RoutineUpdate.fromWorkout(it, workout, ids::newId)) }
+        if (routine == null) return
+        val own = exerciseDao.ownNotesOf(workout.exercises)
+        routines.save(RoutineUpdate.fromWorkout(routine, workout, { own[it.exerciseId] }, ids::newId))
     }
 
     override suspend fun discard() {
@@ -212,8 +218,8 @@ internal class OfflineActiveWorkoutRepository(
                     position = position,
                     supersetGroup = planned.supersetGroup,
                     restSeconds = planned.restSeconds,
-                    // A workout's notes start empty: the exercise's own note shows anyway, and what's
-                    // written today stays with today.
+                    // A workout's notes start empty: the routine's note shows anyway, and what's written today
+                    // stays with today.
                     notes = null,
                     sync = stamper.newRow(),
                 )

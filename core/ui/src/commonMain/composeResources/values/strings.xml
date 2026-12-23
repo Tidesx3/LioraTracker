@@ -121,7 +121,9 @@
   <string name="pose_back">Back</string>
 
   <string name="note_exercise">Exercise note</string>
-  <string name="note_exercise_hint">Shows every time: seat height, grip, the plan</string>
+  <string name="note_exercise_hint">For workouts without a routine: seat height, grip</string>
+  <string name="note_routine">Exercise note in this routine</string>
+  <string name="note_routine_hint">Every time in this routine: seat height, grip, the plan</string>
   <string name="note_workout">Note for this workout</string>
   <string name="note_workout_hint">Just for this workout: how it went, what to watch</string>
 

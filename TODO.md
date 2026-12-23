@@ -7,6 +7,11 @@ this file's history.
 
 ## Bugs and polish
 
+- **Checks for routine notes and the rep range** (added 2026-12-23). Tests cover them, also between devices on
+  different versions, and updating from 0.5.0 was tried on an Android 17 emulator. These need the phone:
+  - After updating, each routine starts with the note its exercise had: take it out where it doesn't belong.
+  - The range under the reps is readable at arm's length, on both screens.
+
 - **Checks for the home server (Phase 5c)** (added 2026-12-22). Tests cover the server, syncing over HTTP and the
   phone's screens; typing the code, syncing, a server that's off and being disconnected were tried on an Android 17
   emulator against a real server. These need the phone and the VM:

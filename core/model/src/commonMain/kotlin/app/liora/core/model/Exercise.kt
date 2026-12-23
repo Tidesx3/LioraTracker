@@ -28,8 +28,8 @@ data class Exercise(
 /** Per-user overrides that apply to built-in and custom exercises alike. */
 data class ExerciseSettings(
     /**
-     * The exercise's own note: seat height, grip, the plan. It shows under the exercise every time, in
-     * workouts and routines alike; a workout's own note for it is `WorkoutExercise.notes`.
+     * The exercise's own note: seat height, grip. It shows on its page and in workouts without a routine;
+     * each routine has a note of its own on it (`RoutineExercise.note`), and so has a day (`WorkoutExercise.notes`).
      */
     val stickyNote: String? = null,
     val restWorkingSeconds: Int? = null,

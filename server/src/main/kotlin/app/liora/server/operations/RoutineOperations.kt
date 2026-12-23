@@ -48,7 +48,7 @@ internal class ExercisePlanned(
     val superset: String?,
     val rest: Int?,
     val progression: Rule?,
-    /** The exercise's own note, which shows wherever it appears. */
+    /** The routine's note on it, which shows every time it's done in this routine and in no other. */
     val note: String?,
     val sets: List<SetShown>,
     val nextTime: NextTime?,
@@ -182,7 +182,7 @@ internal suspend fun Desk.shown(routine: Routine): RoutineShown {
                     superset = supersetLabel(planned.supersetGroup),
                     rest = planned.restSeconds,
                     progression = planned.progression,
-                    note = book[planned.exerciseId]?.settings?.stickyNote,
+                    note = planned.note,
                     sets = planned.sets.map { measures.show(EntrySet(it)) },
                     nextTime = targets[planned.id]?.let { nextTime(it, measures) },
                 )
@@ -288,7 +288,7 @@ internal fun entryOf(exercise: RoutineExercise) =
         exerciseId = exercise.exerciseId,
         superset = supersetLabel(exercise.supersetGroup),
         restSeconds = exercise.restSeconds,
-        note = exercise.notes,
+        note = exercise.note,
         progression = exercise.progression,
         sets = exercise.sets.map(::EntrySet),
     )
@@ -306,7 +306,7 @@ internal fun Routine.with(
                     exerciseId = entry.exerciseId,
                     supersetGroup = groups[index],
                     restSeconds = entry.restSeconds,
-                    notes = entry.note,
+                    note = entry.note,
                     progression = entry.progression,
                     sets = entry.sets.map { it.planned(newId) },
                 )

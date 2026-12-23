@@ -225,6 +225,30 @@ class CopyRepositoryTest {
         }
 
     @Test
+    fun aCopyFromBeforeRoutinesHadNotesLeavesThemAlone() =
+        runTest {
+            phone.trainForAWhile()
+            phone.backups.backUp(BACKUP)
+            val json =
+                files.archives
+                    .getValue(BACKUP)
+                    .first { it.first == "liora.json" }
+                    .second
+            val older = json.decodeToString().replace(Regex("""\s*"note": "[^"]*",?"""), "")
+            files.save("content://older.zip", older)
+            assertTrue(older.length < json.size)
+
+            phone.routines.setExerciseNote("push-press", "Quick")
+            assertEquals(emptyList(), copies.look(phone.backups.read("content://older.zip")).changes)
+
+            phone.routines.save(phone.routines.get("push")!!.copy(name = "Renamed"))
+            copies.goBack(copies.look(phone.backups.read("content://older.zip")))
+            val push = phone.routines.get("push")!!
+            assertEquals("Push", push.name)
+            assertEquals("Quick", push.exercises.single().note)
+        }
+
+    @Test
     fun nothingChangesWhenAnImageCantBeFetched() =
         runTest {
             trainAndCopy()
