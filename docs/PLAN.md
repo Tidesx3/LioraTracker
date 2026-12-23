@@ -489,7 +489,7 @@ As of 2026-12-23:
     `benchmark/results/` and compares against one.
   - **Not run on the phone yet** (TODO.md): the first profile and the first numbers.
 - **Phase 5 is planned** (2026-12-22, with the user) in parts 5a–5f (spec under the Phase 5 roadmap): the home
-  server, AI agents over MCP and the web app. **Next: 5e**, the web app to look at.
+  server, AI agents over MCP and the web app. **Next: 5f**, editing in the web app.
   - **5a (done, checked on the phone 2026-12-22): syncing with more than one store.** No schema change: `dirty`
     holds a bit per `SyncStore`, and an old 1 is Drive's. `SyncEngine` syncs with one store at a time, each with its
     own cursor, and marks what a store has by the version it has (`markStored`), pulled batches included, so two
@@ -528,7 +528,7 @@ As of 2026-12-23:
       the same address gets nothing. Only Liora's own error answers count; anything else is "out of reach".
     - **Pages** (kotlinx.html, no framework, English and German): setup with the code from the log, sign-in, the QR code
       (`http://host:5467/pair#ABCD-EFGH`, 20 minutes, five wrong tries end it), devices to disconnect, backups to
-      download or make. They're what 5e and 5f replace.
+      download or make. Since 5e they're at `/server`; 5f replaces them.
     - **Backups** at 3 at night when something changed: the app's ZIP and `VACUUM INTO` of `server.db`, thinned out by
       `copiesToKeep`. `liora-server reset-password` works while the server runs.
     - **The phone:** Settings › Sync lists both places (`SyncStores` works out what the one line in Settings says), with a
@@ -567,6 +567,22 @@ As of 2026-12-23:
       holds one there any more. On the server, the database also runs one query at a time (`oneQueryAtATime`).
     - **Tried** on the installed server with made-up data: the page, and the real Claude Code connecting.
     - **Not tried yet** (TODO.md): a conversation with a model against it, and Hermes.
+  - **5e (done, 2026-12-23): the web app, to look at.** `web/` (TypeScript, React, Vite; charts, router and styles of
+    its own), which Gradle builds with Node (`:web:site`) into the server's resources, so the Docker image is as before.
+    The design was shown to the user first, with made-up training (`npm run dev`), and is what got built.
+    - **Its answers** are `server/.../web` at `/app/*`, one per page: `core/domain`'s rules (records, stalls, goals, rest
+      weeks, last time, what's next) worked out on the server, values as stored, turned into the user's units and
+      language by the page. They differ from the spec's "the web app uses `/api/v1` too": that speaks in sentences and
+      the user's units, for agents. 5f's changes go through the same operations as an agent's.
+    - **Getting in:** `/` is the web app once signed in (the session cookie only; an agent's token gets nothing at
+      `/app`), and the server's own page moved to `/server`. The pages' security headers got stricter.
+    - **It keeps up by itself:** it asks every 20 seconds, and when it comes to the front, whether anything changed
+      (`/app/status`). When the server is out of reach it says so and keeps showing what it has.
+    - **The week starts** where the phone's language says it does; the phone now sends its language when it connects.
+    - **Speed:** with three years of made-up training every answer takes 5 to 75 ms.
+    - **Tests:** `WebAppTest` (every kind of set, through the real server), `WebTypesTest` (the page's types are the
+      server's), and `./gradlew :server:preview` to look at it.
+    - **Not tried yet** (TODO.md): real training next to the phone, photos, Firefox and Safari, and the Docker image.
 - **Roadmap reordered (2026-10-09, on request):** programs and progression, the widget and Wear OS move up to
   Phase 4; the self-hosted server and the web GUI move back to Phase 5, as they're not a priority now. AI
   stays Phase 6, since it runs on the server.
@@ -1229,7 +1245,8 @@ an agent makes turns up on the phone, with no files passed around.
   look (Sora, violet, glass) carries over as CSS.
 - **Agents come through MCP**, served by the server itself over Streamable HTTP. Claude Code, Hermes and others
   need its address and a token. The Claude app's own connectors run from Anthropic's cloud and can't reach a
-  private server, so they're out until someone wants to publish theirs.
+  private server, so they're out until someone wants to publish theirs (they can send a fixed key as a bearer token, so
+  the server's tokens might do; untried).
 - **Nothing is opened to the internet.** Away from home the phone reaches the server through a VPN; Tailscale is
   the documented way, which also gives it a certificate (`tailscale serve`).
 

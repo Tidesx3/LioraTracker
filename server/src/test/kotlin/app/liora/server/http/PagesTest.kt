@@ -6,7 +6,6 @@ import app.liora.server.TestClock
 import app.liora.server.access.AccessKind
 import app.liora.server.withServer
 import io.ktor.client.HttpClient
-import io.ktor.client.plugins.cookies.HttpCookies
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -16,7 +15,6 @@ import io.ktor.client.statement.readRawBytes
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.parameters
-import io.ktor.server.testing.ApplicationTestBuilder
 import kotlinx.coroutines.flow.first
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,7 +43,7 @@ class PagesTest {
             )
 
             assertEquals(HttpStatusCode.SeeOther, browser.setUp(server.setupCode.show().text).status)
-            assertTrue("Connect a phone" in browser.get("/").bodyAsText())
+            assertTrue("Connect a phone" in browser.get("/server").bodyAsText())
             // Set once: nobody else gets to.
             browser().setUp(server.setupCode.show().text, "someone else's")
             assertTrue(server.password.check(PASSWORD))
@@ -60,7 +58,7 @@ class PagesTest {
             assertTrue("That’s not the password." in browser.signIn("nope").bodyAsText())
             assertFalse("Connect a phone" in browser.get("/").bodyAsText())
             browser.signIn()
-            assertTrue("Connect a phone" in browser.get("/").bodyAsText())
+            assertTrue("Connect a phone" in browser.get("/server").bodyAsText())
 
             browser.submitForm("/sign-out")
             assertTrue("Good to see you" in browser.get("/").bodyAsText())
@@ -84,7 +82,7 @@ class PagesTest {
             val browser = browser()
             browser.signIn()
             clock.advance(20.days)
-            assertTrue("Connect a phone" in browser.get("/").bodyAsText())
+            assertTrue("Connect a phone" in browser.get("/server").bodyAsText())
             clock.advance(31.days)
             assertTrue("Good to see you" in browser.get("/").bodyAsText())
         }
@@ -95,7 +93,7 @@ class PagesTest {
             val browser = signedIn(server)
             val home =
                 browser
-                    .get("/") {
+                    .get("/server") {
                         header(HttpHeaders.XForwardedProto, "https")
                         header(HttpHeaders.XForwardedHost, "liora.example.ts.net")
                     }.bodyAsText()
@@ -103,13 +101,13 @@ class PagesTest {
             assertTrue(server.pairingCode.show().text in home)
             assertTrue("None yet" in home)
             // Opened on the server itself, the address would lead a phone to itself.
-            assertTrue("can’t reach the server as “localhost”" in browser.get("/").bodyAsText())
+            assertTrue("can’t reach the server as “localhost”" in browser.get("/server").bodyAsText())
 
             val before = browser.get("/state").bodyAsText()
             assertEquals(before, browser.get("/state").bodyAsText())
             server.access.letIn(AccessKind.Device, "phone", "<b>Fold</b>")
             assertTrue(before != browser.get("/state").bodyAsText())
-            assertTrue("&lt;b&gt;Fold&lt;/b&gt;" in browser.get("/").bodyAsText())
+            assertTrue("&lt;b&gt;Fold&lt;/b&gt;" in browser.get("/server").bodyAsText())
 
             browser.submitForm("/devices/phone/disconnect")
             assertTrue(
@@ -130,7 +128,7 @@ class PagesTest {
                     .all()
                     .single()
                     .name
-            assertTrue("/backups/$name" in browser.get("/").bodyAsText())
+            assertTrue("/backups/$name" in browser.get("/server").bodyAsText())
             val file = browser.get("/backups/$name")
             assertTrue(name in assertNotNull(file.headers[HttpHeaders.ContentDisposition]))
             assertEquals(
@@ -209,20 +207,6 @@ class PagesTest {
             assertNotNull(client.get("/").headers["Content-Security-Policy"])
         }
 
-    private fun ApplicationTestBuilder.browser() =
-        createClient {
-            install(HttpCookies)
-            followRedirects = false
-        }
-
-    private suspend fun ApplicationTestBuilder.signedIn(server: LioraServer): HttpClient {
-        server.password.set(PASSWORD)
-        return browser().also { it.signIn() }
-    }
-
-    private suspend fun HttpClient.signIn(password: String = PASSWORD): HttpResponse =
-        submitForm("/sign-in", parameters { append("password", password) })
-
     private suspend fun HttpClient.setUp(
         code: String,
         password: String = PASSWORD,
@@ -236,8 +220,4 @@ class PagesTest {
                 append("repeat", repeat)
             },
         )
-
-    private companion object {
-        const val PASSWORD = "correct horse"
-    }
 }

@@ -16,6 +16,7 @@ import app.liora.core.domain.RecordType
 import app.liora.core.domain.Settings
 import app.liora.core.domain.Stall
 import app.liora.core.domain.Stalls
+import app.liora.core.domain.tellingRepMaxes
 import app.liora.core.model.Exercise
 import app.liora.core.model.ExerciseSession
 import app.liora.core.model.Mass
@@ -101,29 +102,13 @@ data class ExerciseProgressState(
                 metric = metric,
                 points = ExerciseProgress.series(trackingType, sessions, metric, formula),
                 records = records.sortedBy { it.key.type.ordinal },
-                repMaxes = telling(repMaxes),
+                repMaxes = repMaxes.tellingRepMaxes(),
                 stall = stall,
-                stallWeeks = stall?.let { ((now - it.best.at).inWholeDays / DAYS_PER_WEEK).toInt() },
+                stallWeeks = stall?.weeks(now),
             )
         }
     }
 }
-
-/**
- * The rep maxes that say something, by rep count: 87.5 kg for 5 reps already covers 1 to 4 reps at
- * that weight, so each weight shows only with the most reps it was lifted for.
- */
-private fun telling(repMaxes: List<PersonalRecord>): List<PersonalRecord> {
-    val byReps = repMaxes.associateBy { it.key.reps }
-    return repMaxes
-        .sortedBy { it.key.reps }
-        .filter { record ->
-            val next = byReps[(record.key.reps ?: 0) + 1]
-            next == null || next.value < record.value
-        }
-}
-
-private const val DAYS_PER_WEEK = 7
 
 enum class DetailDialog { ConfirmDelete, InUse }
 

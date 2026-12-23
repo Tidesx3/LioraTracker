@@ -58,6 +58,8 @@ data class PairRequest(
     val device: String,
     /** What it's called in the server's list. */
     val name: String,
+    /** The phone's language tag, like "de-DE": where its weeks start, they start for the server too. */
+    val language: String? = null,
 )
 
 @Serializable

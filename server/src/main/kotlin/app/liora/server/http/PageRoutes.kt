@@ -5,6 +5,7 @@ import app.liora.core.model.SyncStore
 import app.liora.server.LioraServer
 import app.liora.server.access.AccessKind
 import app.liora.server.access.Password
+import app.liora.server.liora.resource
 import io.ktor.http.CacheControl
 import io.ktor.http.ContentDisposition
 import io.ktor.http.ContentType
@@ -31,9 +32,12 @@ internal fun Route.assetRoutes() =
         cacheControl { listOf(CacheControl.MaxAge(ASSET_SECONDS)) }
     }
 
+/** Where phones and agents are connected. "/" is the training: the web app. */
+internal const val SERVER_PAGE = "/server"
+
 /**
  * The server's own pages: setting its password, signing in, and then connecting phones and agents, seeing which are,
- * what agents changed, and the backups. The web app will take their place.
+ * what agents changed, and the backups. Next, the web app takes their place.
  */
 internal fun Route.pageRoutes(server: LioraServer) {
     get("/") {
@@ -48,10 +52,15 @@ internal fun Route.pageRoutes(server: LioraServer) {
             }
 
             else -> {
-                val home = server.home(call)
-                call.page { homePage(call.texts(), home) }
+                call.response.header(HttpHeaders.CacheControl, "no-store")
+                call.respondText(webApp(), ContentType.Text.Html)
             }
         }
+    }
+    get(SERVER_PAGE) {
+        call.signedIn(server) ?: return@get call.respondRedirect("/")
+        val home = server.home(call)
+        call.page { homePage(call.texts(), home) }
     }
     // What the QR code opens when it's scanned with the camera instead of with Liora.
     get("/pair") { call.page { scannedPage(call.texts()) } }
@@ -97,7 +106,8 @@ private fun Route.gettingIn(server: LioraServer) {
             }
         if (problem == null) {
             server.password.set(password)
-            call.signIn(server)
+            // First of all, a phone wants to be connected.
+            call.signIn(server, then = SERVER_PAGE)
         } else {
             // A code tried too often is replaced, and the new one goes to the log.
             server.showSetupCode()
@@ -109,7 +119,7 @@ private fun Route.gettingIn(server: LioraServer) {
         val form = call.form() ?: return@post call.respond(HttpStatusCode.Forbidden)
         val password = form["password"].orEmpty().take(Password.MAX_LENGTH + 1)
         if (call.trying(server) { server.password.check(password) }) {
-            call.signIn(server)
+            call.signIn(server, then = "/")
         } else {
             val tooMany = !server.tries.mayTry(call.request.origin.remoteAddress)
             val problem = if (tooMany) Problem.TooManyTries else Problem.WrongPassword
@@ -117,9 +127,12 @@ private fun Route.gettingIn(server: LioraServer) {
         }
     }
     post("/sign-out") {
-        call.changing(server) { browser -> call.signOut(server, browser) }
+        call.changing(server, then = "/") { browser -> call.signOut(server, browser) }
     }
 }
+
+/** The web app's page, which loads everything else. */
+private suspend fun webApp(): String = resource("/app/index.html")
 
 /** What the home page shows. */
 private suspend fun LioraServer.home(call: RoutingCall): Home {

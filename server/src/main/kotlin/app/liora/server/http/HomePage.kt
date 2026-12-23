@@ -85,6 +85,7 @@ internal fun HTML.homePage(
         logo()
         span("name") { +"Liora" }
         span("version") { +version() }
+        a(href = "/", classes = "tonal") { +texts.toTraining }
         post("/sign-out") { button(type = ButtonType.submit, classes = "plain") { +texts.signOut } }
     }
     main("home") {

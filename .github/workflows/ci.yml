@@ -23,12 +23,19 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      # The routine tool for AIs (tools/routine): no dependencies, the runner's Node is enough.
+      # Builds the web app (web/), which the server carries.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # The routine tool for AIs (tools/routine): no dependencies.
       - run: node --test tools/routine/test/routine.test.mjs
       # The benchmarks' results table (tools/benchmark); the benchmarks themselves need the phone.
       - run: node --test tools/benchmark/test/results.test.mjs
 
-      # Unit + Robolectric tests, Spotless, detekt, Android Lint, and a debug APK.
+      # Unit + Robolectric tests, Spotless, detekt, Android Lint, the web app's checks, and a debug APK.
       - run: ./gradlew check :app:android:assembleDebug
 
       - if: failure()

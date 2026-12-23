@@ -203,3 +203,17 @@ object PersonalRecords {
     /** Shorter efforts make meaningless paces (a 50 m sprint is not a record "pace"). */
     private const val MIN_PACE_DISTANCE_M = 400.0
 }
+
+/**
+ * The rep maxes among these records that say something, by rep count: 87.5 kg for 5 reps already covers 1 to 4 reps
+ * at that weight, so each weight shows only with the most reps it was lifted for.
+ */
+fun Collection<PersonalRecord>.tellingRepMaxes(): List<PersonalRecord> {
+    val byReps = filter { it.key.type == RecordType.RepMax }.associateBy { it.key.reps }
+    return byReps.values
+        .sortedBy { it.key.reps }
+        .filter { record ->
+            val next = byReps[(record.key.reps ?: 0) + 1]
+            next == null || next.value < record.value
+        }
+}

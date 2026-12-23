@@ -12,6 +12,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.toKotlinDayOfWeek
 import kotlinx.serialization.Serializable
 import java.time.temporal.WeekFields
+import java.util.Locale
 import kotlin.time.Instant
 
 @Serializable
@@ -162,11 +163,15 @@ internal suspend fun Desk.turns(all: List<FinishedWorkout>): List<RotationTurn> 
 
 internal suspend fun Desk.weekProgress(): WeekProgress = liora.week.progress(firstDayOfWeek()).first()
 
-/** Where weeks start in the country the agent was let in from; without one, on Monday. */
-internal fun Desk.firstDayOfWeek(): DayOfWeek {
-    val locale = locale
-    val hasCountry = !locale?.country.isNullOrEmpty()
-    return if (hasCountry) WeekFields.of(locale).firstDayOfWeek.toKotlinDayOfWeek() else DayOfWeek.MONDAY
+/**
+ * Where weeks start: as on the phone last seen, so the streak is the same everywhere. A phone that didn't say leaves
+ * it to where the agent was let in from; without a country to go by, it's Monday.
+ */
+internal suspend fun Desk.firstDayOfWeek(): DayOfWeek {
+    val phones = server.access.devices.first()
+    val phone = phones.sortedByDescending { it.lastSeenAt }.firstNotNullOfOrNull { it.language }
+    val country = listOfNotNull(phone?.let(Locale::forLanguageTag), locale).firstOrNull { it.country.isNotEmpty() }
+    return country?.let { WeekFields.of(it).firstDayOfWeek.toKotlinDayOfWeek() } ?: DayOfWeek.MONDAY
 }
 
 private fun shown(week: WeekProgress) =

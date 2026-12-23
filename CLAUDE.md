@@ -30,6 +30,9 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
 - `./gradlew :server:run` starts the home server on port 5467 with its data in `server/data` (gitignored);
   `:server:installDist` builds what the Docker image carries. `server/smoke-test.sh <image>` tries an image out the
   way docs/server.md sets it up (needs Docker; `.github/workflows/server-image.yml` runs it).
+- `./gradlew :server:preview` shows the web app on a server with made-up training (http://localhost:5480, password
+  "preview preview"; `--args="empty"`, or `"3"` for three years). `npm run dev` in `web/` shows it without a server.
+  Anything that builds `:server` needs Node 22.12+ (web/README.md).
 - `java tools/sound/MakeSounds.java app/android/src/main/res/raw build/sound-preview.png`: rebuilds the end-of-rest sounds (synthesized, no samples) and writes their waveforms to check for clipping and clicks.
 - `node tools/routine/liora-routine.mjs <format|search|show|check|profile|mcp>`: the routine tool for AIs (tools/routine/README.md); `node --test tools/routine/test/routine.test.mjs` tests it (CI runs it too).
 - **Making a routine for the user** (not changing code): use the `liora-routine` skill (`.claude/skills/liora-routine`).
@@ -57,7 +60,7 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
   - **Progression:** a routine's exercise can have a rule (`ProgressionRule`; the engine is `Progression` in `core/domain`). `ProgressionRepository` works out the targets from the exercise's last sessions in that routine; starting the routine fills them into the planned sets (weight, and `aimReps`, the placeholder before last time's). The reasons are worked out again where they're shown (`ProgressionNote` in `core:ui`) and never stored.
   - **Past workouts** are corrected with the same tools: `WorkoutHistoryRepository.edit(id)` returns a `FinishedWorkoutSession` (a `WorkoutSession`, like `ActiveWorkoutRepository`) with its own editor and set logger. The logger screen runs on either (`LoggerViewModel` with or without a finished workout's id). A finished workout never starts rest or touches the running timer, and "last time" is the session before it.
 - **Pure core modules** (model, common, domain, database, data) use `liora.kmp.library` (Android and JVM targets). They must stay Android-free so the Ktor server can reuse them.
-- **UI modules** use `liora.cmp.library` or `liora.cmp.feature` (Compose Multiplatform, Android target only for now). Keep UI code in `commonMain`. The web app won't reuse it: it's TypeScript on the server's API (PLAN.md, Phase 5).
+- **UI modules** use `liora.cmp.library` or `liora.cmp.feature` (Compose Multiplatform, Android target only for now). Keep UI code in `commonMain`. The web app doesn't reuse it: it's TypeScript (`web/`) on the server's answers.
 
 ## Data rules
 
@@ -125,6 +128,14 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
   - One change is one line in the log, standing or undone; undoing and redoing flip it.
   - Inputs are `@Serializable` classes with `@Doc` on what isn't obvious: that's the schema agents read. Refuse with
     `cantDo`, in words that say what to do instead. Tests use `withAgent` and `SampleTraining`.
+- **The web app** (`web/`, `server/.../web`): the server answers `/app/*` with what the rules in `core/domain` say, and the
+  pages only show it: never work out a record, a stall or a sum in TypeScript.
+  - An answer is a `@Serializable` class in `Answers.kt`, and `web/src/data/types.ts` has the same by hand:
+    `WebTypesTest` fails when they differ. Values are as stored (kg, m, s); `Words` turns them into units and language.
+  - Only a signed-in browser gets at `/app`, never an agent's token. `/server` is the server's own page (kotlinx.html).
+  - Texts go into `src/texts/en.ts` and `de.ts`; styles use the tokens in `base.css` (`light-dark()`), and layouts follow
+    the page's width (`@container page`), not the window's.
+  - The demo's training (`src/data/demo`) is only for `npm run dev`; a new answer needs one there too.
 - **Never hold a lock while waiting for the database.** A transaction may be waiting for that lock: it hung syncs
   (`HybridLogicalClock`, `DeviceIdentity`).
 - **Health Connect:** `HealthRepository` (`core/data/health`) decides what goes out and comes in;

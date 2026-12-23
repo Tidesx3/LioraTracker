@@ -232,7 +232,14 @@ data class Stall(
     val metric: ProgressMetric,
     /** The session that set the best still standing. */
     val best: ProgressPoint,
-)
+) {
+    /** Whole weeks the best has stood by [now]. */
+    fun weeks(now: Instant): Int = ((now - best.at).inWholeDays / DAYS_PER_WEEK).toInt()
+
+    private companion object {
+        const val DAYS_PER_WEEK = 7
+    }
+}
 
 /**
  * Stall detection: an exercise is stalled when its main metric (e1RM, or most reps, longest duration,

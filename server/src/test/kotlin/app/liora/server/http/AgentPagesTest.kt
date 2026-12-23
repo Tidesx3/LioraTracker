@@ -8,7 +8,6 @@ import app.liora.server.agents.text
 import app.liora.server.eventually
 import app.liora.server.withServer
 import io.ktor.client.HttpClient
-import io.ktor.client.plugins.cookies.HttpCookies
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -29,17 +28,6 @@ import kotlin.time.Duration.Companion.minutes
 /** Letting agents in on the server's page, and undoing what they did. */
 class AgentPagesTest {
     private val clock = TestClock()
-
-    private fun ApplicationTestBuilder.browser() =
-        createClient {
-            install(HttpCookies)
-            followRedirects = false
-        }
-
-    private suspend fun ApplicationTestBuilder.signedIn(server: LioraServer): HttpClient {
-        server.password.set("correct horse")
-        return browser().also { it.submitForm("/sign-in", parameters { append("password", "correct horse") }) }
-    }
 
     /** Lets an agent in like the page does, and returns where its token is. */
     private suspend fun HttpClient.connect(
@@ -76,7 +64,7 @@ class AgentPagesTest {
     fun anAgentIsLetInWithATokenThatIsShownOnlyNow() =
         withServer(clock) { server ->
             val browser = signedIn(server)
-            assertTrue("Let Claude, Hermes or another agent" in browser.text("/"))
+            assertTrue("Let Claude, Hermes or another agent" in browser.text("/server"))
             val at = browser.connect("Claude <3")
             val page = browser.text(at)
             assertTrue("Connect Claude &lt;3" in page && "claude mcp add" in page && "mcp_servers:" in page)
@@ -107,7 +95,7 @@ class AgentPagesTest {
                 assertEquals(403, reader.ask("update_settings", """{"weeklyGoal": 3}""").status.value)
             }
             browser.agent("Writer", MAY_WRITE, client).call("update_settings", """{"weeklyGoal": 3}""")
-            val home = browser.text("/")
+            val home = browser.text("/server")
             assertTrue("Only reads" in home && "Reads and changes" in home)
         }
 
@@ -122,13 +110,13 @@ class AgentPagesTest {
             }
             SampleTraining.fill(server)
             val browser = signedIn(server)
-            assertFalse("What agents changed" in browser.text("/"))
+            assertFalse("What agents changed" in browser.text("/server"))
             val agent = browser.agent("Claude", MAY_WRITE, client)
             val first = agent.call("edit_routine", """{"routines": ["Push"], "name": "Chest"}""").text("changeId")
             val second = agent.call("edit_routine", """{"routines": ["Pull"], "notes": "Slow"}""").text("changeId")
             agent.call("edit_routine", """{"routines": ["Chest"], "notes": null}""")
-            assertTrue("Routine “Chest” changed" in browser.text("/"))
-            assertTrue("Routine „Chest“ geändert" in browser.text("/", "de"))
+            assertTrue("Routine “Chest” changed" in browser.text("/server"))
+            assertTrue("Routine „Chest“ geändert" in browser.text("/server", "de"))
 
             val since = browser.undo(first)
             assertEquals(409, since.status.value)
@@ -146,8 +134,8 @@ class AgentPagesTest {
                     .get("push")
                     ?.name,
             )
-            assertTrue("· undone" in browser.text("/") && "/changes/$first/redo" in browser.text("/"))
-            assertTrue("· rückgängig gemacht" in browser.text("/", "de"))
+            assertTrue("· undone" in browser.text("/server") && "/changes/$first/redo" in browser.text("/server"))
+            assertTrue("· rückgängig gemacht" in browser.text("/server", "de"))
             assertEquals(303, browser.submitForm("/changes/$first/redo").status.value)
             assertEquals(
                 "Chest",

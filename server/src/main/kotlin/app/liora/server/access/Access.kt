@@ -22,7 +22,7 @@ class Access(
 
     /**
      * Lets [name] in from now on, and returns its token, which nobody can read again. An [id] let in before gets a
-     * new one. [mayWrite] and [language] are for agents.
+     * new one. [mayWrite] is for agents, [language] for them and phones.
      */
     suspend fun letIn(
         kind: AccessKind,

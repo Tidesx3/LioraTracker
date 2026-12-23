@@ -28,6 +28,7 @@ internal class Texts(
     val signInButton: String,
     val signInForgot: String,
     val signOut: String,
+    val toTraining: String,
     val connectTitle: String,
     val connectSteps: List<String>,
     val connectTyping: String,
@@ -95,6 +96,7 @@ internal class Texts(
                 signInButton = "Sign in",
                 signInForgot = "Forgot it? Run “reset-password” on the server; the guide says how.",
                 signOut = "Sign out",
+                toTraining = "Your training",
                 connectTitle = "Connect a phone",
                 connectSteps =
                     listOf(
@@ -171,6 +173,7 @@ internal class Texts(
                 signInForgot =
                     "Vergessen? Führ auf dem Server „reset-password“ aus; wie das geht, steht in der Anleitung.",
                 signOut = "Abmelden",
+                toTraining = "Dein Training",
                 connectTitle = "Handy verbinden",
                 connectSteps =
                     listOf(
@@ -205,9 +208,9 @@ internal class Texts(
                     "Das letzte Backup hat nicht geklappt. Warum, steht im Protokoll des Servers; oft ist die " +
                         "Festplatte voll. Der Server versucht es weiter.",
                 hereTitle = "Was hier liegt",
-                hereWorkouts = "Workouts",
+                hereWorkouts = "Trainings",
                 hereRoutines = "Routinen",
-                hereLast = "Letztes Workout",
+                hereLast = "Letztes Training",
                 hereNone = "Noch nichts",
                 newerPhone =
                     "Auf einem Handy läuft ein neueres Liora als auf diesem Server. Deine Handys synchronisieren " +

@@ -1,15 +1,15 @@
 # Liora at home
 
 Liora has a small server for a computer of your own. Your phones sync with it in the background, like with Google
-Drive, and it keeps all your training there: workouts, routines, exercises, measurements and progress photos. It
-backs everything up every night, and it has a page in the browser for connecting phones and downloading backups. AI
-agents such as Claude Code and Hermes can work with it: ask one for a weekly review, or for a new push day, and the
+Drive, and it keeps all your training there: workouts, routines, exercises, measurements and progress photos. Open it
+in a browser to look at all of that on a big screen. It backs everything up every night, and has a page for connecting
+phones and downloading backups. AI agents such as Claude Code and Hermes can work with it: ask one for a weekly review, or for a new push day, and the
 routine turns up on your phone.
 
 It's yours alone: one server for one person, no account anywhere, nothing sent to anyone else. Google Drive can stay
 on next to it, as a second place with a copy.
 
-Still to come: a web app to look at your training and edit it. See [PLAN.md](PLAN.md), Phase 5.
+Still to come: editing your training in the browser. See [PLAN.md](PLAN.md), Phase 5.
 
 ## What you need
 
@@ -54,6 +54,19 @@ time it's used and works for 20 minutes; the page renews it by itself.
 The image comes with Liora's releases. `ghcr.io/tidesx3/liora-server:edge` is one built between releases, for trying
 things out: `echo "LIORA_IMAGE=ghcr.io/tidesx3/liora-server:edge" >> .env`.
 
+## Your training in the browser
+
+`http://<the machine's address>:5467` is Liora in the browser, on a computer or a phone, once you've signed in with the
+password: how the week is going and what's next, every workout with what you did last time under each set, your progress
+and records, the exercises, and your measurements and photos. It's in the language of your browser (or the one you pick
+at the bottom), in the units you use on the phone, and keeps up with it by itself. You stay signed in for 30 days.
+
+It shows finished workouts, as of the phone's last sync. For now it's to look at: change things on the phone, or have an
+AI agent do it.
+
+**Home server**, at the bottom left, leads to the server's own page (`/server`): the phones, AI agents and what they
+changed, and backups. "The page" below is that one.
+
 ## Away from home
 
 At the gym the phone can't reach a server at home. That's fine: it syncs when you're back, and Google Drive works from
@@ -90,7 +103,7 @@ An agent you connect reads your training here and works on it with you: "How was
 [MCP](https://modelcontextprotocol.io), so there's nothing to install and no file to pass around. What it changes
 reaches the phone with its next sync, at the latest when you open Liora.
 
-**To connect one**, open the page at the server's address in your network (not `localhost`, unless the agent runs on
+**To connect one**, open the server's page at its address in your network (not `localhost`, unless the agent runs on
 that machine), find **AI agents › Connect an agent**, give it a name and choose what it may do:
 
 - **Read and change:** everything you can change in Liora yourself, and more, such as many changes at once.
@@ -124,9 +137,9 @@ Hermes can do it on a schedule, too: ask it to send you the review every Sunday 
 **Any other agent** that speaks MCP over HTTP (the streamable kind) needs the same two: the address with `/mcp` at its
 end, and the header `Authorization: Bearer <token>`. The machine it runs on has to reach your server.
 
-**Chats in the Claude apps** (claude.ai, on the desktop and the phone) can't use a server at home: their connectors call
-from Anthropic's computers, not from yours, so they need a public address and a sign-in this server doesn't have. The
-desktop app's Code tab is Claude Code, so it works there.
+**Chats in the Claude apps** (claude.ai, on the desktop and the phone) can't reach a server at home: their connectors
+call from Anthropic's computers, not from yours, so it would need a public address with HTTPS, which this guide advises
+against. The desktop app's Code tab is Claude Code, so it works there.
 
 ### What an agent can and can't do
 
@@ -225,7 +238,8 @@ In `.env` next to compose.yml, then `docker compose up -d`:
 
 ## Building it yourself
 
-With JDK 21 and the Android SDK (the app's build shares the project), from the root of this repository:
+With JDK 21, the Android SDK (the app's build shares the project) and Node 22.12 or newer (for the web app), from the
+root of this repository:
 
 ```sh
 ./gradlew :server:installDist

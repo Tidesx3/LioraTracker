@@ -92,6 +92,14 @@ class ExerciseProgressTest {
         assertEquals(ProgressMetric.EstimatedOneRepMax, stall?.metric)
         assertEquals("best", stall?.best?.workoutId)
         assertEquals(best.startedAt, stall?.best?.at)
+        assertEquals(4, stall?.weeks(now))
+    }
+
+    @Test
+    fun aRepMaxThatMoreRepsAlreadyCoverSaysNothingNew() {
+        val sets = listOf(set(87.5, 5), set(95.0, 3), set(80.0, 7))
+        val telling = PersonalRecords.compute(TrackingType.WeightReps, sets).values.tellingRepMaxes()
+        assertEquals(listOf(3 to 95.0, 5 to 87.5, 7 to 80.0), telling.map { it.key.reps to it.value })
     }
 
     @Test

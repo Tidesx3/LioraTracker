@@ -20,12 +20,15 @@ import java.util.UUID
 internal suspend fun RoutingCall.signedIn(server: LioraServer): AccessEntity? =
     request.cookies[SESSION]?.let { server.access.whose(it, AccessKind.Browser) }
 
-/** Signs the browser in, and goes on to the page. */
-internal suspend fun RoutingCall.signIn(server: LioraServer) {
+/** Signs the browser in, and goes on to the page at [then]. */
+internal suspend fun RoutingCall.signIn(
+    server: LioraServer,
+    then: String,
+) {
     val name = request.header(HttpHeaders.UserAgent).orEmpty().take(MAX_BROWSER_NAME)
     val token = server.access.letIn(AccessKind.Browser, UUID.randomUUID().toString(), name)
     response.cookies.append(sessionCookie(token, maxAge = Access.SIGNED_IN_FOR.inWholeSeconds.toInt()))
-    seeOther()
+    seeOther(then)
 }
 
 /** Signs [browser] out. */
@@ -62,9 +65,10 @@ internal suspend fun RoutingCall.trying(
     return right
 }
 
-/** A change made with a button on the page, by someone signed in; then back to the page. */
+/** A change made with a button on the server's page, by someone signed in; then back to it, or on to [then]. */
 internal suspend fun RoutingCall.changing(
     server: LioraServer,
+    then: String = SERVER_PAGE,
     change: suspend (AccessEntity) -> Unit,
 ) {
     val browser = signedIn(server)
@@ -72,7 +76,7 @@ internal suspend fun RoutingCall.changing(
         if (!isFromOurPage()) return respond(HttpStatusCode.Forbidden)
         change(browser)
     }
-    seeOther()
+    seeOther(then)
 }
 
 /** A form sent from the server's own page; null when another site sent it. */

@@ -64,7 +64,8 @@ Robolectric + Roborazzi.
 
 ## Getting started
 
-Requirements: JDK 21 and the Android SDK (platform 37). Android Studio provides both.
+Requirements: JDK 21 and the Android SDK (platform 37), which Android Studio provides, and
+[Node](https://nodejs.org) 22.12 or newer for the server and its web app.
 
 ```sh
 ./gradlew :app:android:installDebug           # build and install on a connected device/emulator
@@ -145,6 +146,10 @@ everything up every night (the last 7 days, 4 weeks and 12 months), and keeps yo
 QR code, and the phone connects by scanning it (Settings › Sync › Your server). No account, and nothing goes to
 anyone else. [docs/server.md](docs/server.md) shows how to set it up.
 
+It brings Liora to the browser too: your week, history, progress, exercises and body on a big screen or a phone, in
+English and German, light and dark. For now it's to look at; editing comes next. How it's built is in
+[web/README.md](web/README.md).
+
 AI agents connect to it over MCP (Claude Code, Hermes and others), and can do everything you can: look back on your
 week, make and change routines, correct workouts. You choose whether one may only read; every change is listed on the
 server's page and can be undone, and a copy of everything is made before the first. Scripts get the same as a REST API.
@@ -152,6 +157,7 @@ server's page and can be undone, and a copy of everything is made before the fir
 ```sh
 ./gradlew :server:run --args=reset-password   # any of its commands; without --args it starts the server, in server/data
 ./gradlew :server:installDist                 # what goes into the Docker image
+./gradlew :server:preview                     # the web app with made-up training, at http://localhost:5480
 ```
 
 ## Routines from an AI
@@ -184,6 +190,7 @@ feature/*          One module per app area: train, logger, history, exercises, p
 sync/gdrive        Sync through the user's Google Drive
 sync/server        Sync with the user's own server: the protocol, and the phone's side of it
 server             The home server: the store, its own Liora, agents (MCP and REST), its pages, backups, Docker image
+web                The web app the server carries (TypeScript, React)
 integration/*      Health Connect, and Liora's releases on GitHub
 tools/             Exercise catalog, icons, rest sounds, publishing releases, benchmark results, and the routine
                    tool for AIs
@@ -203,5 +210,6 @@ build-logic        Gradle convention plugins (liora.kmp.library, liora.cmp.featu
 4. Double progression, rotations, a home-screen widget, the workout on the lock screen, and updates from
    GitHub
 5. A server at home (Docker) that the phone syncs with next to Google Drive, open to AI agents over MCP, with a
-   web app and dated backups. In progress: the server, syncing with it and agents are done; the web app is next
+   web app and dated backups. In progress: the server, syncing with it, agents and the web app to look at are
+   done; editing in the web app is next
 6. AI inside Liora, to be decided after the web app

@@ -18,7 +18,7 @@ internal class WorkoutReader(
     private val desk: Desk,
     private val book: ExerciseBook,
     private val measures: Measures,
-    private val formula: OneRepMaxFormula,
+    val formula: OneRepMaxFormula,
     all: List<FinishedWorkout>,
     private val routineNames: Map<String, String>,
 ) {

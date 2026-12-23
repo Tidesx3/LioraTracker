@@ -1,0 +1,1734 @@
+[
+ {
+  "names": {
+   "en": "Barbell Bench Press",
+   "de": "Bankdrücken (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "shoulders",
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Barbell Squat",
+   "de": "Kniebeuge (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings",
+   "lower_back"
+  ]
+ },
+ {
+  "names": {
+   "en": "Barbell Deadlift",
+   "de": "Kreuzheben (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "lower_back"
+  ],
+  "secondary": [
+   "calves",
+   "forearms",
+   "glutes",
+   "hamstrings",
+   "lats",
+   "middle_back",
+   "quadriceps",
+   "traps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Overhead Press (Barbell)",
+   "de": "Schulterdrücken stehend (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": [
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Bent Over Barbell Row",
+   "de": "Vorgebeugtes Rudern (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "middle_back"
+  ],
+  "secondary": [
+   "biceps",
+   "lats",
+   "shoulders"
+  ]
+ },
+ {
+  "names": {
+   "en": "Pull-Up",
+   "de": "Klimmzug"
+  },
+  "tracking": "bodyweight_reps",
+  "equipment": "bodyweight",
+  "primary": [
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "middle_back"
+  ]
+ },
+ {
+  "names": {
+   "en": "Wide-Grip Lat Pulldown",
+   "de": "Latziehen weit (Kabelzug)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "cable",
+  "primary": [
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "middle_back",
+   "shoulders"
+  ]
+ },
+ {
+  "names": {
+   "en": "Dumbbell Bench Press",
+   "de": "Bankdrücken (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "shoulders",
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Incline Dumbbell Press",
+   "de": "Schrägbankdrücken (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "shoulders",
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Incline Barbell Bench Press",
+   "de": "Schrägbankdrücken (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "shoulders",
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Romanian Deadlift",
+   "de": "Rumänisches Kreuzheben (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "hamstrings"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "lower_back"
+  ]
+ },
+ {
+  "names": {
+   "en": "Leg Press",
+   "de": "Beinpresse"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Leg Extension",
+   "de": "Beinstrecker (Maschine)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Lying Leg Curl",
+   "de": "Beinbeuger liegend (Maschine)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "hamstrings"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Seated Leg Curl",
+   "de": "Beinbeuger sitzend (Maschine)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "hamstrings"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Barbell Hip Thrust",
+   "de": "Hip Thrust (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "glutes"
+  ],
+  "secondary": [
+   "calves",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Seated Cable Row",
+   "de": "Rudern sitzend (Kabelzug)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "cable",
+  "primary": [
+   "middle_back"
+  ],
+  "secondary": [
+   "biceps",
+   "lats",
+   "shoulders"
+  ]
+ },
+ {
+  "names": {
+   "en": "One-Arm Dumbbell Row",
+   "de": "Einarmiges Rudern (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "middle_back"
+  ],
+  "secondary": [
+   "biceps",
+   "lats",
+   "shoulders"
+  ]
+ },
+ {
+  "names": {
+   "en": "Dumbbell Shoulder Press",
+   "de": "Schulterdrücken (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": [
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Side Lateral Raise",
+   "de": "Seitheben (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Barbell Curl",
+   "de": "Bizepscurl (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "biceps"
+  ],
+  "secondary": [
+   "forearms"
+  ]
+ },
+ {
+  "names": {
+   "en": "Dumbbell Bicep Curl",
+   "de": "Bizepscurl (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "biceps"
+  ],
+  "secondary": [
+   "forearms"
+  ]
+ },
+ {
+  "names": {
+   "en": "Hammer Curl",
+   "de": "Hammercurl (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "biceps"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Triceps Pushdown",
+   "de": "Trizepsdrücken (Kabelzug)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "cable",
+  "primary": [
+   "triceps"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Triceps Pushdown - Rope Attachment",
+   "de": "Trizepsdrücken mit Seil (Kabelzug)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "cable",
+  "primary": [
+   "triceps"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Face Pull",
+   "de": "Face Pull (Kabelzug)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "cable",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": [
+   "middle_back"
+  ]
+ },
+ {
+  "names": {
+   "en": "Chin-Up",
+   "de": "Klimmzug im Untergriff (Chin-up)"
+  },
+  "tracking": "bodyweight_reps",
+  "equipment": "bodyweight",
+  "primary": [
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "forearms",
+   "middle_back"
+  ]
+ },
+ {
+  "names": {
+   "en": "Triceps Dip",
+   "de": "Dips (Trizeps)"
+  },
+  "tracking": "bodyweight_reps",
+  "equipment": "bodyweight",
+  "primary": [
+   "triceps"
+  ],
+  "secondary": [
+   "chest",
+   "shoulders"
+  ]
+ },
+ {
+  "names": {
+   "en": "Push-Up",
+   "de": "Liegestütz"
+  },
+  "tracking": "bodyweight_reps",
+  "equipment": "bodyweight",
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "shoulders",
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Plank",
+   "de": "Unterarmstütz (Plank)"
+  },
+  "tracking": "duration",
+  "equipment": "bodyweight",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Bulgarian Split Squat (Dumbbell)",
+   "de": "Bulgarische Kniebeuge (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "quadriceps",
+   "glutes"
+  ],
+  "secondary": [
+   "hamstrings",
+   "adductors"
+  ]
+ },
+ {
+  "names": {
+   "en": "Cable Lateral Raise",
+   "de": "Seitheben (Kabelzug)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "cable",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": [
+   "traps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Assisted Pull-Up (Machine)",
+   "de": "Klimmzug (assistiert, Maschine)"
+  },
+  "tracking": "assisted_bodyweight",
+  "equipment": "machine",
+  "primary": [
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "middle_back"
+  ]
+ },
+ {
+  "names": {
+   "en": "Hanging Leg Raise",
+   "de": "Beinheben hängend"
+  },
+  "tracking": "bodyweight_reps",
+  "equipment": "bodyweight",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Cable Crunch",
+   "de": "Kabel-Crunch"
+  },
+  "tracking": "weight_reps",
+  "equipment": "cable",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Standing Calf Raise (Machine)",
+   "de": "Wadenheben stehend (Maschine)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "calves"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Seated Calf Raise (Machine)",
+   "de": "Wadenheben sitzend (Maschine)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "calves"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Calf Press",
+   "de": "Wadendrücken (Maschine)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "calves"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Front Barbell Squat",
+   "de": "Frontkniebeuge (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Hack Squat",
+   "de": "Hackenschmidt-Kniebeuge (Maschine)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Dumbbell Lunge",
+   "de": "Ausfallschritt (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Barbell Walking Lunge",
+   "de": "Ausfallschritte gehend (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Goblet Squat",
+   "de": "Goblet Squat"
+  },
+  "tracking": "weight_reps",
+  "equipment": "kettlebell",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings",
+   "shoulders"
+  ]
+ },
+ {
+  "names": {
+   "en": "Sumo Deadlift",
+   "de": "Sumo-Kreuzheben"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "hamstrings"
+  ],
+  "secondary": [
+   "adductors",
+   "forearms",
+   "glutes",
+   "lower_back",
+   "middle_back",
+   "quadriceps",
+   "traps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Trap Bar Deadlift",
+   "de": "Kreuzheben (Trap Bar)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Cable Crossover",
+   "de": "Cable Crossover (Kabelzug)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "cable",
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "shoulders"
+  ]
+ },
+ {
+  "names": {
+   "en": "Dumbbell Flyes",
+   "de": "Fliegende (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "chest"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Pec Deck (Butterfly)",
+   "de": "Butterfly (Maschine)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "chest"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Reverse Pec Deck",
+   "de": "Reverse Butterfly (Maschine)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "EZ-Bar Curl",
+   "de": "Bizepscurl (SZ-Stange)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "ez_bar",
+  "primary": [
+   "biceps"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Preacher Curl",
+   "de": "Scott-Curl (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "biceps"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Incline Dumbbell Curl",
+   "de": "Schrägbank-Curl (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "biceps"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "EZ-Bar Skullcrusher",
+   "de": "Stirndrücken / French Press (SZ-Stange)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "ez_bar",
+  "primary": [
+   "triceps"
+  ],
+  "secondary": [
+   "forearms"
+  ]
+ },
+ {
+  "names": {
+   "en": "Cable Rope Overhead Triceps Extension",
+   "de": "Trizepsstrecken über Kopf mit Seil (Kabelzug)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "cable",
+  "primary": [
+   "triceps"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Barbell Shrug",
+   "de": "Shrugs (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "traps"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Dumbbell Shrug",
+   "de": "Shrugs (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "traps"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Upright Barbell Row",
+   "de": "Aufrechtes Rudern (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": [
+   "traps"
+  ]
+ },
+ {
+  "names": {
+   "en": "T-Bar Row",
+   "de": "T-Bar-Rudern"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "middle_back"
+  ],
+  "secondary": [
+   "biceps",
+   "lats"
+  ]
+ },
+ {
+  "names": {
+   "en": "Seated Machine Row",
+   "de": "Rudern sitzend (Maschine)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "middle_back"
+  ],
+  "secondary": [
+   "lats",
+   "biceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Chest-Supported Dumbbell Row",
+   "de": "Brustgestütztes Rudern (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "middle_back"
+  ],
+  "secondary": [
+   "lats",
+   "biceps",
+   "shoulders"
+  ]
+ },
+ {
+  "names": {
+   "en": "Pendlay Row",
+   "de": "Pendlay-Rudern (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "middle_back",
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "lower_back"
+  ]
+ },
+ {
+  "names": {
+   "en": "Hip Abduction (Machine)",
+   "de": "Abduktoren (Maschine)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "abductors"
+  ],
+  "secondary": [
+   "glutes"
+  ]
+ },
+ {
+  "names": {
+   "en": "Hip Adduction (Machine)",
+   "de": "Adduktoren (Maschine)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "adductors"
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Shoulder Press (Machine)",
+   "de": "Schulterdrücken (Maschine)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": [
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Chest Press (Machine)",
+   "de": "Brustpresse (Maschine)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "shoulders",
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Hip Thrust (Machine)",
+   "de": "Hip Thrust (Maschine)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "glutes"
+  ],
+  "secondary": [
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Machine Lateral Raise",
+   "de": "Seitheben (Maschine)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Assisted Dip (Machine)",
+   "de": "Dips (assistiert, Maschine)"
+  },
+  "tracking": "assisted_bodyweight",
+  "equipment": "machine",
+  "primary": [
+   "triceps"
+  ],
+  "secondary": [
+   "chest",
+   "shoulders"
+  ]
+ },
+ {
+  "names": {
+   "en": "Smith Machine Squat",
+   "de": "Kniebeuge (Multipresse)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings",
+   "lower_back"
+  ]
+ },
+ {
+  "names": {
+   "en": "Smith Machine Bench Press",
+   "de": "Bankdrücken (Multipresse)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "machine",
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "shoulders",
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Back Extension",
+   "de": "Rückenstrecker (Hyperextensions)"
+  },
+  "tracking": "weighted_bodyweight",
+  "equipment": "other",
+  "primary": [
+   "lower_back"
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Good Morning",
+   "de": "Good Morning (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "hamstrings"
+  ],
+  "secondary": [
+   "abdominals",
+   "glutes",
+   "lower_back"
+  ]
+ },
+ {
+  "names": {
+   "en": "Kettlebell Swing",
+   "de": "Kettlebell Swing"
+  },
+  "tracking": "weight_reps",
+  "equipment": "kettlebell",
+  "primary": [
+   "glutes",
+   "hamstrings"
+  ],
+  "secondary": [
+   "lower_back",
+   "shoulders"
+  ]
+ },
+ {
+  "names": {
+   "en": "Power Clean",
+   "de": "Standumsetzen (Power Clean)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "hamstrings"
+  ],
+  "secondary": [
+   "calves",
+   "forearms",
+   "glutes",
+   "lower_back",
+   "middle_back",
+   "quadriceps",
+   "shoulders",
+   "traps",
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Clean and Jerk",
+   "de": "Umsetzen und Stoßen"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": [
+   "abdominals",
+   "glutes",
+   "hamstrings",
+   "lower_back",
+   "quadriceps",
+   "traps",
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Snatch",
+   "de": "Reißen"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "biceps",
+   "glutes",
+   "hamstrings",
+   "lower_back",
+   "shoulders",
+   "traps",
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Push Press",
+   "de": "Schwungdrücken (Push Press)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": [
+   "quadriceps",
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Running (Treadmill)",
+   "de": "Laufen (Laufband)"
+  },
+  "tracking": "distance_duration",
+  "equipment": "machine",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Walking (Treadmill)",
+   "de": "Gehen (Laufband)"
+  },
+  "tracking": "distance_duration",
+  "equipment": "machine",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Running",
+   "de": "Laufen"
+  },
+  "tracking": "distance_duration",
+  "equipment": "bodyweight",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "hamstrings",
+   "calves",
+   "glutes"
+  ]
+ },
+ {
+  "names": {
+   "en": "Stationary Bike",
+   "de": "Ergometer (Fahrrad)"
+  },
+  "tracking": "distance_duration",
+  "equipment": "machine",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Rowing Machine",
+   "de": "Rudergerät"
+  },
+  "tracking": "distance_duration",
+  "equipment": "machine",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "biceps",
+   "calves",
+   "glutes",
+   "hamstrings",
+   "lower_back",
+   "middle_back"
+  ]
+ },
+ {
+  "names": {
+   "en": "Elliptical Trainer",
+   "de": "Crosstrainer"
+  },
+  "tracking": "distance_duration",
+  "equipment": "machine",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Stairmaster",
+   "de": "Stepper (Stairmaster)"
+  },
+  "tracking": "distance_duration",
+  "equipment": "machine",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Jump Rope",
+   "de": "Seilspringen"
+  },
+  "tracking": "duration",
+  "equipment": "other",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Farmer's Walk",
+   "de": "Farmer's Walk"
+  },
+  "tracking": "weight_distance",
+  "equipment": "other",
+  "primary": [
+   "forearms"
+  ],
+  "secondary": [
+   "abdominals",
+   "glutes",
+   "hamstrings",
+   "lower_back",
+   "quadriceps",
+   "traps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Sled Push",
+   "de": "Schlitten schieben"
+  },
+  "tracking": "weight_distance",
+  "equipment": "other",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "chest",
+   "glutes",
+   "hamstrings",
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Crunch",
+   "de": "Crunch"
+  },
+  "tracking": "bodyweight_reps",
+  "equipment": "bodyweight",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Russian Twist",
+   "de": "Russian Twist"
+  },
+  "tracking": "bodyweight_reps",
+  "equipment": "bodyweight",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": [
+   "lower_back"
+  ]
+ },
+ {
+  "names": {
+   "en": "Ab Wheel Rollout",
+   "de": "Bauchroller (Ab Wheel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "other",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": [
+   "shoulders"
+  ]
+ },
+ {
+  "names": {
+   "en": "Dead Hang",
+   "de": "Dead Hang (Hängen)"
+  },
+  "tracking": "duration",
+  "equipment": "bodyweight",
+  "primary": [
+   "forearms"
+  ],
+  "secondary": [
+   "lats",
+   "shoulders"
+  ]
+ },
+ {
+  "names": {
+   "en": "Straight-Arm Pulldown",
+   "de": "Überzüge am Kabelzug (Straight-Arm Pulldown)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "cable",
+  "primary": [
+   "lats"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Close-Grip Barbell Bench Press",
+   "de": "Enges Bankdrücken (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "triceps"
+  ],
+  "secondary": [
+   "chest",
+   "shoulders"
+  ]
+ },
+ {
+  "names": {
+   "en": "Decline Barbell Bench Press",
+   "de": "Negativ-Bankdrücken (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "shoulders",
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Arnold Dumbbell Press",
+   "de": "Arnold Press (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": [
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Front Dumbbell Raise",
+   "de": "Frontheben (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Reverse Flyes",
+   "de": "Reverse Flys (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "shoulders"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Glute Ham Raise",
+   "de": "Glute-Ham Raise"
+  },
+  "tracking": "bodyweight_reps",
+  "equipment": "machine",
+  "primary": [
+   "hamstrings"
+  ],
+  "secondary": [
+   "calves",
+   "glutes"
+  ]
+ },
+ {
+  "names": {
+   "en": "Stiff-Legged Dumbbell Deadlift",
+   "de": "Kreuzheben mit gestreckten Beinen (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "hamstrings"
+  ],
+  "secondary": [
+   "glutes",
+   "lower_back"
+  ]
+ },
+ {
+  "names": {
+   "en": "Box Jump",
+   "de": "Kastensprünge"
+  },
+  "tracking": "bodyweight_reps",
+  "equipment": "other",
+  "primary": [
+   "hamstrings"
+  ],
+  "secondary": [
+   "abductors",
+   "adductors",
+   "calves",
+   "glutes",
+   "quadriceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Burpee",
+   "de": "Burpee"
+  },
+  "tracking": "bodyweight_reps",
+  "equipment": "bodyweight",
+  "primary": [
+   "quadriceps",
+   "chest"
+  ],
+  "secondary": [
+   "shoulders",
+   "triceps",
+   "abdominals"
+  ]
+ },
+ {
+  "names": {
+   "en": "Mountain Climber",
+   "de": "Mountain Climbers (Bergsteiger)"
+  },
+  "tracking": "duration",
+  "equipment": "bodyweight",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "chest",
+   "hamstrings",
+   "shoulders"
+  ]
+ },
+ {
+  "names": {
+   "en": "Weighted Pull Ups",
+   "de": "Klimmzug mit Zusatzgewicht"
+  },
+  "tracking": "weighted_bodyweight",
+  "equipment": "other",
+  "primary": [
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "middle_back"
+  ]
+ },
+ {
+  "names": {
+   "en": "Inverted Row",
+   "de": "Umgekehrtes Rudern (Australian Pull-up)"
+  },
+  "tracking": "bodyweight_reps",
+  "equipment": "bodyweight",
+  "primary": [
+   "middle_back"
+  ],
+  "secondary": [
+   "lats"
+  ]
+ },
+ {
+  "names": {
+   "en": "Wall Sit",
+   "de": "Wandsitzen"
+  },
+  "tracking": "duration",
+  "equipment": "bodyweight",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "glutes"
+  ]
+ },
+ {
+  "names": {
+   "en": "Parallel Bar Dip",
+   "de": "Dips am Barren"
+  },
+  "tracking": "bodyweight_reps",
+  "equipment": "other",
+  "primary": [
+   "triceps"
+  ],
+  "secondary": [
+   "chest",
+   "shoulders"
+  ]
+ },
+ {
+  "names": {
+   "en": "Rack Pull",
+   "de": "Rack Pull"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "lower_back"
+  ],
+  "secondary": [
+   "forearms",
+   "glutes",
+   "hamstrings",
+   "traps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Concentration Curl",
+   "de": "Konzentrationscurl (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "biceps"
+  ],
+  "secondary": [
+   "forearms"
+  ]
+ },
+ {
+  "names": {
+   "en": "Tricep Dumbbell Kickback",
+   "de": "Trizeps-Kickback (Kurzhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "dumbbell",
+  "primary": [
+   "triceps"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Hollow Body Hold",
+   "de": "Hollow Body Hold"
+  },
+  "tracking": "duration",
+  "equipment": "bodyweight",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": []
+ },
+ {
+  "names": {
+   "en": "Jumping Jacks",
+   "de": "Hampelmann"
+  },
+  "tracking": "bodyweight_reps",
+  "equipment": "bodyweight",
+  "primary": [
+   "calves"
+  ],
+  "secondary": [
+   "shoulders",
+   "quadriceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Barbell Glute Bridge",
+   "de": "Glute Bridge (Langhantel)"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "glutes"
+  ],
+  "secondary": [
+   "calves",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Zercher Squat",
+   "de": "Zercher-Kniebeuge"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Overhead Squat",
+   "de": "Überkopfkniebeuge"
+  },
+  "tracking": "weight_reps",
+  "equipment": "barbell",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "abdominals",
+   "calves",
+   "glutes",
+   "hamstrings",
+   "lower_back",
+   "shoulders",
+   "triceps"
+  ]
+ },
+ {
+  "names": {
+   "en": "Cycling",
+   "de": "Radfahren"
+  },
+  "tracking": "distance_duration",
+  "equipment": "other",
+  "primary": [
+   "quadriceps"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "hamstrings"
+  ]
+ },
+ {
+  "names": {
+   "en": "Ski Erg",
+   "de": "Ski-Ergometer"
+  },
+  "tracking": "distance_duration",
+  "equipment": "machine",
+  "primary": [
+   "lats",
+   "triceps"
+  ],
+  "secondary": [
+   "abdominals",
+   "shoulders"
+  ]
+ },
+ {
+  "names": {
+   "en": "Dragon Flag",
+   "de": "Dragon Flag"
+  },
+  "tracking": "bodyweight_reps",
+  "equipment": "bodyweight",
+  "primary": [
+   "abdominals"
+  ],
+  "secondary": [
+   "lower_back"
+  ]
+ }
+]

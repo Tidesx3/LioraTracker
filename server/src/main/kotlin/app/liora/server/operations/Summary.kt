@@ -189,7 +189,7 @@ private class Summary(
     }
 
     /** The days asked for, and as many before them. */
-    private fun spans(): Pair<Span, Span> {
+    private suspend fun spans(): Pair<Span, Span> {
         if (input.from != null) {
             val first = desk.day(input.from, "from")
             val last = input.to?.let { desk.day(it, "to") } ?: desk.today

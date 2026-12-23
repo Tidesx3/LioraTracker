@@ -14,6 +14,7 @@ finish() {
   local status=$?
   [ "$status" -eq 0 ] || compose logs || true
   compose down --volumes --timeout 5 >/dev/null 2>&1 || true
+  rm -f "$cookies"
   exit "$status"
 }
 trap finish EXIT
@@ -22,6 +23,8 @@ fail() {
   exit 1
 }
 page() { curl -fsSL "$url/"; }
+cookies=$(mktemp)
+signed_in() { curl -fsS -b "$cookies" "$url$1"; }
 setup_code() { compose logs --no-log-prefix liora | grep -oE 'with this code: \S+' | tail -1 | sed 's/.*: //'; }
 
 echo "It starts, and a new server asks for a password"
@@ -34,6 +37,14 @@ code=$(setup_code)
 curl -fsS -o /dev/null -H "Origin: $url" "$url/setup" \
   --data-urlencode "code=$code" --data-urlencode "password=$password" --data-urlencode "repeat=$password"
 page | grep -q 'action="/sign-in"' || fail "the password wasn't set"
+
+echo "Signing in leads to the web app, and only that to its answers"
+answer=$(curl -sS -o /dev/null -w '%{http_code}' "$url/app/overview")
+[ "$answer" = 401 ] || fail "/app/overview answered $answer to a stranger"
+curl -fsS -o /dev/null -c "$cookies" -H "Origin: $url" "$url/sign-in" --data-urlencode "password=$password"
+app=$(signed_in / | grep -oE 'assets/index-[^"]+\.js') || fail "the web app isn't there"
+signed_in "/$app" >/dev/null || fail "its script isn't there"
+signed_in /app/overview | grep '"lately":\[\]' >/dev/null || fail "no overview of a new server"
 
 echo "Agents find it, and don't get in without a token"
 # Without -q, which stops reading at the first match: curl would call that an error.

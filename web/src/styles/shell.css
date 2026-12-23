@@ -1,0 +1,234 @@
+/* The sidebar on a computer, the floating bar on a phone or a tablet. */
+.shell {
+  display: grid;
+  grid-template-columns: 16.5rem minmax(0, 1fr);
+}
+
+main {
+  container: page / inline-size;
+  width: 100%;
+  max-width: 88rem;
+  margin: 0 auto;
+  padding: 2.25rem 2.5rem 4rem 1.75rem;
+}
+
+.chrome,
+.chrome > ul {
+  background: var(--float);
+  backdrop-filter: blur(28px) saturate(170%);
+}
+
+.chrome {
+  position: sticky;
+  top: 1rem;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  height: calc(100dvh - 2rem);
+  margin: 1rem 0 1rem 1rem;
+  padding: 1.25rem 0.875rem 0.875rem;
+  border-radius: 2rem;
+  box-shadow: 0 18px 50px var(--float-shadow);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.logo {
+  width: 2.5rem;
+  height: 2.5rem;
+  overflow: hidden;
+  border-radius: 0.8rem;
+  background: linear-gradient(160deg, #7a34ee, #4602ad);
+}
+
+/* The launcher icon keeps a wide margin around its mark. */
+.logo img {
+  display: block;
+  width: 100%;
+  transform: scale(1.5);
+}
+
+.chrome > ul {
+  --slot: 3.125rem;
+  position: relative;
+  display: grid;
+  grid-auto-rows: var(--slot);
+  background: none;
+  backdrop-filter: none;
+}
+
+/* The lens that slides to the page that's open. */
+.chrome > ul::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--slot);
+  border-radius: 1.25rem;
+  background: linear-gradient(
+    160deg,
+    light-dark(rgb(85 4 207 / 14%), rgb(165 123 255 / 26%)),
+    light-dark(rgb(85 4 207 / 7%), rgb(165 123 255 / 11%))
+  );
+  box-shadow:
+    inset 0 1px 0 var(--rim-lit),
+    inset 0 0 0 1px var(--rim-dim),
+    inset 0 -10px 18px light-dark(rgb(85 4 207 / 7%), rgb(165 123 255 / 14%));
+  transform: translateY(calc(var(--at) * 100%));
+  transition: transform 0.5s var(--spring);
+}
+
+.chrome > ul a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  height: 100%;
+  padding: 0 1rem;
+  border-radius: 1.25rem;
+  color: var(--quiet);
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.chrome > ul a:hover,
+.chrome > ul a[aria-current] {
+  color: var(--text);
+}
+
+.chrome > ul a[aria-current] .icon {
+  color: var(--accent);
+}
+
+.chrome-foot {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: auto;
+}
+
+.server {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0 0.625rem;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.server .icon {
+  margin-top: 0.1rem;
+  color: var(--quiet);
+}
+
+a.server {
+  align-items: center;
+  margin: 0 -0.25rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 1.25rem;
+  transition: background 0.2s;
+}
+
+a.server:hover {
+  background: var(--field);
+}
+
+a.server .icon {
+  margin-top: 0;
+}
+
+a.server .icon:last-child {
+  margin-left: auto;
+}
+
+.server.needs-you .icon:first-child,
+.server.needs-you small {
+  color: var(--warm);
+}
+
+.server small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.preferences {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.375rem;
+}
+
+@media (width < 1120px) {
+  .shell {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
+
+  .chrome {
+    display: contents;
+  }
+
+  .shell .chrome::after {
+    content: none;
+  }
+
+  main {
+    order: 1;
+    padding: 1.5rem clamp(1rem, 4vw, 2rem) 2rem;
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .chrome-foot {
+    order: 2;
+    width: 100%;
+    max-width: 30rem;
+    margin: 0 auto;
+    padding: 0 1rem;
+  }
+
+  .chrome > ul {
+    position: fixed;
+    bottom: calc(0.875rem + env(safe-area-inset-bottom));
+    left: 50%;
+    z-index: 10;
+    grid-template-columns: repeat(5, 1fr);
+    width: min(calc(100% - 1.5rem), 30rem);
+    padding: 0.3125rem;
+    border-radius: 2rem;
+    background: var(--float);
+    backdrop-filter: blur(24px) saturate(180%);
+    box-shadow:
+      0 12px 36px var(--float-shadow),
+      inset 0 1px 0 var(--rim-lit),
+      inset 0 0 0 1px var(--rim-dim);
+    transform: translateX(-50%);
+    --slot: 3.375rem;
+  }
+
+  .chrome > ul::before {
+    inset: 0.3125rem auto auto 0.3125rem;
+    width: calc((100% - 0.625rem) / 5);
+    border-radius: 1.7rem;
+    transform: translateX(calc(var(--at) * 100%));
+  }
+
+  .chrome > ul a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.125rem;
+    padding: 0;
+    font-size: 0.6875rem;
+  }
+}

@@ -19,6 +19,13 @@ this file's history.
     page should offer Allow there too (`HomeAddress.isAtHome`).
   - A backup from the server restores on the phone.
 
+- **Checks for the web app (Phase 5e)** (added 2026-12-23). Tests cover its answers and signing in, and every page was
+  looked at in Edge with made-up training; the installed server was also set up from scratch and signed in to, but
+  without Docker. These need the server at home:
+  - The numbers match the phone's: this week, the streak, a workout's records, an exercise's best, bodyweight.
+  - Progress photos show up in Body once they've synced.
+  - It looks right in Chrome on the Fold, both screens, and in Firefox and Safari if they're ever used.
+
 - **Checks for agents (Phase 5d)** (added 2026-12-23). Tests cover every tool, both generations of MCP, undoing and the
   pages, and the real Claude Code connected to a server with made-up data. These need the server set up at home:
   - Claude Code: "give me a weekly review" and "make me a push day"; the routine is on the phone after opening Liora.

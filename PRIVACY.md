@@ -26,7 +26,8 @@ Settings › Manage apps, and delete Liora's hidden app data.
 ## Your own server (only if you connect one)
 
 Liora can sync with a Liora server that you run on a computer of your own. It then sends your Liora data and progress
-photos there, along with the phone's name so you can tell your devices apart, and to nobody else. The server keeps
+photos there, along with the phone's name and language, so you can tell your devices apart and your week starts on the
+right day in the browser, and to nobody else. The server keeps
 them and makes backups on its own disk (from the last 7 days, 4 weeks and 12 months in which something changed); it
 sends nothing anywhere. Something you delete in Liora can still be in those backups, and the image of a deleted photo
 stays on the server.

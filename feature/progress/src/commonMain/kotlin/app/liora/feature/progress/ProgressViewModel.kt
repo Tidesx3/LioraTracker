@@ -179,8 +179,7 @@ class ProgressViewModel(
         now: Instant,
     ): BoardRow? =
         exercisesById[entry.exerciseId]?.let { exercise ->
-            val stallWeeks = entry.stall?.let { ((now - it.best.at).inWholeDays / DAYS_PER_WEEK).toInt() }
-            BoardRow(exercise.name, exercise.trackingType, entry, stallWeeks)
+            BoardRow(exercise.name, exercise.trackingType, entry, entry.stall?.weeks(now))
         }
 
     private companion object {

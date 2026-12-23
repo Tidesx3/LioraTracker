@@ -30,3 +30,6 @@ server/data/
 # Personal data samples (e.g. real Hevy exports); tests use synthetic fixtures instead
 sample/
 samples/
+
+# The web app's packages
+node_modules/

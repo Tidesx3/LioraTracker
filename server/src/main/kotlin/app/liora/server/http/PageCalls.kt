@@ -20,7 +20,7 @@ internal fun ApplicationCall.address(): String {
 /** Whether the browser's side of the connection is encrypted, by a proxy in front such as Tailscale's. */
 internal fun ApplicationCall.secure(): Boolean = request.header(HttpHeaders.XForwardedProto) == "https"
 
-internal suspend fun RoutingCall.seeOther(path: String = "/") {
+internal suspend fun RoutingCall.seeOther(path: String) {
     response.header(HttpHeaders.Location, path)
     respond(HttpStatusCode.SeeOther)
 }

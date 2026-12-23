@@ -32,6 +32,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      # Builds the web app (web/), which the server carries.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
       - run: ./gradlew :server:installDist
 
       # As a tar, since an artifact on its own forgets which files may be run.

@@ -44,7 +44,13 @@ private fun Route.pairing(server: LioraServer) {
             return@post call.refuse(HttpStatusCode.Forbidden, Reason.WrongCode)
         }
         server.tries.succeeded(from)
-        val token = server.access.letIn(AccessKind.Device, request.device, request.name.trim().take(MAX_NAME))
+        val token =
+            server.access.letIn(
+                AccessKind.Device,
+                request.device,
+                request.name.trim().take(MAX_NAME),
+                language = request.language?.take(MAX_LANGUAGE),
+            )
         call.respondJson(PairResponse(server.store.id, token))
     }
     get(ServerProtocol.HELLO) {
@@ -129,6 +135,7 @@ private fun Route.images(server: LioraServer) {
 private fun RoutingCall.imageName(): String? = parameters["name"]?.takeIf(BatchStore::isSafeName)
 
 private const val MAX_NAME = 60
+private const val MAX_LANGUAGE = 35
 private const val MIN_NONCE = 32
 private const val MAX_PAIRING = 4_096L
 

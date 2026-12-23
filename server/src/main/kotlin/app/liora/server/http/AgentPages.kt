@@ -139,7 +139,7 @@ internal fun HTML.newAgentPage(
                     span(if (agent.hasBeenHere) "dot here" else "dot") { attributes["aria-hidden"] = "true" }
                     +(if (agent.hasBeenHere) words.here(agent.name) else words.waiting(agent.name))
                 }
-                a(href = "/", classes = "tonal") { +words.done }
+                a(href = SERVER_PAGE, classes = "tonal") { +words.done }
             }
         }
     }

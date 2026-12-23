@@ -166,7 +166,7 @@ internal fun HTML.changedSincePage(
                     classes = "danger",
                 ) { +(if (again) words.sinceRedo else words.sinceUndo) }
             }
-            a(href = "/", classes = "tonal") { +words.sinceLeave }
+            a(href = SERVER_PAGE, classes = "tonal") { +words.sinceLeave }
         }
     }
 }
@@ -183,7 +183,7 @@ internal fun HTML.cantPage(
                 role = "alert"
                 +why
             }
-            a(href = "/", classes = "tonal") { +texts.agents.done }
+            a(href = SERVER_PAGE, classes = "tonal") { +texts.agents.done }
         }
     }
 }

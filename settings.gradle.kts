@@ -53,6 +53,7 @@ include(":feature:settings")
 include(":feature:walkthrough")
 
 include(":server")
+include(":web")
 
 include(":sync:gdrive")
 include(":sync:server")

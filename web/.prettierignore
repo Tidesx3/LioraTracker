@@ -1,0 +1,4 @@
+build/
+src/ui/icons.ts
+src/data/demo/catalog.json
+package-lock.json

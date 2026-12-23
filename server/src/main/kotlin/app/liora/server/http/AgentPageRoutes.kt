@@ -20,12 +20,12 @@ import java.util.UUID
 
 /** Letting agents in on the page, sending them away, and undoing what they changed. */
 internal fun Route.agentPageRoutes(server: LioraServer) {
-    get("/agents") { call.respondRedirect("/") }
+    get("/agents") { call.respondRedirect(SERVER_PAGE) }
     post("/agents") {
-        val browser = call.signedIn(server) ?: return@post call.seeOther()
+        val browser = call.signedIn(server) ?: return@post call.seeOther(SERVER_PAGE)
         val form = call.form() ?: return@post call.respond(HttpStatusCode.Forbidden)
         val name = form["name"].orEmpty().trim().take(MAX_AGENT_NAME)
-        if (name.isEmpty()) return@post call.seeOther()
+        if (name.isEmpty()) return@post call.seeOther(SERVER_PAGE)
         val id = UUID.randomUUID().toString()
         val token =
             server.access.letIn(
@@ -40,9 +40,10 @@ internal fun Route.agentPageRoutes(server: LioraServer) {
         call.seeOther("/agents/$id")
     }
     get("/agents/{id}") {
-        val browser = call.signedIn(server) ?: return@get call.respondRedirect("/")
+        val browser = call.signedIn(server) ?: return@get call.respondRedirect(SERVER_PAGE)
         val agent = server.agent(call)
-        val token = agent?.let { server.newTokens.find(it.id, browser.id) } ?: return@get call.respondRedirect("/")
+        val token =
+            agent?.let { server.newTokens.find(it.id, browser.id) } ?: return@get call.respondRedirect(SERVER_PAGE)
         val address = server.config.url ?: call.address()
         call.page { newAgentPage(call.texts(), agent, address, token) }
     }
@@ -60,9 +61,9 @@ internal fun Route.agentPageRoutes(server: LioraServer) {
         }
     }
     for (turn in listOf(UNDO, REDO)) {
-        get("/changes/{id}/$turn") { call.respondRedirect("/") }
+        get("/changes/{id}/$turn") { call.respondRedirect(SERVER_PAGE) }
         post("/changes/{id}/$turn") {
-            call.signedIn(server) ?: return@post call.seeOther()
+            call.signedIn(server) ?: return@post call.seeOther(SERVER_PAGE)
             val form = call.form() ?: return@post call.respond(HttpStatusCode.Forbidden)
             call.undo(server, call.parameters["id"].orEmpty(), again = turn == REDO, force = form[FORCE] == "true")
         }
@@ -81,7 +82,7 @@ private suspend fun RoutingCall.undo(
     val texts = texts()
     try {
         server.changes.undo(Changer.ThePage, change, again, force)
-        seeOther()
+        seeOther(SERVER_PAGE)
     } catch (e: CantUndoException.ChangedSince) {
         val things = server.liora.named(e.things, texts.locale.language)
         page(HttpStatusCode.Conflict) { changedSincePage(texts, change, again, things) }
@@ -89,7 +90,7 @@ private suspend fun RoutingCall.undo(
         page(HttpStatusCode.Gone) { cantPage(texts, texts.agents.undoTooLate) }
     } catch (_: CantUndoException) {
         // It's that way already, or not there: the page says how things are.
-        seeOther()
+        seeOther(SERVER_PAGE)
     } catch (_: NoCopyException) {
         page(HttpStatusCode.InternalServerError) { cantPage(texts, texts.agents.undoNoCopy) }
     }

@@ -19,6 +19,8 @@ class HomeServerAccess(
     private val http: HttpClient,
     private val secrets: SyncSecrets,
     private val device: DeviceIdentity,
+    /** The phone's language tag, like "de-DE". */
+    private val language: () -> String? = { null },
     /** What this phone is called in the server's list. */
     private val deviceName: () -> String,
 ) : SyncStoreAccess,
@@ -46,8 +48,8 @@ class HomeServerAccess(
             }
         val id = device.deviceId()
         return try {
-            val response =
-                ServerRequests(http, home.url).pair(PairRequest(ServerProtocol.plainCode(code), id, deviceName()))
+            val request = PairRequest(ServerProtocol.plainCode(code), id, deviceName(), language())
+            val response = ServerRequests(http, home.url).pair(request)
             val connection = ServerConnection(home.url, response.server, id, response.token)
             secrets.put(store, ServerProtocol.json.encodeToString(connection))
             PairingResult.Paired(response.server, home.url)

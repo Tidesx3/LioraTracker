@@ -26,22 +26,24 @@ import kotlinx.datetime.toLocalDateTime
 import java.util.Locale
 import kotlin.time.Instant
 
-/** What an operation works on: the training here, for the [agent] that asked. Everything is read as it is now. */
+/**
+ * What an operation or a page works on: the training here, for the [agent] or browser that asked, in the language of
+ * [locale]. Everything is read as it is now.
+ */
 @Suppress("TooManyFunctions") // one per thing operations look up
 internal class Desk(
     val server: LioraServer,
     val agent: AccessEntity,
+    /** For an agent, where it was let in from, as far as that's known. */
+    val locale: Locale? = agent.language?.let(Locale::forLanguageTag),
 ) {
     val liora: ServerLiora get() = server.liora
     val zone: TimeZone = server.zone()
     val now: Instant = server.clock.now()
     val today: LocalDate get() = dayOf(now)
 
-    /** What exercises are called for the agent. */
+    /** What exercises are called in the answer. */
     val language: String get() = locale?.language ?: "en"
-
-    /** Where the agent was let in from, as far as that's known. */
-    val locale: Locale? get() = agent.language?.let(Locale::forLanguageTag)
 
     suspend fun settings(): Settings = liora.settings.current()
 

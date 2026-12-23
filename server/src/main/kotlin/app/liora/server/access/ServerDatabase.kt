@@ -40,7 +40,10 @@ class AccessEntity(
     @ColumnInfo(name = "last_seen_at") val lastSeenAt: Long,
     /** Whether it may change anything, or only read. Phones and browsers always may. */
     @ColumnInfo(name = "may_write", defaultValue = "1") val mayWrite: Boolean = true,
-    /** The language tag of the page an agent was let in on, like "de-DE": for exercise names, and where weeks start. */
+    /**
+     * The language tag of a phone, or of the page an agent was let in on, like "de-DE": for exercise names, and where
+     * weeks start.
+     */
     val language: String? = null,
 ) {
     /** Whether it has used its token since it got it. */

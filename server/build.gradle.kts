@@ -24,7 +24,12 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
+// The web app, as :web builds it with Node.
+val webApp = configurations.dependencyScope("webApp")
+val webAppFiles = configurations.resolvable("webAppFiles") { extendsFrom(webApp.get()) }
+
 tasks.processResources {
+    from(webAppFiles) { into("app") }
     // The exercise catalog the app ships, and its typeface.
     from(rootProject.layout.projectDirectory.file("app/android/src/main/assets/seed/exercises.json")) { into("seed") }
     from(rootProject.layout.projectDirectory.file("core/designsystem/src/commonMain/composeResources/font/sora.ttf")) {
@@ -41,6 +46,12 @@ tasks.processResources {
     filesMatching("version.txt") { expand("version" to version.get()) }
 }
 
+tasks.register<JavaExec>("preview") {
+    description = "Runs a server with made-up training on this computer, to look at the web app (Preview.kt)."
+    mainClass = "app.liora.server.PreviewKt"
+    classpath = sourceSets.test.get().runtimeClasspath
+}
+
 dependencies {
     implementation(projects.core.model)
     implementation(projects.core.common)
@@ -53,6 +64,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.cio)
+    implementation(libs.ktor.server.compression)
     implementation(libs.ktor.server.html.builder)
     implementation(libs.room.runtime)
     implementation(libs.sqlite.bundled)
@@ -61,6 +73,7 @@ dependencies {
     implementation(libs.zxing.core)
     runtimeOnly(libs.logback.classic)
     ksp(libs.room.compiler)
+    webApp(project(path = projects.web.path, configuration = "site"))
 
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.room.testing)
