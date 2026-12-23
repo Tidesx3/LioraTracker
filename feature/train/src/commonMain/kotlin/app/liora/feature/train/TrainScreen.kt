@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,11 +23,13 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,7 +48,9 @@ import app.liora.core.designsystem.component.LioraCardDefaults
 import app.liora.core.designsystem.component.LioraDropdownMenu
 import app.liora.core.designsystem.component.LioraIconButton
 import app.liora.core.designsystem.component.LioraOutlinedButton
+import app.liora.core.designsystem.component.LioraPullToRefresh
 import app.liora.core.designsystem.component.LioraScaffold
+import app.liora.core.designsystem.component.LioraSnackbarHost
 import app.liora.core.designsystem.component.LioraTonalButton
 import app.liora.core.designsystem.component.LioraTopAppBar
 import app.liora.core.designsystem.component.SectionHeader
@@ -113,6 +118,7 @@ internal class TrainNavigationActions(
     val onNewRoutine: (folderId: String?) -> Unit,
     val onEditRoutine: (routineId: String) -> Unit,
     val onImportRoutines: () -> Unit,
+    val onOpenSync: () -> Unit,
 )
 
 @Composable
@@ -129,6 +135,8 @@ internal fun TrainScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // Liora opens here: startup is over once the routines and the week show.
     ReportDrawnWhen { !uiState.loading }
+    val snackbar = remember { SnackbarHostState() }
+    SyncNewsEffect(viewModel.pullToSync, snackbar, onOpenSync = navigation.onOpenSync)
 
     TrainContent(
         uiState = uiState,
@@ -159,6 +167,8 @@ internal fun TrainScreen(
         onUpdate = viewModel::update,
         onInstallUpdate = viewModel::installUpdate,
         onDismissUpdate = viewModel::dismissUpdate,
+        pullToSync = viewModel.pullToSync.asRefresh(),
+        snackbar = snackbar,
         modifier = modifier,
     )
 
@@ -211,6 +221,8 @@ private fun TrainContent(
     onUpdate: () -> Unit,
     onInstallUpdate: () -> Unit,
     onDismissUpdate: () -> Unit,
+    pullToSync: LioraPullToRefresh?,
+    snackbar: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
     var choosingGoal by rememberSaveable { mutableStateOf(false) }
@@ -240,9 +252,12 @@ private fun TrainContent(
                 },
             )
         },
+        snackbarHost = { LioraSnackbarHost(snackbar) },
+        pullToRefresh = pullToSync,
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.readableWidth(),
+            // All the way down, so it can be pulled below a short list too.
+            modifier = Modifier.readableWidth().fillMaxHeight(),
             contentPadding =
                 PaddingValues(
                     top = padding.calculateTopPadding(),

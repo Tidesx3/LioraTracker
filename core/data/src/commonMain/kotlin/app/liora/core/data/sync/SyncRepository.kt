@@ -89,6 +89,9 @@ interface SyncRepository {
     /** How syncing with [store] stands. */
     fun state(store: SyncStore): Flow<SyncState>
 
+    /** This device syncs with some store. */
+    val isOn: Flow<Boolean>
+
     /** Some store has stopped syncing until the user does something (see [SyncState.needsYou]). */
     val needsYou: Flow<Boolean>
 
@@ -108,6 +111,12 @@ interface SyncRepository {
 
     /** Syncs with every connected store as soon as there's a network. */
     suspend fun syncNow()
+
+    /**
+     * Like [syncNow], for someone who wants to see it done: comes back with how it went with each connected
+     * store, or after a while with what's known by then. The syncs go on in the background either way.
+     */
+    suspend fun syncAndWait(): Map<SyncStore, SyncAnswer>
 
     /**
      * Like [syncNow], for when Liora comes to the front: something may have changed elsewhere meanwhile. Stores
@@ -154,6 +163,11 @@ internal class OfflineSyncRepository(
             )
         }.combine(syncDao.observePending(store.bit)) { state, pending -> state.copy(pending = pending) }
 
+    private val runs = SyncRuns()
+
+    override val isOn: Flow<Boolean> =
+        combine(this.stores.keys.map { meta.observe(it.key(ACCOUNT)) }) { accounts -> accounts.any { it != null } }
+
     override val needsYou: Flow<Boolean> =
         combine(this.stores.keys.map { state(it) }) { states -> states.any { it.needsYou } }
 
@@ -193,6 +207,11 @@ internal class OfflineSyncRepository(
 
     override suspend fun syncNow() = connected().forEach { scheduler.syncNow(it) }
 
+    override suspend fun syncAndWait(): Map<SyncStore, SyncAnswer> {
+        val stores = connected()
+        return runs.answers(stores) { stores.forEach { scheduler.syncNow(it) } }
+    }
+
     override suspend fun catchUp() {
         val justNow = clock.now() - JUST_NOW
         connected()
@@ -201,7 +220,24 @@ internal class OfflineSyncRepository(
     }
 
     override suspend fun sync(store: SyncStore): SyncOutcome {
-        val account = meta.connectedAccount(store) ?: return SyncOutcome.Done
+        runs.began(store)
+        // Stopped halfway, as Android may do, it's as if the store had gone out of reach.
+        var problem: SyncProblem? = SyncProblem.Unreachable
+        try {
+            problem = syncOnce(store)
+        } finally {
+            runs.ended(store, problem)
+        }
+        return when (problem) {
+            null -> SyncOutcome.Done
+            SyncProblem.Unreachable -> SyncOutcome.TryLater
+            else -> SyncOutcome.Stopped
+        }
+    }
+
+    /** One sync with [store]; what kept it from going through, if anything did. */
+    private suspend fun syncOnce(store: SyncStore): SyncProblem? {
+        val account = meta.connectedAccount(store) ?: return null
         val backend = stores.getValue(store).open(account)
         var pulled = 0
         val problem =
@@ -221,18 +257,14 @@ internal class OfflineSyncRepository(
         // What came in goes on to the other stores. Theirs bring nothing new back, so this ends there.
         if (pulled > 0) connected().filter { it != store }.forEach { scheduler.syncNow(it) }
         // Disconnected while it ran: there's nothing to report to.
-        if (meta.connectedAccount(store) != account) return SyncOutcome.Done
+        if (meta.connectedAccount(store) != account) return null
         if (problem == null) {
             meta.delete(store.key(PROBLEM))
             rememberUsedBytes(store, backend)
         } else {
             meta.put(LocalMetaEntity(store.key(PROBLEM), problem.name))
         }
-        return when (problem) {
-            null -> SyncOutcome.Done
-            SyncProblem.Unreachable -> SyncOutcome.TryLater
-            else -> SyncOutcome.Stopped
-        }
+        return problem
     }
 
     /** The stores this device syncs with. */

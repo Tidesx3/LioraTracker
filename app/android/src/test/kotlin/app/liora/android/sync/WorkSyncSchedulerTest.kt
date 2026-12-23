@@ -10,6 +10,7 @@ import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import androidx.work.workDataOf
+import app.liora.core.data.sync.SyncAnswer
 import app.liora.core.data.sync.SyncOutcome
 import app.liora.core.data.sync.SyncRepository
 import app.liora.core.data.sync.SyncState
@@ -109,6 +110,7 @@ class WorkSyncSchedulerTest {
     private class FakeRepository : SyncRepository {
         val synced = mutableListOf<SyncStore>()
         var outcome = SyncOutcome.Done
+        override val isOn: Flow<Boolean> = flowOf(true)
         override val needsYou: Flow<Boolean> = flowOf(false)
 
         override fun state(store: SyncStore): Flow<SyncState> = flowOf(SyncState())
@@ -122,6 +124,8 @@ class WorkSyncSchedulerTest {
         override suspend fun disconnect(store: SyncStore) = Unit
 
         override suspend fun syncNow() = Unit
+
+        override suspend fun syncAndWait(): Map<SyncStore, SyncAnswer> = emptyMap()
 
         override suspend fun catchUp() = Unit
 

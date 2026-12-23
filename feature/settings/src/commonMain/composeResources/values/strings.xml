@@ -342,7 +342,7 @@
   <string name="sync_space_mb">%1$s MB</string>
   <string name="sync_space_gb">%1$s GB</string>
   <string name="sync_last">Last synced</string>
-  <string name="sync_when">Syncs after each workout, when you open or leave Liora, and twice a day.</string>
+  <string name="sync_when">Syncs after each workout, when you open or leave Liora, and twice a day. To sync right away, pull down the Train tab.</string>
   <string name="sync_now">Sync now</string>
   <string name="sync_disconnect">Disconnect</string>
   <string name="sync_disconnect_question">Stop syncing?</string>

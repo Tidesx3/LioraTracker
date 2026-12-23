@@ -189,7 +189,8 @@ On the Windows dev machine the JDK isn't on PATH in every shell. Export it first
   - Replace `@android:color/white` with `#FFFFFFFF`.
   - Expose it through `LioraIcons`.
 - **Colors:** use `MaterialTheme.colorScheme` for standard roles and `LioraTheme.colors` for set types, PRs and completion. The accent is violet (#5504CF; #A57BFF for text and buttons in dark). Numbers that change live (timers, weights) get `.tabularNumbers()`.
-- **Building blocks:** screens are a `LioraScaffold`, not Material's `Scaffold`; buttons, chips, fields and
+- **Building blocks:** screens are a `LioraScaffold`, not Material's `Scaffold` (its `pullToRefresh` is how a screen
+  is pulled down, as the Train tab is to sync); buttons, chips, fields and
   overlays are Liora's (`LioraButton`, `LioraTonalButton`, `LioraOutlinedButton`, `LioraFloatingButton`,
   `LioraFilterChip`/`AssistChip`/`SuggestionChip`, `LioraStatusChip` (a fact, not an action), `LioraSegmentedButton`, `LioraTextField`, `LioraAlertDialog`,
   `LioraBottomSheet`, `LioraDropdownMenu`, `LioraSnackbarHost`, `LioraBottomBar`), not Material's, so they share

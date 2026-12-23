@@ -340,7 +340,7 @@
   <string name="sync_space_mb">%1$s MB</string>
   <string name="sync_space_gb">%1$s GB</string>
   <string name="sync_last">Zuletzt synchronisiert</string>
-  <string name="sync_when">Synchronisiert nach jedem Training, wenn du Liora öffnest oder verlässt, und zweimal am Tag.</string>
+  <string name="sync_when">Synchronisiert nach jedem Training, wenn du Liora öffnest oder verlässt, und zweimal am Tag. Sofort geht’s, wenn du den Training-Tab nach unten ziehst.</string>
   <string name="sync_now">Jetzt synchronisieren</string>
   <string name="sync_disconnect">Trennen</string>
   <string name="sync_disconnect_question">Synchronisierung beenden?</string>

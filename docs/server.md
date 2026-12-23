@@ -46,8 +46,8 @@ on next to it, as a second place with a copy.
    network: allow it, or it can't get to the server.
 
 The first sync sends everything the phone has. After that Liora syncs after each workout, when you open or leave it, and
-twice a day. Connect more phones the same way; they all end up with the same data. The code on the page changes every
-time it's used and works for 20 minutes; the page renews it by itself.
+twice a day; pulling down the Train tab syncs right away. Connect more phones the same way; they all end up with the
+same data. The code on the page changes every time it's used and works for 20 minutes; the page renews it by itself.
 
 The image comes with Liora's releases. `ghcr.io/tidesx3/liora-server:edge` is one built between releases, for trying
 things out: `echo "LIORA_IMAGE=ghcr.io/tidesx3/liora-server:edge" >> .env`.

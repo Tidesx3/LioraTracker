@@ -99,4 +99,18 @@
   <string name="editor_discard_body">Your edits to this routine will be lost.</string>
   <string name="editor_discard">Discard</string>
   <string name="editor_keep_editing">Keep editing</string>
+  <!-- Pulling the tab down to sync -->
+  <string name="sync_running">Syncing</string>
+  <string name="sync_done">Everything is in step</string>
+  <string name="sync_drive">Google Drive</string>
+  <string name="sync_server">Your server</string>
+  <!-- %1$s is a place Liora syncs with: Google Drive or Your server -->
+  <string name="sync_needs_you">%1$s needs you for a moment.</string>
+  <string name="sync_open">Show</string>
+  <string name="sync_one_away">%1$s is up to date. %2$s can’t be reached right now.</string>
+  <string name="sync_one_later">%1$s is up to date. %2$s follows in the background.</string>
+  <string name="sync_long">There’s a lot to sync. It carries on in the background.</string>
+  <string name="sync_waiting">No connection right now. Liora syncs as soon as there is one.</string>
+  <string name="sync_out_of_reach">%1$s can’t be reached right now. Liora tries again by itself.</string>
+  <string name="sync_neither">Neither your server nor Google Drive can be reached right now. Liora tries again by itself.</string>
 </resources>

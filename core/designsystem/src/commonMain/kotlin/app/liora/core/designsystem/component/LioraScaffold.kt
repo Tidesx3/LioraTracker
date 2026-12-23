@@ -9,14 +9,17 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.contentColorFor
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -33,7 +36,10 @@ import app.liora.core.designsystem.theme.LioraTheme
  * screen sits on the aurora, and its content is the backdrop its bars bend: the top bar frosts what
  * scrolls beneath it. Either way it leaves room at the bottom for the tabs floating over it
  * ([LocalFloatingChromeInsets]), so lists scroll on beneath them and end above them.
+ *
+ * With [pullToRefresh], pulling the content down past its top refreshes it.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LioraScaffold(
     modifier: Modifier = Modifier,
@@ -45,6 +51,7 @@ fun LioraScaffold(
     containerColor: Color = MaterialTheme.colorScheme.background,
     contentColor: Color = contentColorFor(containerColor),
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
+    pullToRefresh: LioraPullToRefresh? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     // The app shell has consumed the room the floating chrome takes, so as insets Material would leave it
@@ -71,12 +78,22 @@ fun LioraScaffold(
                 Modifier.fillMaxSize().glassSource(backdrop).background(containerColor)
             }
         }
+    val pull = rememberPullToRefreshState()
     Scaffold(
         modifier = modifier,
-        topBar = { CompositionLocalProvider(LocalGlassBackdrop provides backdrop, content = topBar) },
+        topBar = {
+            CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+                Box {
+                    // Beneath the bar, which it comes out from under.
+                    if (pullToRefresh != null) RefreshDrop(pullToRefresh, pull, Modifier.align(Alignment.BottomCenter))
+                    topBar()
+                }
+            }
+        },
         bottomBar = { CompositionLocalProvider(LocalGlassBackdrop provides backdrop, content = bottomBar) },
         snackbarHost = { CompositionLocalProvider(LocalGlassBackdrop provides backdrop, content = snackbarHost) },
         floatingActionButton = {
+            // Without a button too: Material puts snackbars above what's here, and so above the chrome.
             Box(Modifier.padding(bottom = chrome)) {
                 CompositionLocalProvider(LocalGlassBackdrop provides backdrop, content = floatingActionButton)
             }
@@ -86,7 +103,7 @@ fun LioraScaffold(
         contentColor = contentColor,
         contentWindowInsets = contentWindowInsets,
     ) { padding ->
-        Box(background) {
+        Box(background.pulledDown(pullToRefresh, pull)) {
             // Glass inside the content can't bend the content it's part of.
             CompositionLocalProvider(LocalGlassBackdrop provides null) { content(padding.plusBottom(chrome)) }
         }

@@ -602,6 +602,13 @@ As of 2026-12-23:
     - **Tests:** `WebChangesTest`, `ServerPageTest`, and every page tried in Edge with real clicks and typing against
       `:server:preview`, whose clock now runs.
     - **Not in it:** settings and gyms, which the phone and agents change.
+- **Pull down to sync** (2026-12-23, asked for by the user, after 0.5.0): pulling the Train tab down syncs with every
+  store that's connected, right away. A drop of glass comes out from under the bar, circles while it works and gets the
+  tick a logged set gets (`LioraPullToRefresh`, for any `LioraScaffold`).
+  - It still runs in the background, so leaving the tab stops nothing: `SyncRepository.syncAndWait` only waits to hear
+    how it went (`SyncRuns`), and not for long: a server that's out of reach away from home doesn't hold up Drive's tick.
+  - What didn't go through is said in one line, and what only the user can solve leads to Settings. Without sync set up
+    there's nothing to pull for.
 - **Roadmap reordered (2026-10-09, on request):** programs and progression, the widget and Wear OS move up to
   Phase 4; the self-hosted server and the web GUI move back to Phase 5, as they're not a priority now. AI
   stays Phase 6, since it runs on the server.

@@ -3,7 +3,10 @@ package app.liora.core.designsystem.component
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
@@ -15,12 +18,15 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarDefaults
+import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
@@ -129,26 +135,31 @@ fun LioraSnackbarHost(
     modifier: Modifier = Modifier,
 ) {
     val glass = LioraTheme.glass
-    val backdrop = LocalGlassBackdrop.current
-    SnackbarHost(hostState, modifier) { data ->
-        val shape = RoundedCornerShape(SNACKBAR_CORNER.dp)
-        Snackbar(
-            snackbarData = data,
-            // Material's own sits flush with the screen's edges; glass floats a little off them.
-            modifier =
-                if (glass.enabled) {
-                    Modifier
-                        .padding(
-                            12.dp,
-                        ).glass(backdrop, shape, GlassDefaults.regular())
-                } else {
-                    Modifier
-                },
-            shape = if (glass.enabled) shape else SnackbarDefaults.shape,
-            containerColor = if (glass.enabled) Color.Transparent else SnackbarDefaults.color,
-            contentColor = if (glass.enabled) MaterialTheme.colorScheme.onSurface else SnackbarDefaults.contentColor,
-            actionColor = if (glass.enabled) MaterialTheme.colorScheme.primary else SnackbarDefaults.actionColor,
+    SnackbarHost(hostState, modifier) { data -> if (glass.enabled) GlassSnackbar(data) else Snackbar(data) }
+}
+
+/** Material's own draws a shadow of its own inside the glass, so this one is drawn here. */
+@Composable
+private fun GlassSnackbar(data: SnackbarData) {
+    val action = data.visuals.actionLabel
+    Row(
+        modifier =
+            Modifier
+                .padding(12.dp)
+                .widthIn(max = SNACKBAR_WIDTH.dp)
+                .fillMaxWidth()
+                .glass(LocalGlassBackdrop.current, RoundedCornerShape(SNACKBAR_CORNER.dp), GlassDefaults.regular())
+                .padding(start = 20.dp, end = if (action == null) 20.dp else 8.dp)
+                .padding(vertical = if (action == null) 16.dp else 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = data.visuals.message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
         )
+        if (action != null) TextButton(onClick = data::performAction) { Text(action) }
     }
 }
 
@@ -171,3 +182,6 @@ fun LioraBottomBar(
 
 private const val MENU_CORNER = 20
 private const val SNACKBAR_CORNER = 24
+
+/** As wide as Material's gets. */
+private const val SNACKBAR_WIDTH = 600

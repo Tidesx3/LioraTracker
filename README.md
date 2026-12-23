@@ -28,8 +28,8 @@ file (readable JSON plus the photos) that restores on another phone without over
 and workouts and body measurements export as CSV for spreadsheets, apart or in one file. Workouts and body measurements import from Hevy and Strong
 exports, with a review of which exercise each name becomes; gym-specific machines become variations of
 their own. Phase 3 is done: everything syncs through a hidden folder in your own Google Drive (Settings
-› Your data), in the background, deletions and photos included, with what's still waiting and the space it
-takes in view. Copies from earlier days are kept there too (the last 7 days, 4 weeks and 12 months), and going
+› Your data), in the background or by pulling the Train tab down, deletions and photos included, with what's still
+waiting and the space it takes in view. Copies from earlier days are kept there too (the last 7 days, 4 weeks and 12 months), and going
 back to one shows what it would change first and can be undone. Liora also syncs with a server of your own at home
 (see [Your own server](#your-own-server)), next to Drive or instead of it, and AI agents such as Claude Code can read
 and change your training there: a weekly review, a new routine, with every change undoable. The server brings Liora to

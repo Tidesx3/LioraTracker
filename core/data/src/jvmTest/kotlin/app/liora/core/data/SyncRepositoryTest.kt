@@ -3,6 +3,7 @@ package app.liora.core.data
 import app.liora.core.data.backup.DatedCopies
 import app.liora.core.data.sync.OfflineSyncRepository
 import app.liora.core.data.sync.PulledBatches
+import app.liora.core.data.sync.SyncAnswer
 import app.liora.core.data.sync.SyncBackend
 import app.liora.core.data.sync.SyncOutcome
 import app.liora.core.data.sync.SyncProblem
@@ -258,6 +259,28 @@ class SyncRepositoryTest {
             repository.catchUp()
             // The server first.
             assertEquals(listOf(HOME, DRIVE), scheduler.asked)
+        }
+
+    @Test
+    fun whoeverWaitsForASyncHearsHowItWent() =
+        runTest {
+            assertFalse(repository.isOn.first())
+            assertEquals(emptyMap(), repository.syncAndWait())
+
+            repository.connect(HOME, SERVER)
+            repository.connect(DRIVE, ACCOUNT)
+            assertTrue(repository.isOn.first())
+            // The background work, as soon as it's asked.
+            scheduler.onAsked = { repository.sync(it) }
+            assertEquals(mapOf(HOME to SyncAnswer.Done, DRIVE to SyncAnswer.Done), repository.syncAndWait())
+
+            // The second time out of reach is news as well, though nothing about its state changes.
+            homeAccess.failure = SyncUnreachableException("away from home")
+            repeat(2) {
+                assertEquals(mapOf(HOME to SyncAnswer.Unreachable, DRIVE to SyncAnswer.Done), repository.syncAndWait())
+            }
+            driveAccess.failure = SyncSignInNeededException()
+            assertEquals(SyncAnswer.NeedsYou, repository.syncAndWait()[DRIVE])
         }
 
     @Test

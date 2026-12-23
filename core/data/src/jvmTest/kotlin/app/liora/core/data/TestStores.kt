@@ -42,6 +42,9 @@ internal class FakeScheduler : SyncScheduler {
     val started = mutableSetOf<SyncStore>()
     val asked = mutableListOf<SyncStore>()
 
+    /** What asking for a sync sets off, if anything. */
+    var onAsked: suspend (SyncStore) -> Unit = {}
+
     override fun running(store: SyncStore) = MutableStateFlow(false)
 
     override fun start(store: SyncStore) {
@@ -50,6 +53,7 @@ internal class FakeScheduler : SyncScheduler {
 
     override suspend fun syncNow(store: SyncStore) {
         asked += store
+        onAsked(store)
     }
 
     override fun stop(store: SyncStore) {

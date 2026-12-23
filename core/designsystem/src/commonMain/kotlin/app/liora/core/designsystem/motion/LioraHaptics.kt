@@ -30,6 +30,9 @@ class LioraHaptics internal constructor(
     /** The tab bar's drop, dragged by the finger, comes over another tab: a light tick. */
     fun tabCrossed() = feedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
 
+    /** The content is pulled down far enough: letting go now refreshes. */
+    fun pulledFarEnough() = feedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+
     /** A personal record: a heavier double beat, after the set's own tick. */
     fun record() {
         scope.launch {

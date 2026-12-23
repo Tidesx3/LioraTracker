@@ -19,6 +19,7 @@ import app.liora.core.navigation.RoutineDetailRoute
 import app.liora.core.navigation.RoutineEditorRoute
 import app.liora.core.navigation.RoutineImportRoute
 import app.liora.core.navigation.SettingsRoute
+import app.liora.core.navigation.SyncRoute
 import app.liora.core.navigation.TrainRoute
 import app.liora.feature.train.resources.Res
 import app.liora.feature.train.resources.train_pick_body
@@ -64,6 +65,7 @@ fun EntryProviderScope<NavKey>.trainEntries(navigator: Navigator) {
                     },
                     onEditRoutine = { navigator.openFromList(TrainRoute, RoutineEditorRoute(routineId = it)) },
                     onImportRoutines = { navigator.navigate(RoutineImportRoute()) },
+                    onOpenSync = { navigator.navigate(SyncRoute) },
                 ),
         )
     }

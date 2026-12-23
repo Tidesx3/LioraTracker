@@ -171,11 +171,15 @@ class RecordingRestSoundPlayer : RestSoundPlayer {
 
 /** Syncs asked for go nowhere instead of to WorkManager: tests run them themselves. */
 class TestSyncScheduler : SyncScheduler {
+    /** What asking for a sync sets off; nothing, unless a test wants it to. */
+    @Volatile
+    var onAsked: suspend (SyncStore) -> Unit = {}
+
     override fun running(store: SyncStore) = MutableStateFlow(false)
 
     override fun start(store: SyncStore) = Unit
 
-    override suspend fun syncNow(store: SyncStore) = Unit
+    override suspend fun syncNow(store: SyncStore) = onAsked(store)
 
     override fun stop(store: SyncStore) = Unit
 }

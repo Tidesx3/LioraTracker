@@ -118,6 +118,8 @@ class TrainViewModel(
             .flowOn(Dispatchers.Default)
             .onStart { emit(emptyMap()) }
 
+    internal val pullToSync = PullToSync(sync, viewModelScope)
+
     val uiState: StateFlow<TrainUiState> =
         combine(
             activeWorkouts.activeWorkout,
